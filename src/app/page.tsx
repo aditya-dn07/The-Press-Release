@@ -45,7 +45,7 @@ export default function Home() {
     <div className="container nav-container">
       <a className="logo-container" href="#home" aria-label="The Press Release Homepage">
         <div className="logo-badge">TPR</div>
-        <span className="logo-text">The Press Release</span>
+        <span className="logo-text">The Press Release 123</span>
       </a>
       
       <nav aria-label="Main Navigation Menu">
