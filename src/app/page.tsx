@@ -3,6 +3,435 @@ import { useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
+const listLayoutCards = [
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Auckland Data Centre",
+    location: "Auckland",
+    category: "Digital Infrastructure",
+    title: "Data Centre Developer Opens Sustainable Carbon-Neutral Facility in South Auckland",
+    meta: "24 May 2026 • 2 min read",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150",
+    name: "Eleanor Sterling",
+    jobTitle: "Editorial Director"
+  },
+  {
+    image: "/assets/fintech_hero.png",
+    alt: "Telehealth Clinic",
+    location: "Wellington",
+    category: "Telehealth",
+    title: "Healthcare Provider Partners with Regional Trusts to Serve Rural Communities",
+    meta: "23 May 2026 • 3 min read",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150",
+    name: "Callum Brookes",
+    jobTitle: "Technology Desk"
+  },
+  {
+    image: "/assets/saas_funding.png",
+    alt: "Retail Store Christchurch",
+    location: "Christchurch",
+    category: "Retail Technology",
+    title: "Omnichannel E-commerce Platform Announces Physical Canterbury Hub",
+    meta: "22 May 2026 • 2 min read",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150",
+    name: "Fiona Kingsley",
+    jobTitle: "Financial Correspondent"
+  },
+  {
+    image: "/assets/agri_tech.png",
+    alt: "Smart Quality Control Hamilton",
+    location: "Hamilton",
+    category: "Smart Engineering",
+    title: "Industrial Component Maker Deploys AI Quality Control Systems",
+    meta: "21 May 2026 • 4 min read",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
+    name: "Gareth Sinclair",
+    jobTitle: "Regional Editor"
+  },
+  {
+    image: "/assets/biotech_dunedin.png",
+    alt: "Marine Bio Lab Otago",
+    location: "Dunedin",
+    category: "Biotechnology",
+    title: "Otago Biotech Lab Achieved Advanced Therapeutic Approval for Exports",
+    meta: "20 May 2026 • 3 min read",
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150",
+    name: "Harriet Pemberton",
+    jobTitle: "Agri-Business Desk"
+  },
+  {
+    image: "/assets/agri_tech.png",
+    alt: "Hops agriculture nelson",
+    location: "Nelson",
+    category: "Sustainable Hops",
+    title: "Cooperative secures regional packaging supply agreement",
+    meta: "19 May 2026 • 2 min read",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150",
+    name: "Alistair Vance",
+    jobTitle: "Senior Analyst"
+  }
+];
+
+const NewsCard = ({ data }: { data: any }) => (
+  <article className="news-card fade-up dynamic-news-card-inner">
+    <div className="dynamic-news-card-image-wrapper">
+      <img
+        src={data.image}
+        alt={data.alt}
+        className="dynamic-news-card-image"
+      />
+    </div>
+    <div className="dynamic-news-card-content">
+      <span className="news-kicker">
+        <span className="kicker-location">{data.location}</span>
+        <span className="kicker-separator">/</span>
+        <span className="kicker-category">{data.category}</span>
+      </span>
+      <h3 className="dynamic-news-card-title">
+        {data.title}
+      </h3>
+      <div className="news-meta dynamic-news-card-meta">
+        {data.meta}
+      </div>
+      <div className="publisher-profile">
+        <img
+          className="publisher-avatar"
+          src={data.avatar}
+          alt={data.name}
+        />
+        <div className="publisher-info">
+          <span className="publisher-name">{data.name}</span>
+          <span className="publisher-title">{data.jobTitle}</span>
+        </div>
+      </div>
+    </div>
+  </article>
+);
+
+const recentNewsCards = [
+  {
+    image: "/assets/biotech_dunedin.png",
+    alt: "Dunedin Lab News",
+    location: "Dunedin",
+    category: "Biotech",
+    title: "Oceanic Lab Secures Major FDA Clearance",
+    meta: "25 May 2026 • 2 min read",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150",
+    name: "Alistair Vance",
+    jobTitle: "Senior Analyst"
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Waikato Eco packaging",
+    location: "Hamilton",
+    category: "Manufacturing",
+    title: "Manufacturer Shifts to Plant-Based Packing",
+    meta: "24 May 2026 • 3 min read",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150",
+    name: "Eleanor Sterling",
+    jobTitle: "Editorial Director"
+  },
+  {
+    image: "/assets/agri_tech.png",
+    alt: "Nelson Hops Farming",
+    location: "Nelson",
+    category: "Agriculture",
+    title: "Organic Hops Collective Expands Outlets",
+    meta: "23 May 2026 • 2 min read",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150",
+    name: "Callum Brookes",
+    jobTitle: "Technology Desk"
+  },
+  {
+    image: "/assets/saas_funding.png",
+    alt: "Wellington SaaS Meeting",
+    location: "Wellington",
+    category: "SaaS",
+    title: "Logistics Startup secures £10m capital",
+    meta: "22 May 2026 • 4 min read",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150",
+    name: "Fiona Kingsley",
+    jobTitle: "Financial Correspondent"
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Auckland E-commerce",
+    location: "Auckland",
+    category: "E-commerce",
+    title: "Fashion Retailer Launches Circular Hub",
+    meta: "21 May 2026 • 3 min read",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
+    name: "Gareth Sinclair",
+    jobTitle: "Regional Editor"
+  },
+  {
+    image: "/assets/agri_tech.png",
+    alt: "Christchurch Soil Sensors",
+    location: "Christchurch",
+    category: "Agri-Tech",
+    title: "Canterbury Farms Deploy AI Soil Analysis",
+    meta: "20 May 2026 • 2 min read",
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150",
+    name: "Harriet Pemberton",
+    jobTitle: "Agri-Business Desk"
+  }
+];
+
+const CubeCard = ({ data }: { data: any }) => (
+  <article className="cube-card fade-up">
+    <div className="cube-image-wrapper">
+      <img src={data.image} alt={data.alt} />
+    </div>
+    <div className="cube-body">
+      <span className="cube-kicker">
+        <span className="kicker-location">{data.location}</span>
+        <span className="kicker-separator">/</span>
+        <span className="kicker-category">{data.category}</span>
+      </span>
+      <h3 className="cube-title">{data.title}</h3>
+      <div className="cube-meta">{data.meta}</div>
+      <div className="publisher-profile">
+        <img className="publisher-avatar" src={data.avatar} alt={data.name} />
+        <div className="publisher-info">
+          <span className="publisher-name">{data.name}</span>
+          <span className="publisher-title">{data.jobTitle}</span>
+        </div>
+      </div>
+    </div>
+  </article>
+);
+
+const recentReleasesData = [
+  {
+    image: "/assets/biotech_dunedin.png",
+    alt: "Biotechnology Lab Dunedin",
+    location: "Dunedin",
+    category: "Biotechnology",
+    title: "Oceanic Lab Secures FDA Approval for Seaweed-Based Medical Dressing",
+    avatar: "https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?fit=crop&w=150&h=150",
+    name: "Victoria Sterling",
+    jobTitle: "Sustainability Editor",
+    isHighlight: true
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Sustainable Warehouse Waikato",
+    location: "Hamilton",
+    category: "Sustainable Packaging",
+    title: "Waikato Manufacturer Shifts Entire Production to Plant-Based Raw Materials",
+    avatar: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?fit=crop&w=150&h=150",
+    name: "Simon Pendelton",
+    jobTitle: "APAC Markets"
+  },
+  {
+    image: "/assets/agri_tech.png",
+    alt: "Agri-tech crops Canterbury",
+    location: "Nelson",
+    category: "Artisan Food",
+    title: "Organic Juicing Collective Expands Distribution to 120 Retail Outlets",
+    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150",
+    name: "Alistair Vance",
+    jobTitle: "Senior Analyst"
+  },
+  {
+    image: "/assets/fintech_hero.png",
+    alt: "Alpine Eco Lodge Queenstown",
+    location: "Queenstown",
+    category: "Tourism",
+    title: "Boutique Alpine Eco-Lodge Claims Gold Medal for Carbon Operations",
+    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150",
+    name: "Eleanor Sterling",
+    jobTitle: "Editorial Director"
+  },
+  {
+    image: "/assets/agri_tech.png",
+    alt: "Apple Orchards Spraying Napier",
+    location: "Napier",
+    category: "Agri-Tech",
+    title: "Hawke's Bay Orchards Deploy Automated Drone Crop Management",
+    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150",
+    name: "Callum Brookes",
+    jobTitle: "Technology Desk"
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Offshore Wind Project Taranaki",
+    location: "Taranaki",
+    category: "Clean Energy",
+    title: "Energy Developer Proposes Massive Offshore Wind Farm Project",
+    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150",
+    name: "Fiona Kingsley",
+    jobTitle: "Financial Correspondent"
+  }
+];
+
+const ReleaseCard = ({ data }: { data: any }) => (
+  <article
+    className={`news-card fade-up ${data.isHighlight ? "highlight" : ""}`}
+    style={{
+      padding: "0",
+      overflow: "hidden",
+      display: "flex",
+      flexDirection: "column",
+      ...(data.isHighlight
+        ? {
+            background: "var(--brand-deep-navy)",
+            border: "1.5px solid rgba(255, 255, 255, 0.1)",
+          }
+        : {}),
+    }}
+  >
+    <div style={{ height: "180px", width: "100%", overflow: "hidden" }}>
+      <img
+        src={data.image}
+        alt={data.alt}
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+        }}
+      />
+    </div>
+    <div
+      style={{
+        padding: "0px 20px 20px 20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "6px",
+        flexGrow: "1",
+      }}
+    >
+      <span className="news-kicker">
+        <span className="kicker-location">{data.location}</span>
+        <span className="kicker-separator">/</span>
+        <span className="kicker-category">{data.category}</span>
+      </span>
+      <h3 style={data.isHighlight ? { color: "white" } : {}}>{data.title}</h3>
+      {/* <p style={data.isHighlight ? { color: "white" } : {}}>{data.excerpt}</p> */}
+      <div className="publisher-profile">
+        <img
+          className="publisher-avatar"
+          src={data.avatar}
+          alt={data.name}
+        />
+        <div className="publisher-info">
+          <span className="publisher-name">{data.name}</span>
+          <span className="publisher-title">{data.jobTitle}</span>
+        </div>
+      </div>
+    </div>
+  </article>
+);
+
+const sidebarCardsData = [
+  {
+    image: "/assets/agri_tech.png",
+    alt: "AI Soil Analysis Canterbury",
+    location: "Christchurch",
+    category: "Agri-Tech",
+    title: "Primary Producer Implements AI Soil Analysis Across Canterbury Farms",
+    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150",
+    name: "Harriet Pemberton",
+    jobTitle: "Agri-Business Desk"
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Waikato Sustainable Warehouse",
+    location: "Auckland",
+    category: "E-commerce",
+    title: "Boutique Auckland Retailer Merges with Regional Logistics Network",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
+    name: "Gareth Sinclair",
+    jobTitle: "Regional Editor"
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Waikato Sustainable Warehouse",
+    location: "Auckland",
+    category: "E-commerce",
+    title: "Boutique Auckland Retailer Merges with Regional Logistics Network",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
+    name: "Gareth Sinclair",
+    jobTitle: "Regional Editor"
+  },
+  {
+    image: "/assets/sustainable_packaging.png",
+    alt: "Waikato Sustainable Warehouse",
+    location: "Auckland",
+    category: "E-commerce",
+    title: "Boutique Auckland Retailer Merges with Regional Logistics Network",
+    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
+    name: "Gareth Sinclair",
+    jobTitle: "Regional Editor"
+  },
+  {
+    image: "/assets/fintech_hero.png",
+    alt: "Deepwater Port Tauranga",
+    location: "Tauranga",
+    category: "Maritime",
+    title: "Deepwater Port Developer Announces Carbon-Neutral Terminal Upgrades",
+    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150",
+    name: "Imogen Clay",
+    jobTitle: "Corporate Reporter"
+  }
+];
+
+const SidebarCard = ({ data }: { data: any }) => (
+  <article className="featured-card sidebar-card-flex fade-up">
+    <div className="sidebar-thumb-wrapper">
+      <img src={data.image} alt={data.alt} />
+    </div>
+    <div
+      style={{
+        flexGrow: "1",
+        display: "flex",
+        flexDirection: "column",
+        gap: "0px",
+      }}
+    >
+      <span className="news-kicker">
+        <span className="kicker-location">{data.location}</span>
+        <span className="kicker-separator">/</span>
+        <span className="kicker-category">{data.category}</span>
+      </span>
+      <h4>{data.title}</h4>
+      <div
+        className="publisher-profile"
+        style={{
+          marginTop: "auto",
+          paddingTop: "8px",
+          borderTop: "1px solid var(--border-color)",
+        }}
+      >
+        <img
+          className="publisher-avatar"
+          src={data.avatar}
+          alt={data.name}
+          style={{
+            width: "28px",
+            height: "28px",
+            borderWidth: "1px",
+          }}
+        />
+        <div className="publisher-info">
+          <span
+            className="publisher-name"
+            style={{ fontSize: "0.8rem" }}
+          >
+            {data.name}
+          </span>
+          <span
+            className="publisher-title"
+            style={{ fontSize: "0.68rem" }}
+          >
+            {data.jobTitle}
+          </span>
+        </div>
+      </div>
+    </div>
+  </article>
+);
+
 export default function Home() {
   useEffect(() => {
     const mobileMenuTrigger = document.getElementById("mobile-menu-trigger");
@@ -85,7 +514,7 @@ export default function Home() {
                   style={{
                     borderRadius: "var(--radius-md)",
                     overflow: "hidden",
-                    marginBottom: "20px",
+                    marginBottom: "10px",
                     height: "220px",
                   }}
                 >
@@ -112,11 +541,11 @@ export default function Home() {
                   venture investment to accelerate product scaling and expand
                   domestic engineering teams.
                 </p>
-                <div className="news-meta">
+                {/* <div className="news-meta">
                   <span>4 min read</span>
                   <span>Technology</span>
                   <span>Startup</span>
-                </div>
+                </div> */}
 
                 <div className="publisher-profile">
                   <img
@@ -150,758 +579,9 @@ export default function Home() {
             </div>
 
             <div className="list-grid-3x3">
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/sustainable_packaging.png"
-                    alt="Auckland Data Centre"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Auckland</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">
-                      Digital Infrastructure
-                    </span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Data Centre Developer Opens Sustainable Carbon-Neutral
-                    Facility in South Auckland
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    New infrastructure leverages 100 per cent geothermal energy
-                    to power next-generation cloud hosting solutions.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    24 May 2026 • 2 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150"
-                      alt="Eleanor Sterling"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Eleanor Sterling</span>
-                      <span className="publisher-title">
-                        Editorial Director
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/fintech_hero.png"
-                    alt="Telehealth Clinic"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Wellington</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Telehealth</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Healthcare Provider Partners with Regional Trusts to Serve
-                    Rural Communities
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Virtual consultation platform connects remote patients with
-                    registered doctors to reduce clinical waiting times.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    23 May 2026 • 3 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150"
-                      alt="Callum Brookes"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Callum Brookes</span>
-                      <span className="publisher-title">Technology Desk</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/saas_funding.png"
-                    alt="Retail Store Christchurch"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Christchurch</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Retail Technology</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Omnichannel E-commerce Platform Announces Physical
-                    Canterbury Hub
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Digital-first retailer opens experiential boutique in
-                    central Christchurch to bridge online shopping with high
-                    street interaction.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    22 May 2026 • 2 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150"
-                      alt="Fiona Kingsley"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Fiona Kingsley</span>
-                      <span className="publisher-title">
-                        Financial Correspondent
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Smart Quality Control Hamilton"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Hamilton</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Smart Engineering</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Industrial Component Maker Deploys AI Quality Control
-                    Systems
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Robotic integration lowers defect rates at Hamilton facility
-                    while maintaining full staff employment for operational
-                    oversight.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    21 May 2026 • 4 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150"
-                      alt="Gareth Sinclair"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Gareth Sinclair</span>
-                      <span className="publisher-title">Regional Editor</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/biotech_dunedin.png"
-                    alt="Marine Bio Lab Otago"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Dunedin</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Biotechnology</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Otago Biotech Lab Achieved Advanced Therapeutic Approval for
-                    Exports
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Clinical researchers complete safety profiles required for
-                    marketing bioactive dressings in US and EU pharmacies.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    20 May 2026 • 3 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150"
-                      alt="Harriet Pemberton"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Harriet Pemberton</span>
-                      <span className="publisher-title">
-                        Agri-Business Desk
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Hops agriculture nelson"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Nelson</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Sustainable Hops</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Cooperative secures regional packaging supply agreement
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Bespoke supply chain initiative ensures domestic hop
-                    supplies are wrapped in strictly organic plant fibres.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    19 May 2026 • 2 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150"
-                      alt="Alistair Vance"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Alistair Vance</span>
-                      <span className="publisher-title">Senior Analyst</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Smart Drone Napier"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Napier</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Agri-Tech</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Hawke's Bay Orchards Deploy Automated Drone Crop Management
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Unmanned flight networks coordinate ecological organic
-                    spraying across commercial apple and grape farms.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    18 May 2026 • 3 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150"
-                      alt="Imogen Clay"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Imogen Clay</span>
-                      <span className="publisher-title">
-                        Corporate Reporter
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/fintech_hero.png"
-                    alt="Queenstown Award Winner"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Queenstown</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Tourism</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Boutique Alpine Eco-Lodge Claims Gold Medal for Carbon
-                    Operations
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Regional sustainability panels award luxury tourist
-                    accommodation top honors for carbon capture and off-grid
-                    performance.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    17 May 2026 • 2 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?fit=crop&w=150&h=150"
-                      alt="Oliver Finch"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Oliver Finch</span>
-                      <span className="publisher-title">
-                        Energy &amp; Resources
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/sustainable_packaging.png"
-                    alt="Taranaki Clean Energy"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "24px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Taranaki</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Clean Energy</span>
-                  </span>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: "700",
-                      lineHeight: "1.3",
-                    }}
-                  >
-                    Energy developer proposes massive offshore wind farm project
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: "1.5",
-                      color: "var(--text-muted)",
-                      margin: "0",
-                    }}
-                  >
-                    Multi-gigawatt proposal submitted to central regulatory
-                    tables to power domestic networks from west coast oceanic
-                    winds.
-                  </p>
-                  <div
-                    className="news-meta"
-                    style={{
-                      marginTop: "auto",
-                      paddingTop: "12px",
-                      fontSize: "0.85rem",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    16 May 2026 • 4 min read
-                  </div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1517841905240-472988babdf9?fit=crop&w=150&h=150"
-                      alt="Sophie Blackwood"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Sophie Blackwood</span>
-                      <span className="publisher-title">
-                        Retail &amp; Tourism
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
+              {listLayoutCards.map((card, idx) => (
+                <NewsCard key={idx} data={card} />
+              ))}
             </div>
 
             <div
@@ -909,7 +589,7 @@ export default function Home() {
               className="fade-up"
             >
               <a className="btn btn-primary" href="#recent">
-                View All Announcements
+                View All Announcements 
               </a>
             </div>
           </div>
@@ -918,7 +598,7 @@ export default function Home() {
         <section className="section-shell bg-black" id="recent-cubes">
           <div className="container">
             <div className="section-header fade-up">
-              <span className="section-eyebrow">Recent News</span>
+              <span className="section-eyebrow">Recent News </span>
               <h2 className="section-title">Recent business updates</h2>
               <p className="section-description">
                 Follow the latest industry developments, key updates, and
@@ -929,388 +609,9 @@ export default function Home() {
             </div>
 
             <div className="cube-grid">
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/biotech_dunedin.png"
-                    alt="Dunedin Lab News"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Dunedin</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Biotech</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Oceanic Lab Secures Major FDA Clearance
-                  </h3>
-                  <div className="cube-meta">25 May 2026 • 2 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150"
-                      alt="Alistair Vance"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Alistair Vance</span>
-                      <span className="publisher-title">Senior Analyst</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/sustainable_packaging.png"
-                    alt="Waikato Eco packaging"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Hamilton</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Manufacturing</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Manufacturer Shifts to Plant-Based Packing
-                  </h3>
-                  <div className="cube-meta">24 May 2026 • 3 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150"
-                      alt="Eleanor Sterling"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Eleanor Sterling</span>
-                      <span className="publisher-title">
-                        Editorial Director
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img src="/assets/agri_tech.png" alt="Nelson Hops Farming" />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Nelson</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Agriculture</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Organic Hops Collective Expands Outlets
-                  </h3>
-                  <div className="cube-meta">23 May 2026 • 2 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150"
-                      alt="Callum Brookes"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Callum Brookes</span>
-                      <span className="publisher-title">Technology Desk</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/saas_funding.png"
-                    alt="Wellington SaaS Meeting"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Wellington</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">SaaS</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Logistics Startup secures £10m capital
-                  </h3>
-                  <div className="cube-meta">22 May 2026 • 4 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150"
-                      alt="Fiona Kingsley"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Fiona Kingsley</span>
-                      <span className="publisher-title">
-                        Financial Correspondent
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/sustainable_packaging.png"
-                    alt="Auckland E-commerce"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Auckland</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">E-commerce</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Fashion Retailer Launches Circular Hub
-                  </h3>
-                  <div className="cube-meta">21 May 2026 • 3 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150"
-                      alt="Gareth Sinclair"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Gareth Sinclair</span>
-                      <span className="publisher-title">Regional Editor</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Christchurch Soil Sensors"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Christchurch</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Agri-Tech</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Canterbury Farms Deploy AI Soil Analysis
-                  </h3>
-                  <div className="cube-meta">20 May 2026 • 2 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150"
-                      alt="Harriet Pemberton"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Harriet Pemberton</span>
-                      <span className="publisher-title">
-                        Agri-Business Desk
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/fintech_hero.png"
-                    alt="Queenstown Eco Lodge"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Queenstown</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Tourism</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Alpine Eco-Lodge Wins Top Carbon Award
-                  </h3>
-                  <div className="cube-meta">19 May 2026 • 3 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?fit=crop&w=150&h=150"
-                      alt="Rupert Thorne"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Rupert Thorne</span>
-                      <span className="publisher-title">Chief Editor</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/fintech_hero.png"
-                    alt="Tauranga Electric Crane"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Tauranga</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Maritime</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Port Installs Electric Crane Infrastructure
-                  </h3>
-                  <div className="cube-meta">18 May 2026 • 2 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150"
-                      alt="Imogen Clay"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Imogen Clay</span>
-                      <span className="publisher-title">
-                        Corporate Reporter
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/biotech_dunedin.png"
-                    alt="Rotorua Geothermal Spa"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Rotorua</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Geothermal</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Spa Resorts Expand Clean Heat Network
-                  </h3>
-                  <div className="cube-meta">17 May 2026 • 3 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?fit=crop&w=150&h=150"
-                      alt="Oliver Finch"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Oliver Finch</span>
-                      <span className="publisher-title">
-                        Energy &amp; Resources
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/saas_funding.png"
-                    alt="Freight Hub Palmerston North"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Palmerston North</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Logistics</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Freight Depot Digitises Canterbury Links
-                  </h3>
-                  <div className="cube-meta">16 May 2026 • 4 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1517841905240-472988babdf9?fit=crop&w=150&h=150"
-                      alt="Sophie Blackwood"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Sophie Blackwood</span>
-                      <span className="publisher-title">
-                        Retail &amp; Tourism
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Napier Organic Facility"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Napier</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Horticulture</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Hawke's Bay Growers Open Organic Facility
-                  </h3>
-                  <div className="cube-meta">15 May 2026 • 2 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?fit=crop&w=150&h=150"
-                      alt="Victoria Sterling"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Victoria Sterling</span>
-                      <span className="publisher-title">
-                        Sustainability Editor
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article className="cube-card fade-up">
-                <div className="cube-image-wrapper">
-                  <img
-                    src="/assets/saas_funding.png"
-                    alt="Wanaka Solar Resorts"
-                  />
-                </div>
-                <div className="cube-body">
-                  <span className="cube-kicker">
-                    <span className="kicker-location">Wanaka</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Renewable Energy</span>
-                  </span>
-                  <h3 className="cube-title">
-                    Solar Initiative Powers Alpine Resorts
-                  </h3>
-                  <div className="cube-meta">14 May 2026 • 3 min read</div>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?fit=crop&w=150&h=150"
-                      alt="Simon Pendelton"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Simon Pendelton</span>
-                      <span className="publisher-title">APAC Markets</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
+              {recentNewsCards.map((card, index) => (
+                <CubeCard key={index} data={card} />
+              ))}
             </div>
           </div>
         </section>
@@ -1387,197 +688,9 @@ export default function Home() {
               </article>
 
               <div className="featured-sidebar">
-                <article className="featured-card sidebar-card-flex fade-up">
-                  <div className="sidebar-thumb-wrapper">
-                    <img
-                      src="/assets/agri_tech.png"
-                      alt="AI Soil Analysis Canterbury"
-                    />
-                  </div>
-                  <div
-                    style={{
-                      flexGrow: "1",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                    }}
-                  >
-                    <span className="news-kicker">
-                      <span className="kicker-location">Christchurch</span>
-                      <span className="kicker-separator">/</span>
-                      <span className="kicker-category">Agri-Tech</span>
-                    </span>
-                    <h4>
-                      Primary Producer Implements AI Soil Analysis Across
-                      Canterbury Farms
-                    </h4>
-                    <p>
-                      Innovative farm-tech solution rolls out smart soil sensors
-                      to reduce water consumption by 35 per cent.
-                    </p>
-                    <div
-                      className="publisher-profile"
-                      style={{
-                        marginTop: "auto",
-                        paddingTop: "8px",
-                        borderTop: "1px solid var(--border-color)",
-                      }}
-                    >
-                      <img
-                        className="publisher-avatar"
-                        src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150"
-                        alt="Harriet Pemberton"
-                        style={{
-                          width: "28px",
-                          height: "28px",
-                          borderWidth: "1px",
-                        }}
-                      />
-                      <div className="publisher-info">
-                        <span
-                          className="publisher-name"
-                          style={{ fontSize: "0.8rem" }}
-                        >
-                          Harriet Pemberton
-                        </span>
-                        <span
-                          className="publisher-title"
-                          style={{ fontSize: "0.68rem" }}
-                        >
-                          Agri-Business Desk
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                <article className="featured-card sidebar-card-flex fade-up">
-                  <div className="sidebar-thumb-wrapper">
-                    <img
-                      src="/assets/sustainable_packaging.png"
-                      alt="Waikato Sustainable Warehouse"
-                    />
-                  </div>
-                  <div
-                    style={{
-                      flexGrow: "1",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                    }}
-                  >
-                    <span className="news-kicker">
-                      <span className="kicker-location">Auckland</span>
-                      <span className="kicker-separator">/</span>
-                      <span className="kicker-category">E-commerce</span>
-                    </span>
-                    <h4>
-                      Boutique Auckland Retailer Merges with Regional Logistics
-                      Network
-                    </h4>
-                    <p>
-                      Strategic integration promises same-day delivery options
-                      across both North and South Island main centres.
-                    </p>
-                    <div
-                      className="publisher-profile"
-                      style={{
-                        marginTop: "auto",
-                        paddingTop: "8px",
-                        borderTop: "1px solid var(--border-color)",
-                      }}
-                    >
-                      <img
-                        className="publisher-avatar"
-                        src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150"
-                        alt="Gareth Sinclair"
-                        style={{
-                          width: "28px",
-                          height: "28px",
-                          borderWidth: "1px",
-                        }}
-                      />
-                      <div className="publisher-info">
-                        <span
-                          className="publisher-name"
-                          style={{ fontSize: "0.8rem" }}
-                        >
-                          Gareth Sinclair
-                        </span>
-                        <span
-                          className="publisher-title"
-                          style={{ fontSize: "0.68rem" }}
-                        >
-                          Regional Editor
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-
-                <article className="featured-card sidebar-card-flex fade-up">
-                  <div className="sidebar-thumb-wrapper">
-                    <img
-                      src="/assets/fintech_hero.png"
-                      alt="Deepwater Port Tauranga"
-                    />
-                  </div>
-                  <div
-                    style={{
-                      flexGrow: "1",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "8px",
-                    }}
-                  >
-                    <span className="news-kicker">
-                      <span className="kicker-location">Tauranga</span>
-                      <span className="kicker-separator">/</span>
-                      <span className="kicker-category">Maritime</span>
-                    </span>
-                    <h4>
-                      Deepwater Port Developer Announces Carbon-Neutral Terminal
-                      Upgrades
-                    </h4>
-                    <p>
-                      Infrastructure project to leverage local green hydrogen
-                      sources for container moving equipment.
-                    </p>
-                    <div
-                      className="publisher-profile"
-                      style={{
-                        marginTop: "auto",
-                        paddingTop: "8px",
-                        borderTop: "1px solid var(--border-color)",
-                      }}
-                    >
-                      <img
-                        className="publisher-avatar"
-                        src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150"
-                        alt="Imogen Clay"
-                        style={{
-                          width: "28px",
-                          height: "28px",
-                          borderWidth: "1px",
-                        }}
-                      />
-                      <div className="publisher-info">
-                        <span
-                          className="publisher-name"
-                          style={{ fontSize: "0.8rem" }}
-                        >
-                          Imogen Clay
-                        </span>
-                        <span
-                          className="publisher-title"
-                          style={{ fontSize: "0.68rem" }}
-                        >
-                          Corporate Reporter
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </article>
+                {sidebarCardsData.map((card, index) => (
+                  <SidebarCard key={index} data={card} />
+                ))}
               </div>
             </div>
           </div>
@@ -1602,278 +715,278 @@ export default function Home() {
 
             <div className="listicle-columns-grid">
               <div className="listicle-group fade-up">
-                <h3>💼 Browse by Industry</h3>
+                <h3> Browse by Industry</h3>
                 <ul className="listicle-list two-col">
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      💼 Business
+                       Business
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      💻 Technology
+                      Technology
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      💰 Finance
+                       Finance
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🏢 Real Estate
+                       Real Estate
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🏗️ Construction
+                       Construction
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🏥 Health
+                       Health
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🎓 Education
+                       Education
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🏔️ Tourism
+                       Tourism
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🚛 Transport
+                       Transport
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🌾 Agriculture
+                       Agriculture
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🚜 Farming
+                       Farming
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🛍️ Retail
+                       Retail
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      📣 Marketing
+                       Marketing
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      📡 Communications
+                       Communications
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🔌 Software
+                       Software
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🏛️ Government
+                       Government
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      ⚡ Energy
+                      Energy
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🌱 Environment
+                       Environment
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      📰 Media
+                       Media
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🎬 Entertainment
-                    </a>
-                  </li>
-                </ul>
-              </div>
-
-              <div className="listicle-group fade-up">
-                <h3>📍 Browse by Cities</h3>
-                <ul className="listicle-list scrollable-directory">
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Auckland
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Wellington
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Christchurch
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Hamilton
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Dunedin
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Tauranga
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Napier
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Palmerston North
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Invercargill
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Rotorua
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Queenstown
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Wanaka
-                    </a>
-                  </li>
-                  <li>
-                    <a href="#sectors" className="listicle-link">
-                      📍 Taupo
+                       Entertainment
                     </a>
                   </li>
                 </ul>
               </div>
 
               <div className="listicle-group fade-up">
-                <h3>🗺️ Browse by Regions</h3>
+                <h3> Browse by Cities</h3>
                 <ul className="listicle-list scrollable-directory">
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Waikato
+                       Auckland
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Canterbury
+                       Wellington
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Northland
+                       Christchurch
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Bay of Plenty
+                       Hamilton
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Taranaki
+                       Dunedin
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Hawke's Bay
+                       Tauranga
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Manawatu
+                       Napier
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Gisborne
+                       Palmerston North
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Tasman
+                       Invercargill
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Nelson
+                       Rotorua
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ West Coast
+                       Queenstown
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Otago
+                       Wanaka
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Southland
+                       Taupo
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="listicle-group fade-up">
+                <h3> Browse by Regions</h3>
+                <ul className="listicle-list scrollable-directory">
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Waikato
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Fiordland
+                      Canterbury
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Bay of Islands
+                       Northland
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Coromandel
+                       Bay of Plenty
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Marlborough
+                       Taranaki
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Kaikoura
+                       Hawke's Bay
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      🗺️ Akaroa
+                       Manawatu
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Gisborne
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Tasman
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Nelson
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       West Coast
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Otago
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Southland
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Fiordland
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                      Bay of Islands
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Coromandel
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Marlborough
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                       Kaikoura
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#sectors" className="listicle-link">
+                     Akaroa
                     </a>
                   </li>
                 </ul>
@@ -1974,365 +1087,9 @@ export default function Home() {
             </div>
 
             <div className="news-grid">
-              <article
-                className="news-card highlight fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                  background: "var(--brand-deep-navy)",
-                  border: "1.5px solid rgba(255, 255, 255, 0.1)",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/biotech_dunedin.png"
-                    alt="Biotechnology Lab Dunedin"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "28px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Dunedin</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Biotechnology</span>
-                  </span>
-                  <h3 style={{ color: "white" }}>
-                    Oceanic Lab Secures FDA Approval for Seaweed-Based Medical
-                    Dressing
-                  </h3>
-                  <p style={{ color: "white" }}>
-                    Marine biotech team prepares Dunedin facility for
-                    international exports following successful clinical trials
-                    in Wellington.
-                  </p>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?fit=crop&w=150&h=150"
-                      alt="Victoria Sterling"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Victoria Sterling</span>
-                      <span className="publisher-title">
-                        Sustainability Editor
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/sustainable_packaging.png"
-                    alt="Sustainable Warehouse Waikato"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "28px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Hamilton</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">
-                      Sustainable Packaging
-                    </span>
-                  </span>
-                  <h3>
-                    Waikato Manufacturer Shifts Entire Production to Plant-Based
-                    Raw Materials
-                  </h3>
-                  <p>
-                    Pioneering packaging supplier removes all fossil-fuel
-                    plastics from its domestic supply chains starting this
-                    winter.
-                  </p>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?fit=crop&w=150&h=150"
-                      alt="Simon Pendelton"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Simon Pendelton</span>
-                      <span className="publisher-title">APAC Markets</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Agri-tech crops Canterbury"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "28px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Nelson</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Artisan Food</span>
-                  </span>
-                  <h3>
-                    Organic Juicing Collective Expands Distribution to 120
-                    Retail Outlets
-                  </h3>
-                  <p>
-                    Local orchard partnership guarantees fair pricing for South
-                    Island fruit growers while scaling manufacturing output.
-                  </p>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150"
-                      alt="Alistair Vance"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Alistair Vance</span>
-                      <span className="publisher-title">Senior Analyst</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/fintech_hero.png"
-                    alt="Alpine Eco Lodge Queenstown"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "28px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Queenstown</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Tourism</span>
-                  </span>
-                  <h3>
-                    Boutique Alpine Eco-Lodge Claims Gold Medal for Carbon
-                    Operations
-                  </h3>
-                  <p>
-                    Regional sustainability panels award luxury tourist
-                    accommodation top honors for carbon capture and off-grid
-                    performance.
-                  </p>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150"
-                      alt="Eleanor Sterling"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Eleanor Sterling</span>
-                      <span className="publisher-title">
-                        Editorial Director
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/agri_tech.png"
-                    alt="Apple Orchards Spraying Napier"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "28px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Napier</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Agri-Tech</span>
-                  </span>
-                  <h3>
-                    Hawke's Bay Orchards Deploy Automated Drone Crop Management
-                  </h3>
-                  <p>
-                    Unmanned flight networks coordinate ecological organic
-                    spraying across commercial apple and grape farms.
-                  </p>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150"
-                      alt="Callum Brookes"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Callum Brookes</span>
-                      <span className="publisher-title">Technology Desk</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-
-              <article
-                className="news-card fade-up"
-                style={{
-                  padding: "0",
-                  overflow: "hidden",
-                  display: "flex",
-                  flexDirection: "column",
-                }}
-              >
-                <div
-                  style={{ height: "180px", width: "100%", overflow: "hidden" }}
-                >
-                  <img
-                    src="/assets/sustainable_packaging.png"
-                    alt="Offshore Wind Project Taranaki"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-                <div
-                  style={{
-                    padding: "28px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "16px",
-                    flexGrow: "1",
-                  }}
-                >
-                  <span className="news-kicker">
-                    <span className="kicker-location">Taranaki</span>
-                    <span className="kicker-separator">/</span>
-                    <span className="kicker-category">Clean Energy</span>
-                  </span>
-                  <h3>
-                    Energy Developer Proposes Massive Offshore Wind Farm Project
-                  </h3>
-                  <p>
-                    Multi-gigawatt proposal submitted to central regulatory
-                    tables to power domestic networks from west coast oceanic
-                    winds.
-                  </p>
-                  <div className="publisher-profile">
-                    <img
-                      className="publisher-avatar"
-                      src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150"
-                      alt="Fiona Kingsley"
-                    />
-                    <div className="publisher-info">
-                      <span className="publisher-name">Fiona Kingsley</span>
-                      <span className="publisher-title">
-                        Financial Correspondent
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </article>
+              {recentReleasesData.map((card, index) => (
+                <ReleaseCard key={index} data={card} />
+              ))}
             </div>
 
             <div className="stats-grid fade-up" style={{ marginTop: "56px" }}>
@@ -2468,7 +1225,7 @@ export default function Home() {
               
               {/* Step 2 */}
               <div className="process-card-new fade-up" style={{ transitionDelay: '100ms' }}>
-                <div className="process-card-new-bg step-2"></div>
+                <div className="process-card-new-bg step-1"></div>
                 <div className="process-card-new-content">
                   <div className="process-card-new-badge step-2">
                     <span className="process-card-new-badge-text">STEP</span>
@@ -2481,7 +1238,7 @@ export default function Home() {
               
               {/* Step 3 */}
               <div className="process-card-new fade-up" style={{ transitionDelay: '200ms' }}>
-                <div className="process-card-new-bg step-3"></div>
+                <div className="process-card-new-bg step-1"></div>
                 <div className="process-card-new-content">
                   <div className="process-card-new-badge step-3">
                     <span className="process-card-new-badge-text">STEP</span>
@@ -3145,87 +1902,91 @@ export default function Home() {
 
         {/* --- Modern Value Proposition Section --- */}
         <section className="value-proposition" id="value-prop-modern" aria-labelledby="value-proposition-title">
-    <div className="vp-shell">
-      <div className="vp-header">
-        <div>
-          {/* <p className="vp-eyebrow">Value Proposition</p> */}
-          <span className="section-eyebrow">Value Proposition </span>
-          <h2 className="section-title" id="value-proposition-title">Built for Maximum Search Visibility &amp; Credibility.</h2>
-        </div>
-        <p className="section-description text-white">Discover how our technical publishing standards, semantic entity linkage, and verified syndication channels establish high-authority digital citations. We ensure that search engine crawlers actively index and trust your corporate updates to boost your organic footprint.</p>
-      </div>
+          <div className="vp-shell">
+            <div className="vp-layout">
+              <div className="vp-left-column">
+                <span className="section-eyebrow">VALUE PROPOSITION</span>
+                <h2 className="section-title text-white" id="value-proposition-title">
+                  Built for Maximum Search Visibility &amp; Credibility.
+                </h2>
+                <p className="section-description">
+                  Our technical publishing standards, semantic entity linkage, and verified syndication channels help your announcements get discovered, trusted, and cited by the right audience—across search and AI platforms.
+                </p>
+                <div className="vp-cta-wrap">
+                  <a className="btn btn-primary" href="mailto:news@pressrelease.co.nz">
+                    Maximise Your Search Presence
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                  </a>
+                </div>
+              </div>
 
-      <div className="vp-grid">
-        <article className="vp-card">
-          <div className="vp-card-inner">
-            <div className="vp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3 4 7l8 4 8-4-8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 17 8 4 8-4"/></svg>
+              <div className="vp-right-column">
+                <div className="vp-grid">
+                  <article className="vp-card">
+                    <div className="vp-card-inner">
+                      <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#4B96FF", color: "#4B96FF" }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4 7l8 4 8-4-8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 17 8 4 8-4"/></svg>
+                      </div>
+                      <h3>High-Authority Entity Linkage</h3>
+                      <p>We connect your news to relevant entities and industries, strengthening topical footprint and trust.</p>
+                    </div>
+                  </article>
+
+                  <article className="vp-card">
+                    <div className="vp-card-inner">
+                      <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#4CAF50", color: "#4CAF50" }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 20V5a2 2 0 0 1 2-2h7l5 5v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+                      </div>
+                      <h3>Permanent Editorial Footprint</h3>
+                      <p>Your release becomes a permanent, crawlable asset that earns visibility long after it's published.</p>
+                    </div>
+                  </article>
+
+                  <article className="vp-card">
+                    <div className="vp-card-inner">
+                      <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#FF9800", color: "#FF9800" }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M6 12a6 6 0 0 0 12 0"/><path d="M12 4v8"/><path d="m9 9 3 3 3-3"/><path d="M5 17h14"/></svg>
+                      </div>
+                      <h3>NZ Media Syndication</h3>
+                      <p>Distributed to verified local channels to boost reach and credibility where it matters.</p>
+                    </div>
+                  </article>
+
+                  <article className="vp-card">
+                    <div className="vp-card-inner">
+                      <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#FFC107", color: "#FFC107" }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/><path d="M7 4v16"/><path d="M17 4v16"/></svg>
+                      </div>
+                      <h3>Optimised Layout Structuring</h3>
+                      <p>Clean, structured formatting that search engines and AI systems can easily parse and prioritise.</p>
+                    </div>
+                  </article>
+
+                  <article className="vp-card">
+                    <div className="vp-card-inner">
+                      <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#9C27B0", color: "#9C27B0" }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10v4"/><path d="M8 8v8"/><path d="M12 5v14"/><path d="M17 8a5 5 0 0 1 0 8"/><path d="M20 5a9 9 0 0 1 0 14"/></svg>
+                      </div>
+                      <h3>Brand-Mentions Amplification</h3>
+                      <p>We surface and reinforce brand context across high-authority pages and conversations.</p>
+                    </div>
+                  </article>
+
+                  <article className="vp-card">
+                    <div className="vp-card-inner">
+                      <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#00BCD4", color: "#00BCD4" }}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 14.2 8.5 21 10.5 14.2 12.5 12 22 9.8 12.5 3 10.5 9.8 8.5 12 2Z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 16v3"/><path d="M6.5 17.5h-3"/></svg>
+                      </div>
+                      <h3>AI Search &amp; LLM Readiness</h3>
+                      <p>Built for AI-first discovery ensuring your news is understood, indexed, and recommended.</p>
+                    </div>
+                  </article>
+                </div>
+              </div>
             </div>
-            <h3>High-Authority Entity Linkage</h3>
-            <p>Search engines treat natural brand mentions alongside verified regional entities as key signals of credibility. We group your announcements by relevant kiwi industries to strengthen your topical footprint across organic indexes.</p>
           </div>
-        </article>
+        </section>
 
-        <article className="vp-card">
-          <div className="vp-card-inner">
-            <div className="vp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 20V5a2 2 0 0 1 2-2h7l5 5v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
-            </div>
-            <h3>Permanent Editorial Footprint</h3>
-            <p>Unlike temporary social media posts that disappear from timelines in hours, publishing on our platform creates a permanent, crawlable HTML page that serves as an enduring citation for your growing enterprise.</p>
-          </div>
-        </article>
-
-        <article className="vp-card">
-          <div className="vp-card-inner">
-            <div className="vp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M6 12a6 6 0 0 0 12 0"/><path d="M12 4v8"/><path d="m9 9 3 3 3-3"/><path d="M5 17h14"/></svg>
-            </div>
-            <h3>NZ Media Syndication</h3>
-            <p>We distribute your corporate announcements directly to our verified network of domestic syndication channels. This guarantees authentic domestic reach, boosting local search relevance and reinforcing genuine business reputation online.</p>
-          </div>
-        </article>
-
-        <article className="vp-card">
-          <div className="vp-card-inner">
-            <div className="vp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/><path d="M7 4v16"/><path d="M17 4v16"/></svg>
-            </div>
-            <h3>Optimised Layout Structuring</h3>
-            <p>Our editors review every announcement draft to remove formatting issues and insert structured semantic schema markup. Your news is delivered in a highly readable, search-optimised template that search bots love.</p>
-          </div>
-        </article>
-
-        <article className="vp-card">
-          <div className="vp-card-inner">
-            <div className="vp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 10v4"/><path d="M8 8v8"/><path d="M12 5v14"/><path d="M17 8a5 5 0 0 1 0 8"/><path d="M20 5a9 9 0 0 1 0 14"/></svg>
-            </div>
-            <h3>Brand-Mentions Amplification</h3>
-            <p>Modern search algorithms reward brands that are discussed naturally within helpful, informative contexts. By pairing your announcements with rich local business details, we increase your business's general digital prominence.</p>
-          </div>
-        </article>
-
-        <article className="vp-card">
-          <div className="vp-card-inner">
-            <div className="vp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 2 14.2 8.5 21 10.5 14.2 12.5 12 22 9.8 12.5 3 10.5 9.8 8.5 12 2Z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 16v3"/><path d="M6.5 17.5h-3"/></svg>
-            </div>
-            <h3>AI Search &amp; LLM Readiness</h3>
-            <p>Modern search is AI-driven. By structuring your announcements with clean semantic markup, we ensure your corporate news is ingested by large language models (such as ChatGPT, Claude, and Gemini) to rank in generative search answers.</p>
-          </div>
-        </article>
-      </div>
-
-      <div className="vp-cta-wrap">
-        <a className="btn btn-primary btn-icon"  href="mailto:news@pressrelease.co.nz">  Maximise Your Search Presence</a>
-        {/* <a className="vp-cta" href="#">
-          Maximise Your Search Presence
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-        </a> */}
-      </div>
-    </div>
-  </section>
 
         <section className="section-shell bg-white" id="submit">
           <div className="container">
