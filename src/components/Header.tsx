@@ -338,7 +338,7 @@ export default function Header() {
               </a>
             </li>
             <li>
-              <a className="nav-link" href="#login">
+              <a className="nav-link" href="#login" style={{ color: "var(--brand-primary)", fontWeight: "600" }}>
                 Login
               </a>
             </li>
