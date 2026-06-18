@@ -321,7 +321,7 @@
     .nav-link {
       font-size: 0.95rem;
       font-weight: 600;
-      color: #323232;
+      color: #323232 !important;
       padding: 8px 0;
       border-bottom: 2px solid transparent;
       cursor: pointer;
