@@ -267,47 +267,21 @@ const recentReleasesData = [
 
 const ReleaseCard = ({ data }: { data: any }) => (
   <article
-    className={`news-card fade-up ${data.isHighlight ? "highlight" : ""}`}
-    style={{
-      padding: "0",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-      ...(data.isHighlight
-        ? {
-            background: "var(--brand-deep-navy)",
-            border: "1.5px solid rgba(255, 255, 255, 0.1)",
-          }
-        : {}),
-    }}
+    className={`news-card fade-up release-card-layout ${data.isHighlight ? "highlight" : ""}`}
   >
-    <div style={{ height: "180px", width: "100%", overflow: "hidden" }}>
+    <div className="release-card-img-wrapper">
       <img
         src={data.image}
         alt={data.alt}
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-        }}
       />
     </div>
-    <div
-      style={{
-        padding: "0px 20px 20px 20px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "6px",
-        flexGrow: "1",
-      }}
-    >
+    <div className="release-card-content">
       <span className="news-kicker">
-        <span className="kicker-location">{data.location}</span>
-        <span className="kicker-separator">/</span>
-        <span className="kicker-category">{data.category}</span>
+        <span className="kicker-location" style={data.isHighlight ? { color: "white" } : {}}>{data.location}</span>
+        <span className="kicker-separator" style={data.isHighlight ? { color: "white" } : {}}>/</span>
+        <span className="kicker-category" style={data.isHighlight ? { color: "white" } : {}}>{data.category}</span>
       </span>
       <h3 style={data.isHighlight ? { color: "white" } : {}}>{data.title}</h3>
-      {/* <p style={data.isHighlight ? { color: "white" } : {}}>{data.excerpt}</p> */}
       <div className="publisher-profile">
         <img
           className="publisher-avatar"
@@ -315,8 +289,8 @@ const ReleaseCard = ({ data }: { data: any }) => (
           alt={data.name}
         />
         <div className="publisher-info">
-          <span className="publisher-name">{data.name}</span>
-          <span className="publisher-title">{data.jobTitle}</span>
+          <span className="publisher-name" style={data.isHighlight ? { color: "white" } : {}}>{data.name}</span>
+          <span className="publisher-title" style={data.isHighlight ? { color: "white", opacity: 0.8 } : {}}>{data.jobTitle}</span>
         </div>
       </div>
     </div>
@@ -363,16 +337,6 @@ const sidebarCardsData = [
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
     name: "Gareth Sinclair",
     jobTitle: "Regional Editor"
-  },
-  {
-    image: "/assets/fintech_hero.png",
-    alt: "Deepwater Port Tauranga",
-    location: "Tauranga",
-    category: "Maritime",
-    title: "Deepwater Port Developer Announces Carbon-Neutral Terminal Upgrades",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150",
-    name: "Imogen Clay",
-    jobTitle: "Corporate Reporter"
   }
 ];
 
@@ -639,7 +603,7 @@ export default function Home() {
                   style={{
                     borderRadius: "var(--radius-md)",
                     overflow: "hidden",
-                    marginBottom: "24px",
+                    marginBottom: "10px",
                     height: "280px",
                     width: "100%",
                   }}
@@ -691,6 +655,9 @@ export default function Home() {
                 {sidebarCardsData.map((card, index) => (
                   <SidebarCard key={index} data={card} />
                 ))}
+                <a className="btn btn-primary" href="#">
+                  View All Featured 
+                </a>
               </div>
             </div>
           </div>
