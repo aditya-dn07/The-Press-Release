@@ -985,15 +985,15 @@
     .featured-story .news-kicker {
       display: inline-block;
       width: fit-content;
-      background: linear-gradient(135deg, var(--brand-royal-blue), var(--brand-secondary));
+      background: none;
       color: #ffffff;
       padding: 6px 12px;
       border-radius: var(--radius-sm);
     }
 
     .featured-story h3 {
-      font-size: clamp(2rem, 4vw, 3.2rem);
-      margin: 14px 0 16px;
+      font-size: clamp(2rem, 4vw, 3rem);
+      margin: 0px 0 10px;
       color: var(--brand-deep-navy);
       line-height: 1.15;
     }
@@ -2302,4 +2302,89 @@
 .btn:active {
   transform: translateY(0) !important;
   box-shadow: 0 4px 12px color-mix(in srgb, #56b8ff, transparent 86%) !important;
+}
+
+/* --- Recent Releases Responsive Layout --- */
+.release-card-layout {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.release-card-layout.highlight {
+  background: var(--brand-deep-navy);
+  border: 1.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.release-card-img-wrapper {
+  height: 180px;
+  width: 100%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.release-card-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.release-card-content {
+  padding: 0px 20px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-grow: 1;
+}
+
+@media (max-width: 768px) {
+  .release-card-layout {
+    flex-direction: row;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+    padding: 16px 0;
+    box-shadow: none !important;
+    gap: 12px;
+  }
+  
+  .release-card-layout:hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  
+  .release-card-img-wrapper {
+    order: 2;
+    width: 110px;
+    height: 110px;
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  
+  .release-card-content {
+    order: 1;
+    flex: 1;
+    padding: 0;
+    justify-content: space-between;
+  }
+  
+  .release-card-layout h3 {
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+  
+  .release-card-layout .publisher-title {
+    display: none;
+  }
+  
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  
+  .stats-card {
+    padding: 20px;
+  }
 }

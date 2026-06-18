@@ -21,7 +21,7 @@ export default function Header() {
                 Home
               </a>
             </li>
-            <li className="nav-item-dropdown">
+            {/* <li className="nav-item-dropdown">
               <a className="nav-link" href="#sectors">
                 Industries <span className="chevron">▼</span>
               </a>
@@ -127,8 +127,8 @@ export default function Header() {
                   </a>
                 </li>
               </ul>
-            </li>
-            <li className="nav-item-dropdown">
+            </li> */}
+            {/* <li className="nav-item-dropdown">
               <a className="nav-link" href="#recent">
                 Locations <span className="chevron">▼</span>
               </a>
@@ -294,6 +294,36 @@ export default function Header() {
                   </a>
                 </li>
               </ul>
+            </li> */}
+
+            <li className="nav-item-dropdown">
+              <a className="nav-link" href="/why-us">
+                Press release <span className="chevron">▼</span>
+              </a>
+              <ul className="dropdown-menu">
+                <li>
+                  <a className="dropdown-item" href="/how-it-works">
+                    All 
+                  </a>
+                </li>
+                 <li>
+                  <a className="dropdown-item" href="#about-case-studies">
+                    Featured
+                  </a>
+                </li>
+                <li>
+                  <a className="dropdown-item" href="/why-us">
+                    By Industry
+                  </a>
+                </li>
+                <li>
+                  <a className="dropdown-item" href="#about-writing-guide">
+                    By Location
+                  </a>
+                </li>
+               
+               
+              </ul>
             </li>
             <li className="nav-item-dropdown">
               <a className="nav-link" href="/why-us">
@@ -312,14 +342,10 @@ export default function Header() {
                 </li>
                 <li>
                   <a className="dropdown-item" href="#about-writing-guide">
-                    PR Writing Guide
+                    Editorial Guidelines
                   </a>
                 </li>
-                <li>
-                  <a className="dropdown-item" href="#about-case-studies">
-                    Case Studies
-                  </a>
-                </li>
+               
                 <li>
                   <a className="dropdown-item" href="/faqs">
                     FAQs
