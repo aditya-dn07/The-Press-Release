@@ -20,24 +20,69 @@ export default function HowItWorksPage() {
     </div>
   </section>
 
-  <section className="section-shell" style={{ padding: "80px 0" }}>
+  <section className="section-shell" id="process-redesign">
     <div className="container">
-      <div className="process-steps-circular">
-        <div className="process-step-circle fade-up visible">
-          <div className="step-number-badge">1</div>
-          <h3>Submit Your Draft</h3>
-          <p>Upload your press release draft through our secure portal. Provide your multimedia assets, executive quotes, and website links.</p>
+      <div className="section-header fade-up visible">
+        <span className="section-eyebrow">Simple Process </span>
+        <h2 className="section-title">How it works</h2>
+        <p className="section-description">
+          Publishing your announcement through our editorial platform is incredibly straightforward. Our team handles formatting and indexing optimisation, allowing you to focus on your story while we manage your digital outreach.
+        </p>
+      </div>
+
+      <div className="process-grid-new">
+
+        {/* Step 1 */}
+        <div className="process-card-new fade-up visible">
+          <div className="process-card-new-bg step-1"></div>
+          <div className="process-card-new-content">
+            <div className="process-card-new-badge step-1">
+              <span className="process-card-new-badge-text">STEP</span>
+              <span className="process-card-new-badge-number">01</span>
+            </div>
+            <h3 className="process-card-new-title">Submit Details</h3>
+            <p className="process-card-new-desc">Provide your core announcement draft and any accompanying media or brand assets.
+            </p>
+          </div>
         </div>
-        <div className="process-step-circle fade-up visible" style={{ transitionDelay: "100ms" }}>
-          <div className="step-number-badge">2</div>
-          <h3>Editorial Review</h3>
-          <p>Our experienced New Zealand editorial team reviews your release to ensure it meets strict journalistic and syndication standards.</p>
+
+        {/* Step 2 */}
+        <div className="process-card-new fade-up visible" style={{ transitionDelay: '100ms' }}>
+          <div className="process-card-new-bg step-1"></div>
+          <div className="process-card-new-content">
+            <div className="process-card-new-badge step-2">
+              <span className="process-card-new-badge-text">STEP</span>
+              <span className="process-card-new-badge-number">02</span>
+            </div>
+            <h3 className="process-card-new-title">Editorial Review</h3>
+            <p className="process-card-new-desc">Our team formats your release to ensure it meets premium publishing and search engine standards.
+            </p>
+          </div>
         </div>
-        <div className="process-step-circle fade-up visible" style={{ transitionDelay: "200ms" }}>
-          <div className="step-number-badge">3</div>
-          <h3>Syndication</h3>
-          <p>Once approved, your release is immediately published and distributed across our premium media network and search indices.</p>
+
+        {/* Step 3 */}
+        <div className="process-card-new fade-up visible" style={{ transitionDelay: '200ms' }}>
+          <div className="process-card-new-bg step-1"></div>
+          <div className="process-card-new-content">
+            <div className="process-card-new-badge step-3">
+              <span className="process-card-new-badge-text">STEP</span>
+              <span className="process-card-new-badge-number">03</span>
+            </div>
+            <h3 className="process-card-new-title">Network Distribution</h3>
+            <p className="process-card-new-desc">Your approved announcement goes live on our platform and is syndicated across our verified network.
+            </p>
+          </div>
         </div>
+
+      </div>
+
+      <div style={{ textAlign: "center", marginTop: "48px" }} className="fade-up visible">
+        <a className="btn btn-primary btn-icon" href="#submit">
+          Submit Your First Announcement
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </a>
       </div>
     </div>
   </section>

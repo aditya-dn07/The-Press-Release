@@ -8,8 +8,8 @@ const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfa
 const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 
 export const metadata: Metadata = {
-  title: "The Press Release | Premium New Zealand Business PR Platform",
-  description: "An elegant New Zealand press release platform. Showcase launches, milestones, expansions, and partnerships across Auckland, Wellington, Christchurch, and beyond.",
+  title: "Top New Zealand Press Release Distribution Service Agency",
+  description: "Boost brand exposure with The Press Release, a trusted New Zealand Press Release Distribution Service Agency. Share your story with confidence.",
   icons: {
     icon: "/assets/favicon.png",
     shortcut: "/assets/favicon.png",

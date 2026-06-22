@@ -7,7 +7,7 @@ export default function Footer() {
             <a
               className="footer-logo"
               href="#home"
-              style={{ display: "inline-flex", background: "#ffffff", padding: "10px 14px", borderRadius: "10px",width:"210px" }}
+              style={{ display: "inline-flex", background: "#ffffff", padding: "10px 14px", borderRadius: "10px", width: "210px" }}
             >
               <img src="/assets/logo-tpr.png" alt="The Press Release Logo" style={{ height: "60px", width: "auto" }} />
             </a>
@@ -49,7 +49,7 @@ export default function Footer() {
             <span>&copy; 2026 The Press Release. All rights reserved.</span>
           </div>
           <div style={{ color: "var(--brand-secondary)", fontWeight: "700" }}>
-            Designed in New Zealand 🇳🇿
+            Designed in New Zealand
           </div>
         </div>
       </div>

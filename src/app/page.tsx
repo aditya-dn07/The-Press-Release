@@ -297,6 +297,11 @@ const ReleaseCard = ({ data }: { data: any }) => (
   </article>
 );
 
+const getExcerpt = (text: string) => {
+  if (!text) return "";
+  return text.length > 70 ? text.substring(0, 70) + "..." : text;
+};
+
 const sidebarCardsData = [
   {
     image: "/assets/agri_tech.png",
@@ -306,7 +311,8 @@ const sidebarCardsData = [
     title: "Primary Producer Implements AI Soil Analysis Across Canterbury Farms",
     avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150",
     name: "Harriet Pemberton",
-    jobTitle: "Agri-Business Desk"
+    jobTitle: "Agri-Business Desk",
+    article: "New AI technology allows for real-time tracking of soil nutrients and moisture across Canterbury farms, leading to a 30% reduction in water waste."
   },
   {
     image: "/assets/sustainable_packaging.png",
@@ -316,7 +322,8 @@ const sidebarCardsData = [
     title: "Boutique Auckland Retailer Merges with Regional Logistics Network",
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
     name: "Gareth Sinclair",
-    jobTitle: "Regional Editor"
+    jobTitle: "Regional Editor",
+    article: "The strategic merger promises to reduce delivery times across the entire North Island by leveraging a new fleet of sustainable electric vehicles."
   },
   {
     image: "/assets/sustainable_packaging.png",
@@ -326,18 +333,10 @@ const sidebarCardsData = [
     title: "Boutique Auckland Retailer Merges with Regional Logistics Network",
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
     name: "Gareth Sinclair",
-    jobTitle: "Regional Editor"
-  },
-  {
-    image: "/assets/sustainable_packaging.png",
-    alt: "Waikato Sustainable Warehouse",
-    location: "Auckland",
-    category: "E-commerce",
-    title: "Boutique Auckland Retailer Merges with Regional Logistics Network",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
-    name: "Gareth Sinclair",
-    jobTitle: "Regional Editor"
+    jobTitle: "Regional Editor",
+    article: "The strategic merger promises to reduce delivery times across the entire North Island by leveraging a new fleet of sustainable electric vehicles."
   }
+
 ];
 
 const SidebarCard = ({ data }: { data: any }) => (
@@ -359,6 +358,9 @@ const SidebarCard = ({ data }: { data: any }) => (
         <span className="kicker-category">{data.category}</span>
       </span>
       <h4>{data.title}</h4>
+      <p style={{ fontSize: "0.92rem", lineHeight: "1.5", color: "var(--text-muted)", margin: "0" }}>
+        {getExcerpt(data.article || data.title)}
+      </p>
       <div
         className="publisher-profile"
         style={{
@@ -441,12 +443,11 @@ export default function Home() {
                 Publish. Be Seen. Be Trusted.
               </span>
               <h1 className="hero-title">
-                Share your business news on a trusted New Zealand platform.
+                The Premier Press Release Distribution Service in New Zealand.
               </h1>
               <p className="hero-description">
-                Share your company updates through an editorial platform built
-                to improve search visibility, capture media attention, and
-                establish credible brand authority across NZ markets.
+                Description: Share your company updates through an editorial platform built to improve search visibility. We help establish your brand authority and reach new audiences with our premium national syndication network.
+
               </p>
               <div className="hero-buttons">
                 <a className="btn btn-accent lineBtn" href="#submit">
@@ -553,7 +554,7 @@ export default function Home() {
               className="fade-up"
             >
               <a className="btn btn-primary" href="#recent">
-                View All Announcements 
+                View All Announcements
               </a>
             </div>
           </div>
@@ -565,11 +566,7 @@ export default function Home() {
               <span className="section-eyebrow">Recent News </span>
               <h2 className="section-title">Recent business updates</h2>
               <p className="section-description">
-                Follow the latest industry developments, key updates, and
-                corporate milestones from growing New Zealand enterprises. These
-                compact summaries keep you informed about active, local
-                companies making notable impacts across the domestic economy.
-              </p>
+                Follow the latest industry developments from growing enterprises using our verified media network. These compact summaries keep you informed about active companies making notable impacts.              </p>
             </div>
 
             <div className="cube-grid">
@@ -588,11 +585,8 @@ export default function Home() {
                 Featured business announcements.
               </h2>
               <p className="section-description">
-                Discover the most significant corporate expansions, funding
-                milestones, and strategic partnerships shaping the domestic
-                economy. Our featured layout ensures your brand is positioned as
-                a credible industry authority that journalists, investors, and
-                search engines trust.
+                Discover the most significant corporate expansions, funding milestones, and strategic partnerships shaping the domestic economy. Our featured sections ensure your brand is positioned as a credible industry authority trusted by journalists, investors, and search engines.
+
               </p>
             </div>
 
@@ -656,7 +650,7 @@ export default function Home() {
                   <SidebarCard key={index} data={card} />
                 ))}
                 <a className="btn btn-primary" href="#">
-                  View All Featured 
+                  View All Featured
                 </a>
               </div>
             </div>
@@ -671,12 +665,11 @@ export default function Home() {
             >
               <span className="section-eyebrow">Directories</span>
               <h2 className="section-title">
-                Explore New Zealand's business index.
+                Explore Announcements by Industry & Locations
               </h2>
               <p className="section-description">
-                Browse recent business announcements organised by industry
-                sectors, commercial cities, and regional areas across the
-                country.
+                Browse recent business announcements organised by industry sectors, commercial cities, and regional areas. Our Online Press Release Services For New Zealand ensure comprehensive coverage for all businesses.
+
               </p>
             </div>
 
@@ -686,7 +679,7 @@ export default function Home() {
                 <ul className="listicle-list two-col">
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Business
+                      Business
                     </a>
                   </li>
                   <li>
@@ -696,72 +689,72 @@ export default function Home() {
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Finance
+                      Finance
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Real Estate
+                      Real Estate
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Construction
+                      Construction
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Health
+                      Health
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Education
+                      Education
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Tourism
+                      Tourism
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Transport
+                      Transport
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Agriculture
+                      Agriculture
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Farming
+                      Farming
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Retail
+                      Retail
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Marketing
+                      Marketing
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Communications
+                      Communications
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Software
+                      Software
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Government
+                      Government
                     </a>
                   </li>
                   <li>
@@ -771,17 +764,17 @@ export default function Home() {
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Environment
+                      Environment
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Media
+                      Media
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Entertainment
+                      Entertainment
                     </a>
                   </li>
                 </ul>
@@ -792,67 +785,67 @@ export default function Home() {
                 <ul className="listicle-list scrollable-directory">
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Auckland
+                      Auckland
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Wellington
+                      Wellington
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Christchurch
+                      Christchurch
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Hamilton
+                      Hamilton
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Dunedin
+                      Dunedin
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Tauranga
+                      Tauranga
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Napier
+                      Napier
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Palmerston North
+                      Palmerston North
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Invercargill
+                      Invercargill
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Rotorua
+                      Rotorua
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Queenstown
+                      Queenstown
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Wanaka
+                      Wanaka
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Taupo
+                      Taupo
                     </a>
                   </li>
                 </ul>
@@ -863,7 +856,7 @@ export default function Home() {
                 <ul className="listicle-list scrollable-directory">
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Waikato
+                      Waikato
                     </a>
                   </li>
                   <li>
@@ -873,62 +866,62 @@ export default function Home() {
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Northland
+                      Northland
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Bay of Plenty
+                      Bay of Plenty
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Taranaki
+                      Taranaki
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Hawke's Bay
+                      Hawke's Bay
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Manawatu
+                      Manawatu
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Gisborne
+                      Gisborne
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Tasman
+                      Tasman
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Nelson
+                      Nelson
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       West Coast
+                      West Coast
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Otago
+                      Otago
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Southland
+                      Southland
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Fiordland
+                      Fiordland
                     </a>
                   </li>
                   <li>
@@ -938,22 +931,22 @@ export default function Home() {
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Coromandel
+                      Coromandel
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Marlborough
+                      Marlborough
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                       Kaikoura
+                      Kaikoura
                     </a>
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                     Akaroa
+                      Akaroa
                     </a>
                   </li>
                 </ul>
@@ -967,14 +960,12 @@ export default function Home() {
             <div className="section-header fade-up">
               <span className="section-eyebrow">Why The Press Release?</span>
               <h2 className="section-title">
-                Not Just News. Business Visibility With Purpose.
+                Not Just News. A Purpose-Built Digital Publishing Platform.
+
               </h2>
               <p className="section-description">
-                <strong>The Press Release</strong> is a professional publishing
-                platform created for New Zealand businesses. It is designed to
-                host company announcements, product launches, awards,
-                partnerships, milestones, events, and brand updates on a
-                search-optimised media hub.
+                The Press Release is a professional publishing platform for all businesses to host announcements on a search-optimised hub.
+
               </p>
             </div>
 
@@ -983,30 +974,24 @@ export default function Home() {
                 <div className="trust-icon">📄</div>
                 <h3>Professional Publishing</h3>
                 <p>
-                  Share your business updates and milestones in a polished,
-                  editorial format. We structure your copy with proper
-                  typography and alignment to ensure your brand stands out
-                  online.
+                  Share your updates in a polished format. We structure your copy to ensure your brand stands out online.
+
                 </p>
               </div>
               <div className="trust-card fade-up">
                 <div className="trust-icon">🇳🇿</div>
                 <h3>Built for NZ Businesses</h3>
                 <p>
-                  Created specifically for local companies, service providers,
-                  agencies, startups, and growing brands. Our domestic focus
-                  ensures your updates reach relevant local audiences,
-                  journalists, and regional directories.
+                  Designed for growing brands. Our outreach ensures your updates reach relevant audiences and journalists.
+
                 </p>
               </div>
               <div className="trust-card fade-up">
                 <div className="trust-icon">🔍</div>
                 <h3>Visibility-Focused</h3>
                 <p>
-                  Support your online presence with structured, searchable
-                  business content. By placing your brand mentions in high-value
-                  contexts, we help search engines index and rank your updates
-                  quickly.
+                  Support your online presence with searchable content. We help search engines index and rank your updates quickly.
+
                 </p>
               </div>
             </div>
@@ -1027,9 +1012,9 @@ export default function Home() {
                   <path
                     d="M6 12L10 8L6 4"
                     stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
                 </svg>
               </a>
@@ -1042,14 +1027,11 @@ export default function Home() {
             <div className="section-header fade-up">
               <span className="section-eyebrow">Recent Releases</span>
               <h2 className="section-title">
-                Recent business updates from around the country.
+                Top Business Announcements.
               </h2>
               <p className="section-description">
-                Stay connected with real-time corporate updates from active
-                local companies. Covering green-energy advances, regional
-                expansions, and biotechnology trials, these announcements
-                showcase the diverse enterprises leading New Zealand's economic
-                landscape today.
+                Stay connected with real-time corporate updates from active companies. Powered by our dedicated syndication network, these announcements showcase the diverse enterprises leading the economic landscape.
+
               </p>
             </div>
 
@@ -1061,16 +1043,16 @@ export default function Home() {
 
             <div className="stats-grid fade-up" style={{ marginTop: "56px" }}>
               <div className="stats-card">
-                <div className="stats-number">4200+</div>
-                <div className="stats-label">NZ Syndication Channels</div>
+                <div className="stats-number">500+</div>
+                <div className="stats-label">Verified Publishers</div>
               </div>
               <div className="stats-card">
-                <div className="stats-number">99.8%</div>
-                <div className="stats-label">Search Indexing Rate</div>
+                <div className="stats-number">10K +</div>
+                <div className="stats-label">Monthly Visitors</div>
               </div>
               <div className="stats-card">
-                <div className="stats-number">24/7</div>
-                <div className="stats-label">Newsdesk Support</div>
+                <div className="stats-number">50 +</div>
+                <div className="stats-label">New Zealand Syndication Channels</div>
               </div>
               <div className="stats-card">
                 <div className="stats-number">15+</div>
@@ -1152,9 +1134,9 @@ export default function Home() {
                   <path
                     d="M6 12L10 8L6 4"
                     stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
                 </svg>
               </a>
@@ -1168,15 +1150,13 @@ export default function Home() {
               <span className="section-eyebrow">Simple Process </span>
               <h2 className="section-title">How it works</h2>
               <p className="section-description">
-                Publishing your business announcement is incredibly
-                straightforward. Our editorial team handles the formatting,
-                structural markup, and indexing optimisation, allowing you to
-                focus entirely on sharing your story with the public.
+                Publishing your announcement through our editorial platform is incredibly straightforward. Our team handles formatting and indexing optimisation, allowing you to focus on your story while we manage your digital outreach.
+
               </p>
             </div>
 
             <div className="process-grid-new">
-              
+
               {/* Step 1 */}
               <div className="process-card-new fade-up">
                 <div className="process-card-new-bg step-1"></div>
@@ -1185,11 +1165,12 @@ export default function Home() {
                     <span className="process-card-new-badge-text">STEP</span>
                     <span className="process-card-new-badge-number">01</span>
                   </div>
-                  <h3 className="process-card-new-title">Submit Your Announcement</h3>
-                  <p className="process-card-new-desc">Use our secure submission form to upload your drafted press release, corporate assets, and contact details. Our team accepts drafts in standard document formats for quick processing.</p>
+                  <h3 className="process-card-new-title">Submit Details</h3>
+                  <p className="process-card-new-desc">Provide your core announcement draft and any accompanying media or brand assets.
+                  </p>
                 </div>
               </div>
-              
+
               {/* Step 2 */}
               <div className="process-card-new fade-up" style={{ transitionDelay: '100ms' }}>
                 <div className="process-card-new-bg step-1"></div>
@@ -1198,11 +1179,12 @@ export default function Home() {
                     <span className="process-card-new-badge-text">STEP</span>
                     <span className="process-card-new-badge-number">02</span>
                   </div>
-                  <h3 className="process-card-new-title">Professional Review & Formatting</h3>
-                  <p className="process-card-new-desc">Our experienced Wellington newsdesk reviews your draft. We apply proper HTML styling, optimise search tags, and ensure your brand mentions sit in high-value, relevant contexts.</p>
+                  <h3 className="process-card-new-title">Editorial Review</h3>
+                  <p className="process-card-new-desc">Our team formats your release to ensure it meets premium publishing and search engine standards.
+                  </p>
                 </div>
               </div>
-              
+
               {/* Step 3 */}
               <div className="process-card-new fade-up" style={{ transitionDelay: '200ms' }}>
                 <div className="process-card-new-bg step-1"></div>
@@ -1211,8 +1193,9 @@ export default function Home() {
                     <span className="process-card-new-badge-text">STEP</span>
                     <span className="process-card-new-badge-number">03</span>
                   </div>
-                  <h3 className="process-card-new-title">Guaranteed Search Indexing</h3>
-                  <p className="process-card-new-desc">We distribute your announcement across our NZ publishing network. Your press release is indexed in search engines within hours, creating a permanent, credible digital record for your brand.</p>
+                  <h3 className="process-card-new-title">Network Distribution</h3>
+                  <p className="process-card-new-desc">Your approved announcement goes live on our platform and is syndicated across our verified network.
+                  </p>
                 </div>
               </div>
 
@@ -1222,7 +1205,7 @@ export default function Home() {
               <a className="btn btn-primary btn-icon" href="#submit">
                 Submit Your First Announcement
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                  <path d="M6 12L10 8L6 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </a>
             </div>
@@ -1339,7 +1322,7 @@ export default function Home() {
                         x2="25"
                         y2="63"
                         stroke="var(--brand-secondary)"
-                        stroke-width="2"
+                        strokeWidth="2"
                         stroke-dasharray="3,3"
                       />
                       <line
@@ -1348,7 +1331,7 @@ export default function Home() {
                         x2="75"
                         y2="63"
                         stroke="var(--brand-secondary)"
-                        stroke-width="2"
+                        strokeWidth="2"
                         stroke-dasharray="3,3"
                       />
                       <line
@@ -1357,7 +1340,7 @@ export default function Home() {
                         x2="75"
                         y2="71"
                         stroke="var(--brand-secondary)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         stroke-dasharray="2,2"
                       />
                     </g>
@@ -1425,7 +1408,7 @@ export default function Home() {
                         x2="65"
                         y2="17"
                         stroke="white"
-                        stroke-width="3"
+                        strokeWidth="3"
                         opacity="0.9"
                       />
                       <line
@@ -1434,7 +1417,7 @@ export default function Home() {
                         x2="73"
                         y2="26"
                         stroke="white"
-                        stroke-width="3"
+                        strokeWidth="3"
                         opacity="0.9"
                       />
                       <line
@@ -1443,7 +1426,7 @@ export default function Home() {
                         x2="78"
                         y2="35"
                         stroke="white"
-                        stroke-width="3"
+                        strokeWidth="3"
                         opacity="0.9"
                       />
                       <path
@@ -1451,7 +1434,7 @@ export default function Home() {
                         fill="var(--brand-deep-navy)"
                         opacity="0.95"
                         stroke="var(--brand-secondary)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                       />
                       <path
                         d="M45 53 L55 50 L50 63 L40 66 Z"
@@ -1532,7 +1515,7 @@ export default function Home() {
                         rx="30"
                         ry="15"
                         stroke="var(--brand-secondary)"
-                        stroke-width="2"
+                        strokeWidth="2"
                         opacity="0.8"
                         stroke-dasharray="6,4"
                       />
@@ -1542,7 +1525,7 @@ export default function Home() {
                         rx="42"
                         ry="21"
                         stroke="var(--brand-royal-blue)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         opacity="0.5"
                       />
                       <path
@@ -1555,7 +1538,7 @@ export default function Home() {
                         x2="50"
                         y2="35"
                         stroke="var(--brand-secondary)"
-                        stroke-width="2"
+                        strokeWidth="2"
                       />
                     </g>
                   </svg>
@@ -1615,26 +1598,26 @@ export default function Home() {
                         d="M50 50 L80 62 L50 74 L20 62 Z"
                         fill="none"
                         stroke="var(--brand-royal-blue)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         opacity="0.4"
                       />
                       <path
                         d="M50 50 L50 74"
                         stroke="var(--brand-royal-blue)"
-                        stroke-width="1"
+                        strokeWidth="1"
                         opacity="0.3"
                       />
                       <path
                         d="M35 56 L65 68"
                         stroke="var(--brand-royal-blue)"
-                        stroke-width="1"
+                        strokeWidth="1"
                         opacity="0.3"
                       />
                       <path
                         d="M50 35 L80 47 L50 59 L20 47 Z"
                         fill="none"
                         stroke="var(--brand-secondary)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         opacity="0.6"
                       />
                       <path
@@ -1717,15 +1700,15 @@ export default function Home() {
                       <path
                         d="M72 32 A 4 8 0 0 1 72 63"
                         stroke="var(--brand-secondary)"
-                        stroke-width="3"
-                        stroke-linecap="round"
+                        strokeWidth="3"
+                        strokeLinecap="round"
                         fill="none"
                       />
                       <path
                         d="M80 25 A 6 12 0 0 1 80 70"
                         stroke="var(--brand-secondary)"
-                        stroke-width="2"
-                        stroke-linecap="round"
+                        strokeWidth="2"
+                        strokeLinecap="round"
                         fill="none"
                         opacity="0.6"
                       />
@@ -1807,7 +1790,7 @@ export default function Home() {
                         x2="75"
                         y2="67"
                         stroke="var(--brand-secondary)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         stroke-dasharray="2,2"
                       />
                       <line
@@ -1816,7 +1799,7 @@ export default function Home() {
                         x2="25"
                         y2="67"
                         stroke="var(--brand-secondary)"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         stroke-dasharray="2,2"
                       />
                     </g>
@@ -1857,9 +1840,9 @@ export default function Home() {
                   <path
                     d="M6 12L10 8L6 4"
                     stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
                 </svg>
               </a>
@@ -1874,15 +1857,16 @@ export default function Home() {
               <div className="vp-left-column">
                 <span className="section-eyebrow">VALUE PROPOSITION</span>
                 <h2 className="section-title text-white" id="value-proposition-title">
-                  Built for Maximum Search Visibility &amp; Credibility.
+                  Maximum Search Visibility for New Zealand Businesses.
+
                 </h2>
                 <p className="section-description">
-                  Our technical publishing standards, semantic entity linkage, and verified syndication channels help your announcements get discovered, trusted, and cited by the right audience—across search and AI platforms.
-                </p>
+
+                  Discover how our verified Press Release Distribution New Zealand channels establish high-authority digital citations and ensure search engines trust your updates.                </p>
                 <div className="vp-cta-wrap">
                   <a className="btn btn-primary" href="mailto:news@pressrelease.co.nz">
                     Maximise Your Search Presence
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>
                   </a>
                 </div>
               </div>
@@ -1892,60 +1876,66 @@ export default function Home() {
                   <article className="vp-card">
                     <div className="vp-card-inner">
                       <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#4B96FF", color: "#4B96FF" }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4 7l8 4 8-4-8-4Z"/><path d="m4 12 8 4 8-4"/><path d="m4 17 8 4 8-4"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4 7l8 4 8-4-8-4Z" /><path d="m4 12 8 4 8-4" /><path d="m4 17 8 4 8-4" /></svg>
                       </div>
                       <h3>High-Authority Entity Linkage</h3>
-                      <p>We connect your news to relevant entities and industries, strengthening topical footprint and trust.</p>
+                      <p>We group your corporate announcements by industry to strengthen your topical footprint and search credibility.
+                      </p>
                     </div>
                   </article>
 
                   <article className="vp-card">
                     <div className="vp-card-inner">
                       <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#4CAF50", color: "#4CAF50" }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 20V5a2 2 0 0 1 2-2h7l5 5v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 20V5a2 2 0 0 1 2-2h7l5 5v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" /><path d="M9 13h6" /><path d="M9 17h4" /></svg>
                       </div>
                       <h3>Permanent Editorial Footprint</h3>
-                      <p>Your release becomes a permanent, crawlable asset that earns visibility long after it's published.</p>
+                      <p>Publishing on our secure platform creates a permanent, crawlable HTML page that serves as an enduring citation.
+                      </p>
                     </div>
                   </article>
 
                   <article className="vp-card">
                     <div className="vp-card-inner">
                       <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#FF9800", color: "#FF9800" }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M6 12a6 6 0 0 0 12 0"/><path d="M12 4v8"/><path d="m9 9 3 3 3-3"/><path d="M5 17h14"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12a8 8 0 0 1 16 0" /><path d="M6 12a6 6 0 0 0 12 0" /><path d="M12 4v8" /><path d="m9 9 3 3 3-3" /><path d="M5 17h14" /></svg>
                       </div>
-                      <h3>NZ Media Syndication</h3>
-                      <p>Distributed to verified local channels to boost reach and credibility where it matters.</p>
+                      <h3>Media Syndication</h3>
+                      <p>We deliver your approved news to our verified syndication channels to guarantee authentic reach and reputation.
+                      </p>
                     </div>
                   </article>
 
                   <article className="vp-card">
                     <div className="vp-card-inner">
                       <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#FFC107", color: "#FFC107" }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/><path d="M7 4v16"/><path d="M17 4v16"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /><path d="M7 4v16" /><path d="M17 4v16" /></svg>
                       </div>
                       <h3>Optimised Layout Structuring</h3>
-                      <p>Clean, structured formatting that search engines and AI systems can easily parse and prioritise.</p>
+                      <p>Our editors insert semantic schema markup so your news is delivered in a search-optimised template.
+                      </p>
                     </div>
                   </article>
 
                   <article className="vp-card">
                     <div className="vp-card-inner">
                       <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#9C27B0", color: "#9C27B0" }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10v4"/><path d="M8 8v8"/><path d="M12 5v14"/><path d="M17 8a5 5 0 0 1 0 8"/><path d="M20 5a9 9 0 0 1 0 14"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 10v4" /><path d="M8 8v8" /><path d="M12 5v14" /><path d="M17 8a5 5 0 0 1 0 8" /><path d="M20 5a9 9 0 0 1 0 14" /></svg>
                       </div>
                       <h3>Brand-Mentions Amplification</h3>
-                      <p>We surface and reinforce brand context across high-authority pages and conversations.</p>
+                      <p> By pairing your announcements with rich business details, we increase your digital prominence.
+                      </p>
                     </div>
                   </article>
 
                   <article className="vp-card">
                     <div className="vp-card-inner">
                       <div className="vp-icon" aria-hidden="true" style={{ borderColor: "#00BCD4", color: "#00BCD4" }}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 14.2 8.5 21 10.5 14.2 12.5 12 22 9.8 12.5 3 10.5 9.8 8.5 12 2Z"/><path d="M19 3v4"/><path d="M21 5h-4"/><path d="M5 16v3"/><path d="M6.5 17.5h-3"/></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2 14.2 8.5 21 10.5 14.2 12.5 12 22 9.8 12.5 3 10.5 9.8 8.5 12 2Z" /><path d="M19 3v4" /><path d="M21 5h-4" /><path d="M5 16v3" /><path d="M6.5 17.5h-3" /></svg>
                       </div>
-                      <h3>AI Search &amp; LLM Readiness</h3>
-                      <p>Built for AI-first discovery ensuring your news is understood, indexed, and recommended.</p>
+                      <h3>AI Search & LLM Readiness </h3>
+                      <p>By structuring announcements with clean markup, we ensure your news is ingested by large language models.
+                      </p>
                     </div>
                   </article>
                 </div>
@@ -1962,7 +1952,8 @@ export default function Home() {
               style={{ marginBottom: "0" }}
             >
               <h2 className="section-title">
-                Ready to share your business news?
+                Ready to Share Your Story?
+
               </h2>
               <p
                 className="section-description"
@@ -1971,10 +1962,8 @@ export default function Home() {
                   margin: "0 auto 40px",
                 }}
               >
-                Submit your business announcement draft to our desk today. Our
-                Wellington editors will review, format, and syndicate your press
-                release across our premium, trusted search-optimised network,
-                building lasting digital credibility.
+                Submit your business announcement today. Our editors will review and syndicate your news to build lasting digital credibility.
+
               </p>
             </div>
 
@@ -1999,7 +1988,7 @@ export default function Home() {
               </a>
               <a
                 className="btn btn-primary btn-icon"
-               
+
                 href="mailto:news@pressrelease.co.nz"
               >
                 Start Your Submission
