@@ -1,4 +1,9 @@
+"use client";
+import { usePathname } from "next/navigation";
+
 export default function Header() {
+  const pathname = usePathname() || "";
+
   return (
     <header className="site-header" id="site-header" role="banner">
       <div className="container nav-container">
@@ -17,7 +22,7 @@ export default function Header() {
         <nav aria-label="Main Navigation Menu">
           <ul className="nav-menu">
             <li>
-              <a className="nav-link active" href="/">
+              <a className={`nav-link ${pathname === '/' ? 'active' : ''}`} href="/">
                 Home
               </a>
             </li>
@@ -297,36 +302,36 @@ export default function Header() {
             </li> */}
 
             <li className="nav-item-dropdown">
-              <a className="nav-link" href="/why-us">
+              <a className={`nav-link ${['/press-releases', '/featured-press-releases', '/industries', '/locations'].includes(pathname) ? 'active' : ''}`} href="/press-releases">
                 Press release <span className="chevron">▼</span>
               </a>
               <ul className="dropdown-menu">
                 <li>
-                  <a className="dropdown-item" href="/how-it-works">
-                    All 
+                  <a className="dropdown-item" href="/press-releases">
+                    All
                   </a>
                 </li>
-                 <li>
-                  <a className="dropdown-item" href="#about-case-studies">
+                <li>
+                  <a className="dropdown-item" href="/featured-press-releases">
                     Featured
                   </a>
                 </li>
                 <li>
-                  <a className="dropdown-item" href="/why-us">
+                  <a className="dropdown-item" href="/industries">
                     By Industry
                   </a>
                 </li>
                 <li>
-                  <a className="dropdown-item" href="#about-writing-guide">
+                  <a className="dropdown-item" href="/locations">
                     By Location
                   </a>
                 </li>
-               
-               
+
+
               </ul>
             </li>
             <li className="nav-item-dropdown">
-              <a className="nav-link" href="/why-us">
+              <a className={`nav-link ${['/how-it-works', '/why-us', '/editorial-guidelines', '/faqs'].includes(pathname) ? 'active' : ''}`} href="/why-us">
                 About <span className="chevron">▼</span>
               </a>
               <ul className="dropdown-menu">
@@ -341,11 +346,11 @@ export default function Header() {
                   </a>
                 </li>
                 <li>
-                  <a className="dropdown-item" href="#about-writing-guide">
+                  <a className="dropdown-item" href="/editorial-guidelines">
                     Editorial Guidelines
                   </a>
                 </li>
-               
+
                 <li>
                   <a className="dropdown-item" href="/faqs">
                     FAQs
@@ -354,12 +359,12 @@ export default function Header() {
               </ul>
             </li>
             <li>
-              <a className="nav-link" href="/pricing">
+              <a className={`nav-link ${pathname === '/pricing' ? 'active' : ''}`} href="/pricing">
                 Pricing
               </a>
             </li>
             <li>
-              <a className="nav-link" href="mailto:news@pressrelease.co.nz">
+              <a className={`nav-link ${pathname === '/contact' ? 'active' : ''}`} href="/contact">
                 Contact
               </a>
             </li>
