@@ -34,12 +34,13 @@ export default function Footer() {
           </div>
 
           <div className="footer-links-col">
-            <h4>Company</h4>
+            <h4>Quick Links</h4>
             <ul className="footer-links-list">
-              <li><a className="footer-link" href="mailto:news@pressrelease.co.nz">Contact</a></li>
-              <li><a className="footer-link" href="#">Terms</a></li>
-              <li><a className="footer-link" href="#">Privacy</a></li>
-              <li><a className="footer-link" href="#">Editorial Guidelines</a></li>
+              <li><a className="footer-link" href="/contact">Contact</a></li>
+              <li><a className="footer-link" href="/faqs">FAQs</a></li>
+              <li><a className="footer-link" href="/terms">Terms</a></li>
+              <li><a className="footer-link" href="/privacy">Privacy</a></li>
+              <li><a className="footer-link" href="/editorial-guidelines">Editorial Guidelines</a></li>
             </ul>
           </div>
         </div>

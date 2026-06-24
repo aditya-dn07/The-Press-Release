@@ -178,7 +178,7 @@ export default function FeaturedPressReleases() {
   return (
     <>
       <Header />
-      <main className="pt-24 pb-16 bg-white min-h-screen" style={{ paddingTop: "120px", paddingBottom: "80px" }}>
+      <main className="pt-24 pb-16 bg-white min-h-screen" style={{ paddingTop: "60px", paddingBottom: "80px" }}>
         <div className="container">
           <div className="section-header fade-up" style={{ textAlign: "center", marginBottom: "48px" }}>
             <span className="section-eyebrow">Newsroom</span>

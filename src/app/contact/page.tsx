@@ -12,10 +12,10 @@ export default function ContactPage() {
           <section className="hero-section" style={{ padding: "120px 0 80px" }}>
             <div className="container" style={{ textAlign: "center", maxWidth: "800px", margin: "0 auto" }}>
               <div className="hero-content fade-up visible">
-                <span className="hero-eyebrow">Get In Touch</span>
-                <h1 className="hero-title">Contact The Press Release</h1>
+                <span className="hero-eyebrow">Support & Inquiries</span>
+                <h1 className="hero-title">Contact Us</h1>
                 <p className="hero-description" style={{ margin: "0 auto" }}>
-                  Have questions about our distribution network or need help publishing your news? Our team is here to help.
+                  Have questions about publishing on our network? Our support team is here to help you maximise your press release impact.
                 </p>
               </div>
             </div>
@@ -33,49 +33,20 @@ export default function ContactPage() {
                 }}
               >
 
-                {/* Contact Information */}
-                <div className="fade-up visible">
-                  <h2 style={{ fontSize: "2.2rem", color: "var(--brand-deep-navy)", marginBottom: "32px", fontFamily: "var(--font-display)" }}>Contact Information</h2>
-
-                  <div style={{ marginBottom: "32px" }}>
-                    <h3 style={{ fontSize: "1.3rem", color: "var(--brand-secondary)", marginBottom: "8px", fontFamily: "var(--font-display)" }}>General Inquiries</h3>
-                    <p style={{ color: "var(--text-muted)", fontSize: "1.1rem" }}>
-                      <a href="mailto:info@thepressrelease.co.nz" style={{ color: "inherit", textDecoration: "none" }} onMouseOver={(e) => (e.currentTarget.style.color = "var(--accent-color)")} onMouseOut={(e) => (e.currentTarget.style.color = "inherit")}>info@thepressrelease.co.nz</a>
-                    </p>
-                  </div>
-
-                  <div style={{ marginBottom: "32px" }}>
-                    <h3 style={{ fontSize: "1.3rem", color: "var(--brand-secondary)", marginBottom: "8px", fontFamily: "var(--font-display)" }}>Editorial Support</h3>
-                    <p style={{ color: "var(--text-muted)", fontSize: "1.1rem" }}>
-                      <a href="mailto:news@thepressrelease.co.nz" style={{ color: "inherit", textDecoration: "none" }} onMouseOver={(e) => (e.currentTarget.style.color = "var(--accent-color)")} onMouseOut={(e) => (e.currentTarget.style.color = "inherit")}>news@thepressrelease.co.nz</a>
-                    </p>
-                  </div>
-
-                  <div style={{ marginBottom: "32px" }}>
-                    <h3 style={{ fontSize: "1.3rem", color: "var(--brand-secondary)", marginBottom: "8px", fontFamily: "var(--font-display)" }}>Office Address</h3>
-                    <p style={{ color: "var(--text-muted)", fontSize: "1.1rem", lineHeight: "1.6" }}>
-                      Auckland CBD<br />
-                      Auckland 1010<br />
-                      New Zealand
-                    </p>
-                  </div>
-                </div>
-
-                {/* Contact Form */}
+                {/* Contact Form (Left Side) */}
                 <div className="fade-up visible" style={{
                   background: "var(--bg-secondary)",
                   padding: "30px",
                   borderRadius: "var(--radius-lg)"
-
                 }}>
                   <h3 style={{ fontSize: "1.8rem", color: "var(--brand-deep-navy)", marginBottom: "24px", fontFamily: "var(--font-display)" }}>Send us a message</h3>
                   <form onSubmit={(e) => e.preventDefault()}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px", marginBottom: "20px" }}>
                       <div>
-                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Name</label>
+                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>First Name</label>
                         <input
                           type="text"
-                          placeholder="Your Name"
+                          placeholder="First Name"
                           style={{
                             width: "100%",
                             padding: "14px 16px",
@@ -87,40 +58,10 @@ export default function ContactPage() {
                         />
                       </div>
                       <div>
-                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Email</label>
-                        <input
-                          type="email"
-                          placeholder="your@email.com"
-                          style={{
-                            width: "100%",
-                            padding: "14px 16px",
-                            border: "1px solid var(--border-color)",
-                            borderRadius: "var(--radius-sm)",
-                            fontSize: "1rem",
-                            background: "var(--bg-primary)"
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Phone</label>
-                        <input
-                          type="tel"
-                          placeholder="Your Phone Number"
-                          style={{
-                            width: "100%",
-                            padding: "14px 16px",
-                            border: "1px solid var(--border-color)",
-                            borderRadius: "var(--radius-sm)",
-                            fontSize: "1rem",
-                            background: "var(--bg-primary)"
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Subject</label>
+                        <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Last Name</label>
                         <input
                           type="text"
-                          placeholder="How can we help?"
+                          placeholder="Last Name"
                           style={{
                             width: "100%",
                             padding: "14px 16px",
@@ -131,6 +72,41 @@ export default function ContactPage() {
                           }}
                         />
                       </div>
+                    </div>
+                    <div style={{ marginBottom: "20px" }}>
+                      <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Email Address</label>
+                      <input
+                        type="email"
+                        placeholder="your@email.com"
+                        style={{
+                          width: "100%",
+                          padding: "14px 16px",
+                          border: "1px solid var(--border-color)",
+                          borderRadius: "var(--radius-sm)",
+                          fontSize: "1rem",
+                          background: "var(--bg-primary)"
+                        }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: "20px" }}>
+                      <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Subject</label>
+                      <select
+                        style={{
+                          width: "100%",
+                          padding: "14px 16px",
+                          border: "1px solid var(--border-color)",
+                          borderRadius: "var(--radius-sm)",
+                          fontSize: "1rem",
+                          background: "var(--bg-primary)",
+                          color: "var(--text-primary)",
+                          appearance: "none"
+                        }}
+                      >
+                        <option value="general">General Inquiry</option>
+                        <option value="editorial">Editorial Question</option>
+                        <option value="billing">Billing Support</option>
+                        <option value="partnerships">Partnerships</option>
+                      </select>
                     </div>
                     <div style={{ marginBottom: "32px" }}>
                       <label style={{ display: "block", marginBottom: "8px", fontWeight: "600", color: "var(--text-primary)" }}>Message</label>
@@ -154,6 +130,28 @@ export default function ContactPage() {
                       Send Message
                     </button>
                   </form>
+                </div>
+
+                {/* Contact Information (Right Side) */}
+                <div className="fade-up visible">
+                  <h2 style={{ fontSize: "2.2rem", color: "var(--brand-deep-navy)", marginBottom: "32px", fontFamily: "var(--font-display)" }}>Newsdesk</h2>
+                  
+                  <div style={{ marginBottom: "32px" }}>
+                    <p style={{ color: "var(--text-muted)", fontSize: "1.1rem", lineHeight: "1.6" }}>
+                      Email: <a href="mailto:news@pressrelease.co.nz" style={{ color: "var(--brand-secondary)", textDecoration: "none" }} onMouseOver={(e) => (e.currentTarget.style.color = "var(--accent-color)")} onMouseOut={(e) => (e.currentTarget.style.color = "var(--brand-secondary)")}>news@pressrelease.co.nz</a><br />
+                      Phone: <a href="tel:+6441234567" style={{ color: "var(--brand-secondary)", textDecoration: "none" }} onMouseOver={(e) => (e.currentTarget.style.color = "var(--accent-color)")} onMouseOut={(e) => (e.currentTarget.style.color = "var(--brand-secondary)")}>+64 4 123 4567</a>
+                    </p>
+                  </div>
+
+                  <h2 style={{ fontSize: "2.2rem", color: "var(--brand-deep-navy)", marginBottom: "32px", fontFamily: "var(--font-display)" }}>Business Hours</h2>
+
+                  <div style={{ marginBottom: "32px" }}>
+                    <p style={{ color: "var(--text-muted)", fontSize: "1.1rem", lineHeight: "1.6" }}>
+                      Monday - Friday 8:00 AM - 6:00 PM (NZT)<br />
+                      Saturday 9:00 AM - 1:00 PM (NZT)<br />
+                      Sunday Closed
+                    </p>
+                  </div>
                 </div>
 
               </div>
