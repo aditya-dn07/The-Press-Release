@@ -815,7 +815,7 @@ export default function Home() {
 
               <div className="listicle-group fade-up">
                 <h3> Browse by Cities</h3>
-                <ul className="listicle-list scrollable-directory">
+                <ul className="listicle-list two-col">
                   <li>
                     <a href="#sectors" className="listicle-link">
                       Auckland
@@ -886,7 +886,7 @@ export default function Home() {
 
               <div className="listicle-group fade-up">
                 <h3> Browse by Regions</h3>
-                <ul className="listicle-list scrollable-directory">
+                <ul className="listicle-list two-col">
                   <li>
                     <a href="#sectors" className="listicle-link">
                       Waikato
