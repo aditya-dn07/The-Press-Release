@@ -302,7 +302,7 @@ export default function Header() {
             </li> */}
 
             <li className="nav-item-dropdown">
-              <a className={`nav-link ${['/press-releases', '/featured-press-releases', '/industries', '/locations'].includes(pathname) ? 'active' : ''}`} href="/press-releases">
+              <a className={`nav-link ${['/press-releases', '/featured', '/industries', '/locations'].includes(pathname) ? 'active' : ''}`} href="/press-releases">
                 Press release <span className="chevron">▼</span>
               </a>
               <ul className="dropdown-menu">
@@ -312,7 +312,7 @@ export default function Header() {
                   </a>
                 </li>
                 <li>
-                  <a className="dropdown-item" href="/featured-press-releases">
+                  <a className="dropdown-item" href="/featured">
                     Featured
                   </a>
                 </li>

@@ -12,10 +12,10 @@ export default function EditorialGuidelinesPage() {
           <section className="hero-section" style={{ padding: "120px 0 80px" }}>
             <div className="container" style={{ textAlign: "center", maxWidth: "800px", margin: "0 auto" }}>
               <div className="hero-content fade-up visible">
-                <span className="hero-eyebrow">Publishing Standards</span>
+                <span className="hero-eyebrow">Editorial Excellence</span>
                 <h1 className="hero-title">Editorial Guidelines</h1>
                 <p className="hero-description" style={{ margin: "0 auto" }}>
-                  To ensure quality and credibility across our network, all press releases submitted to The Press Release must adhere to these editorial standards.
+                  Master the art of writing press releases that captivate journalists, engage readers, and dominate search engine results.
                 </p>
               </div>
             </div>
@@ -23,45 +23,59 @@ export default function EditorialGuidelinesPage() {
 
           <section className="section-shell" style={{ padding: "40px 0 80px" }}>
             <div className="container" style={{ maxWidth: "800px", margin: "0 auto" }}>
-              <div className="fade-up visible" style={{ marginBottom: "40px" }}>
-                <h2 style={{ fontSize: "1.8rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>1. Newsworthy Content</h2>
-                <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
-                  All submissions must contain a clear, newsworthy angle. This includes product launches, company milestones, strategic partnerships, new hires, or significant business announcements. We do not publish direct sales letters, spam, or unsubstantiated claims.
-                </p>
+              
+              <div className="fade-up visible" style={{ marginBottom: "50px" }}>
+                <h2 style={{ fontSize: "2rem", color: "var(--brand-deep-navy)", marginBottom: "24px" }}>The Anatomy of a Perfect Release</h2>
+                
+                <div style={{ marginBottom: "24px" }}>
+                  <h3 style={{ fontSize: "1.3rem", color: "var(--brand-deep-navy)", marginBottom: "8px" }}>1. The Headline</h3>
+                  <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
+                    Keep it under 100 characters. It should be factual, active, and highlight the most newsworthy aspect of your story. Ensure your primary keyword is naturally included.
+                  </p>
+                </div>
+                
+                <div style={{ marginBottom: "24px" }}>
+                  <h3 style={{ fontSize: "1.3rem", color: "var(--brand-deep-navy)", marginBottom: "8px" }}>2. The Dateline & Lead Paragraph</h3>
+                  <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
+                    Start with the City, Country – Date. The first paragraph must concisely answer Who, What, When, Where, and Why within the first 30 to 40 words.
+                  </p>
+                </div>
+                
+                <div style={{ marginBottom: "24px" }}>
+                  <h3 style={{ fontSize: "1.3rem", color: "var(--brand-deep-navy)", marginBottom: "8px" }}>3. The Body & Quotes</h3>
+                  <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
+                    Expand on the details logically. Include at least one strong, opinionated quote from a key executive or stakeholder. Avoid corporate jargon and keep sentences punchy.
+                  </p>
+                </div>
+                
+                <div style={{ marginBottom: "24px" }}>
+                  <h3 style={{ fontSize: "1.3rem", color: "var(--brand-deep-navy)", marginBottom: "8px" }}>4. The Boilerplate</h3>
+                  <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
+                    End with a short "About [Company Name]" paragraph, including your website URL and clear media contact details.
+                  </p>
+                </div>
               </div>
 
-              <div className="fade-up visible" style={{ marginBottom: "40px" }}>
-                <h2 style={{ fontSize: "1.8rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>2. Objective Tone</h2>
-                <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
-                  Press releases should be written in a professional, objective tone (third-person perspective). Avoid excessive use of hype words, exaggeration, or exclamation marks. Direct quotes may include opinions but should be clearly attributed to a spokesperson.
+              <div className="fade-up visible" style={{ marginBottom: "50px" }}>
+                <h2 style={{ fontSize: "2rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>Writing for Search and Syndication</h2>
+                <p style={{ color: "var(--text-muted)", fontSize: "1.1rem", lineHeight: "1.6", marginBottom: "24px" }}>
+                  Modern press releases need to appeal to both human journalists and search engine algorithms.
                 </p>
-              </div>
-
-              <div className="fade-up visible" style={{ marginBottom: "40px" }}>
-                <h2 style={{ fontSize: "1.8rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>3. Accurate and Verifiable Information</h2>
-                <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
-                  You are responsible for the accuracy of your content. Statistics, facts, and quotes must be verifiable. We reserve the right to reject releases containing misleading information, hate speech, or defamatory content.
-                </p>
-              </div>
-
-              <div className="fade-up visible" style={{ marginBottom: "40px" }}>
-                <h2 style={{ fontSize: "1.8rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>4. Formatting Standards</h2>
-                <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6", marginBottom: "12px" }}>
-                  Please ensure your press release follows these structural guidelines:
-                </p>
+                
                 <ul style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6", paddingLeft: "24px" }}>
-                  <li style={{ marginBottom: "8px" }}><strong>Headline:</strong> Keep it concise and impactful (under 100 characters recommended).</li>
-                  <li style={{ marginBottom: "8px" }}><strong>Dateline:</strong> Include the city, country, and date of the announcement.</li>
-                  <li style={{ marginBottom: "8px" }}><strong>Length:</strong> Standard press releases should be between 300 and 800 words.</li>
-                  <li style={{ marginBottom: "8px" }}><strong>Media:</strong> High-resolution images should include proper captions and alt text.</li>
+                  <li style={{ marginBottom: "12px" }}><strong>Maintain Objective Tone:</strong> Write in the third person. Your press release should read like a news article, not an advertisement or a sales pitch.</li>
+                  <li style={{ marginBottom: "12px" }}><strong>Strategic Keyword Placement:</strong> Place your most important SEO keywords in the headline and the first paragraph. Use variations of your keyword naturally throughout the body.</li>
+                  <li style={{ marginBottom: "12px" }}><strong>Structured Formatting:</strong> Use bullet points, bold text, and clear H2/H3 subheadings. Clean structure makes it easier for readers to scan and search engines to parse your content.</li>
                 </ul>
               </div>
 
               <div className="fade-up visible" style={{ marginBottom: "40px" }}>
-                <h2 style={{ fontSize: "1.8rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>5. Restricted Content</h2>
-                <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
-                  We do not accept press releases related to illegal products or services, explicit adult content, unregulated financial advice, online gambling without proper licensing, or content intending to harm or exploit others.
-                </p>
+                <h2 style={{ fontSize: "2rem", color: "var(--brand-deep-navy)", marginBottom: "24px" }}>Common Mistakes to Avoid</h2>
+                
+                <ul style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6", paddingLeft: "24px" }}>
+                  <li style={{ marginBottom: "16px" }}><strong>Over-Hype & Sensationalism:</strong> Using words like "revolutionary," "groundbreaking," or "first of its kind" without concrete proof damages your credibility with journalists.</li>
+                  <li style={{ marginBottom: "16px" }}><strong>Missing Contact Information:</strong> If a reporter wants to cover your story but can't find an email address or phone number for media inquiries, they will simply move on to the next pitch.</li>
+                </ul>
               </div>
 
             </div>

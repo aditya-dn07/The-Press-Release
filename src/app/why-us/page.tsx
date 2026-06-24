@@ -13,7 +13,7 @@ export default function WhyUsPage() {
   <section className="hero-section" style={{ padding: "100px 0 80px" }}>
     <div className="container" style={{ textAlign: "center", maxWidth: "800px", margin: "0 auto" }}>
       <div className="hero-content fade-up visible">
-        <span className="hero-eyebrow">The TPR Advantage</span>
+        <span className="hero-eyebrow">The Press Release Advantage</span>
         <h1 className="hero-title">Why Choose Us?</h1>
         <p className="hero-description" style={{ margin: "0 auto" }}>We are New Zealand's premier platform for authentic, high-visibility business announcements, trusted by leading corporate brands and startups alike.</p>
       </div>
@@ -33,7 +33,7 @@ export default function WhyUsPage() {
         </div>
         <div className="listicle-group fade-up visible" style={{ height: "auto !important", transitionDelay: "200ms" }}>
           <h3>✍️ Professional Polish</h3>
-          <p>Our editorial team ensures your release meets strict journalistic standards, significantly increasing the likelihood of it being picked up and featured by mainstream media publications.</p>
+          <p>Our editorial team ensures your release meets strict journalistic standards, significantly increasing the likelihood that it will be picked up and featured by mainstream media publications.</p>
         </div>
       </div>
     </div>

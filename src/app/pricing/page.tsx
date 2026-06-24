@@ -15,7 +15,7 @@ export default function PricingPage() {
       <div className="hero-content fade-up visible">
         <span className="hero-eyebrow">Plans & Pricing</span>
         <h1 className="hero-title">Transparent Pricing for Maximum Reach</h1>
-        <p className="hero-description" style={{ margin: "0 auto" }}>Choose the plan that fits your business needs. All plans include comprehensive editorial review. No hidden fees.</p>
+        <p className="hero-description" style={{ margin: "0 auto" }}>Choose the plan that fits your business needs. All plans include comprehensive editorial review and SEO-optimised formatting. No hidden fees.</p>
       </div>
     </div>
   </section>
@@ -46,9 +46,9 @@ export default function PricingPage() {
           <p style={{ textAlign: "center", marginBottom: "32px", color: "rgba(255,255,255,0.8)" }}>Extended reach through our syndication network.</p>
           <ul className="listicle-list" style={{ marginBottom: "40px", color: "white" }}>
             <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 24-hour human editorial review</li>
-            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 1 link in Press Release</li>
+            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 1 link in bio</li>
             <li style={{ display: "flex", gap: "10px" }}><span>✓</span> Distribution in our network</li>
-            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 7 Days Featured Placement</li>
+            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> Homepage feature placement</li>
           </ul>
           <a href="#submit" className="btn btn-accent" style={{ width: "100%", background: "var(--brand-secondary)", borderColor: "var(--brand-secondary)" }}>Select Premium</a>
         </div>
@@ -60,9 +60,9 @@ export default function PricingPage() {
           <p style={{ textAlign: "center", marginBottom: "32px" }}>Enhanced reach with double the backlink power.</p>
           <ul className="listicle-list" style={{ marginBottom: "40px" }}>
             <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 24-hour human editorial review</li>
-            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 2 links in Press Release</li>
+            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 2 links in bio</li>
             <li style={{ display: "flex", gap: "10px" }}><span>✓</span> Distribution in our network</li>
-            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> 14 Days Featured Placement</li>
+            <li style={{ display: "flex", gap: "10px" }}><span>✓</span> Homepage feature placement</li>
           </ul>
           <a href="#submit" className="btn btn-secondary" style={{ width: "100%" }}>Select Pro</a>
         </div>
@@ -79,12 +79,12 @@ export default function PricingPage() {
         <ul style={{ listStyle: "none", padding: 0, marginTop: "24px" }}>
           <li style={{ marginBottom: "16px", display: "flex", gap: "12px" }}><strong style={{ color: "var(--brand-royal-blue)" }}>✓</strong> <div><strong>Permanent Hosting:</strong> Your release lives on our high-authority domain forever, generating long-term backlinks for your website.</div></li>
           <li style={{ marginBottom: "16px", display: "flex", gap: "12px" }}><strong style={{ color: "var(--brand-royal-blue)" }}>✓</strong> <div><strong>Analytics Reporting:</strong> We give you a report containing all the exact links where we added your news.</div></li>
-          <li style={{ marginBottom: "16px", display: "flex", gap: "12px" }}><strong style={{ color: "var(--brand-royal-blue)" }}>✓</strong> <div><strong>Social Sharing:</strong> Optimized open-graph tags for perfect rendering on LinkedIn, Twitter, and Facebook.</div></li>
+          <li style={{ marginBottom: "16px", display: "flex", gap: "12px" }}><strong style={{ color: "var(--brand-royal-blue)" }}>✓</strong> <div><strong>Social Sharing:</strong> Optimised open-graph tags for perfect rendering on LinkedIn, Twitter, and Facebook.</div></li>
         </ul>
       </div>
       <div className="fade-up visible" style={{ background: "var(--brand-deep-navy)", color: "white", padding: "40px", borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-lg)" }}>
         <h3 style={{ color: "white", marginBottom: "16px" }}>Agency & Enterprise Retainers</h3>
-        <p style={{ color: "rgba(255,255,255,0.8)", marginBottom: "24px" }}>Publishing more than 5 releases a month? We offer discounted volume pricing for PR agencies and large enterprise teams.</p>
+        <p style={{ color: "rgba(255,255,255,0.8)", marginBottom: "24px" }}>Publishing more than 5 releases a month? We offer custom API integration, white-label reporting, and discounted volume pricing for PR agencies and large enterprise teams.</p>
         <a href="mailto:news@pressrelease.co.nz" className="btn btn-secondary" style={{ background: "white", color: "var(--brand-deep-navy)", border: "none" }}>Talk to Sales</a>
       </div>
     </div>

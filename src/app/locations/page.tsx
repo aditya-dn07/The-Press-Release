@@ -63,41 +63,41 @@ export default function LocationsPage() {
   return (
     <>
       <Header />
-      <main className="pt-24 pb-16 bg-white min-h-screen" style={{ paddingTop: "120px", paddingBottom: "80px" }}>
+      <main className="pt-24 pb-16 bg-white min-h-screen" style={{ paddingTop: "60px", paddingBottom: "80px" }}>
         <div className="container">
           <div className="section-header fade-up" style={{ textAlign: "center", marginBottom: "48px" }}>
-            <span className="section-eyebrow">Directories</span>
+            <span className="section-eyebrow">Locations</span>
             <h1 className="section-title" style={{ fontSize: "3rem", margin: "16px 0" }}>Press Release Distribution By Locations</h1>
             <p className="section-description" style={{ margin: "0 auto", maxWidth: "600px" }}>
               Explore press release distribution by locations on The Press Release and discover local business news, events, and company updates.
             </p>
           </div>
 
-          <div 
-            className="fade-up" 
-            style={{ 
-              maxWidth: "1000px", 
-              margin: "0 auto", 
-              display: "grid", 
-              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", 
-              columnGap: "64px" 
+          <div
+            className="fade-up"
+            style={{
+              maxWidth: "1000px",
+              margin: "0 auto",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+              columnGap: "64px"
             }}
           >
             {locations.map((location, idx) => (
-              <div 
-                key={idx} 
-                style={{ 
-                  padding: "20px 0", 
-                  borderBottom: "1px dotted #ccc", 
-                  fontWeight: "bold", 
-                  fontSize: "1.1rem", 
-                  color: "#222" 
+              <div
+                key={idx}
+                style={{
+                  padding: "20px 0",
+                  borderBottom: "1px dotted #ccc",
+                  fontWeight: "bold",
+                  fontSize: "1.1rem",
+                  color: "#222"
                 }}
               >
-                <a 
-                  href="#" 
-                  style={{ 
-                    textDecoration: "none", 
+                <a
+                  href="#"
+                  style={{
+                    textDecoration: "none",
                     color: "inherit",
                     display: "block",
                     width: "100%"

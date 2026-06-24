@@ -267,32 +267,36 @@ const recentReleasesData = [
 
 const ReleaseCard = ({ data }: { data: any }) => (
   <article
-    className={`news-card fade-up release-card-layout ${data.isHighlight ? "highlight" : ""}`}
+    className="news-card fade-up release-card-layout"
   >
+    <div className="release-card-content">
+      <span className="news-kicker" style={{ marginBottom: '8px' }}>
+        <span className="kicker-category" style={{ color: "#3B82F6", fontWeight: "600", fontSize: "0.9rem" }}>{data.category}</span>
+      </span>
+      <h3 style={{ fontSize: '1.25rem', lineHeight: '1.4', marginBottom: '16px', fontFamily: 'serif' }}>{data.title}</h3>
+      <div className="publisher-profile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {data.avatar && (
+            <img
+              className="publisher-avatar"
+              src={data.avatar}
+              alt={data.name}
+              style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
+            />
+          )}
+          <span className="publisher-name" style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>{data.name}</span>
+        </div>
+        {/* <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg> */}
+      </div>
+    </div>
     <div className="release-card-img-wrapper">
       <img
         src={data.image}
         alt={data.alt}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }}
       />
-    </div>
-    <div className="release-card-content">
-      <span className="news-kicker">
-        <span className="kicker-location" style={data.isHighlight ? { color: "white" } : {}}>{data.location}</span>
-        <span className="kicker-separator" style={data.isHighlight ? { color: "white" } : {}}>/</span>
-        <span className="kicker-category" style={data.isHighlight ? { color: "white" } : {}}>{data.category}</span>
-      </span>
-      <h3 style={data.isHighlight ? { color: "white" } : {}}>{data.title}</h3>
-      <div className="publisher-profile">
-        <img
-          className="publisher-avatar"
-          src={data.avatar}
-          alt={data.name}
-        />
-        <div className="publisher-info">
-          <span className="publisher-name" style={data.isHighlight ? { color: "white" } : {}}>{data.name}</span>
-          <span className="publisher-title" style={data.isHighlight ? { color: "white", opacity: 0.8 } : {}}>{data.jobTitle}</span>
-        </div>
-      </div>
     </div>
   </article>
 );
@@ -560,7 +564,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section-shell bg-black" id="recent-cubes">
+        {/* <section className="section-shell bg-black" id="recent-cubes">
           <div className="container">
             <div className="section-header fade-up">
               <span className="section-eyebrow">Recent News </span>
@@ -573,6 +577,35 @@ export default function Home() {
               {recentNewsCards.map((card, index) => (
                 <CubeCard key={index} data={card} />
               ))}
+            </div>
+          </div>
+        </section> */}
+
+        {/* NEW SECTION: Stats */}
+        <section className="section-shell" style={{ padding: "80px 0", backgroundColor: "#111" }}>
+          <div className="container" style={{ textAlign: "center" }}>
+            <div className="stats-grid fade-up">
+              <div className="stats-card">
+                <div className="stats-number">500+</div>
+                <div className="stats-label">Verified Publishers</div>
+              </div>
+              <div className="stats-card">
+                <div className="stats-number">10K +</div>
+                <div className="stats-label">Monthly Visitors</div>
+              </div>
+              <div className="stats-card">
+                <div className="stats-number">50 +</div>
+                <div className="stats-label">New Zealand Syndication Channels</div>
+              </div>
+              <div className="stats-card">
+                <div className="stats-number">15+</div>
+                <div className="stats-label">Sectors Supported</div>
+              </div>
+            </div>
+            <div className="fade-up visible" style={{ marginTop: "48px" }}>
+              <a href="/pricing" className="btn btn-primary" style={{ padding: "16px 32px", fontSize: "1.1rem" }}>
+                Start Your Submission
+              </a>
             </div>
           </div>
         </section>
@@ -1041,24 +1074,7 @@ export default function Home() {
               ))}
             </div>
 
-            <div className="stats-grid fade-up" style={{ marginTop: "56px" }}>
-              <div className="stats-card">
-                <div className="stats-number">500+</div>
-                <div className="stats-label">Verified Publishers</div>
-              </div>
-              <div className="stats-card">
-                <div className="stats-number">10K +</div>
-                <div className="stats-label">Monthly Visitors</div>
-              </div>
-              <div className="stats-card">
-                <div className="stats-number">50 +</div>
-                <div className="stats-label">New Zealand Syndication Channels</div>
-              </div>
-              <div className="stats-card">
-                <div className="stats-number">15+</div>
-                <div className="stats-label">Sectors Supported</div>
-              </div>
-            </div>
+
           </div>
         </section>
 
