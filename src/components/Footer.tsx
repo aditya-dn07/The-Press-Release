@@ -17,10 +17,11 @@ export default function Footer() {
           <div className="footer-links-col">
             <h4>Release Categories</h4>
             <ul className="footer-links-list">
-              <li><a className="footer-link" href="#">Company News</a></li>
-              <li><a className="footer-link" href="#">Partnerships</a></li>
-              <li><a className="footer-link" href="#">Milestones</a></li>
-              <li><a className="footer-link" href="#">Awards</a></li>
+              <li><a className="footer-link" href="#">Business</a></li>
+              <li><a className="footer-link" href="#">Technology</a></li>
+              <li><a className="footer-link" href="#">Finance</a></li>
+              <li><a className="footer-link" href="#">Real Estate</a></li>
+              <li><a className="footer-link" href="#">Construction</a></li>
             </ul>
           </div>
 
@@ -28,7 +29,7 @@ export default function Footer() {
             <h4>Platform</h4>
             <ul className="footer-links-list">
               <li><a className="footer-link" href="#featured">Featured Layouts</a></li>
-              <li><a className="footer-link" href="#benefits">Why Publish</a></li>
+              <li><a className="footer-link" href="#benefits">Why Us</a></li>
               <li><a className="footer-link" href="#submit">Submit a Release</a></li>
             </ul>
           </div>
