@@ -1,6 +1,6 @@
 # Proposed NestJS REST API conventions
 
-Recommendations for §§11A–D. Endpoints in this outline are future contracts. Next.js renders pages and calls the API. The backend alone owns persistence, sessions, authorisation, business transitions and health.
+Recommendations for §§11A–D. The two health endpoints below were verified locally in Phase 2B. Domain endpoints remain proposals. The target frontend renders pages and calls the API. The backend owns persistence, sessions, authorisation, business transitions and health.
 
 ## Module ownership
 
@@ -12,7 +12,7 @@ Recommendations for §§11A–D. Endpoints in this outline are future contracts.
 | publishing, scheduling, jobs | Publish/withdraw authority, dates, cancellation, durable idempotency and worker boundary. Worker execution in Phase 6. |
 | media, packages, payments | Organisation-scoped asset authorisation. Commercial modules are future boundaries. |
 | distribution, reports, notifications | Stage 1 owned-site publication receipt, later evidence-based reporting, transactional notifications and consent separation. |
-| audit-logs, health | Protected append-only security events; public minimal dependency status under /health. |
+| audit-logs, health | Proposed protected security events. Implemented public liveness under /health and dependency readiness under /health/ready. |
 
 ## Requests, identity and responses
 
@@ -28,6 +28,6 @@ Propose a versioned `/v1` API prefix for domain resources, with `GET /health` un
 | Save/unsave | Propose PUT and DELETE /v1/me/bookmarks/{articleId}. Derive user from session. PUT checks published visibility and uses DB uniqueness (user, article) with conflict-safe insertion; replay returns the confirmed saved state. DELETE scoped to the user succeeds even when already absent, including a withdrawn marker. Confirm only after transaction commit. |
 | Resume save | Guest receives a safe first-party return target and short-lived save intent tied to the article. After login/registration resolve session, validate target and visibility again, execute the idempotent save and return to the article. Expired intent or withdrawal yields an actionable failure. Publisher activation preserves the same user and bookmarks. |
 | CORS/CSRF | Allow exact approved origins for credentialed requests, include credentials at both ends and vary on Origin as applicable. No wildcard or broad preview suffix. Require a session-bound CSRF token and trusted Origin on unsafe methods. A transparent proxy preserves the same API checks. See ADR-006 for SSR and cookie scope. |
-| Operational health | Short database probe with bounded timeout, no caching. Propose 200 with {"status":"ok"} or 503 with {"status":"degraded"}. Keep dependency detail in restricted, nonpersonal telemetry. Optional integrations follow separate enabled checks. |
+| Operational health · implemented | GET /health always returns 200 {"status":"ok"} while the service is responding. GET /health/ready performs a bounded database check and returns 200 {"status":"ok"} or 503 {"status":"degraded"}. Both return Cache-Control: no-store. The owner split the earlier single-probe proposal to distinguish process liveness from database readiness. |
 
 Test direct API access, tenant and reader isolation, concurrent writes, stale transitions, pagination ties and withdrawal between pages. Run browser tests for cookie delivery and a resumed guest save after the origin design is approved. [Permission matrix](13-permission-matrix.md) · [Session topology](adr/ADR-006-cross-origin-sessions-and-domains.md) · [NestJS validation](https://docs.nestjs.com/techniques/validation)

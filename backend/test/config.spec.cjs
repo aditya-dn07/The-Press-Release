@@ -1,0 +1,25 @@
+const valid = {
+  NODE_ENV: 'test', PORT: '3100', DATABASE_URL: 'postgresql://localhost/test', FRONTEND_URL: 'http://localhost:3000',
+};
+let readConfig;
+beforeAll(async () => { ({ readConfig } = await import('../dist/config.js')); });
+
+it.each(Object.keys(valid))('requires %s', (key) => {
+  const input = { ...valid };
+  delete input[key];
+  expect(() => readConfig(input)).toThrow(key);
+});
+
+it.each([
+  ['NODE_ENV', 'unknown'], ['PORT', '0'], ['PORT', '65536'], ['PORT', '1.5'],
+  ['DATABASE_URL', 'https://localhost/db'], ['DATABASE_URL', 'postgresql://localhost'],
+  ['FRONTEND_URL', '*'], ['FRONTEND_URL', 'https://*.example.org'],
+  ['FRONTEND_URL', 'https://example.org/path'], ['FRONTEND_URL', 'https://example.org?x=1'],
+  ['FRONTEND_URL', 'https://user@example.org'], ['FRONTEND_URL', 'https://x.test,https://y.test'],
+])('rejects invalid %s (%s)', (key, value) => {
+  expect(() => readConfig({ ...valid, [key]: value })).toThrow(key);
+});
+
+it('normalises the listener port and preserves one configured origin', () => {
+  expect(readConfig(valid)).toMatchObject({ port: 3100, frontendUrl: valid.FRONTEND_URL });
+});

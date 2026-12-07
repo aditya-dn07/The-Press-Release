@@ -1,0 +1,51 @@
+{
+  "name": "press-release-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.18.0"
+  },
+  "scripts": {
+    "build": "npm run db:generate && nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "db:generate": "prisma generate",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "node dist/seed.js",
+    "pretest": "npm run build",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch **/test/*.spec.cjs",
+    "pretest:e2e": "npm run build",
+    "test:e2e": "node node_modules/jest/bin/jest.js --runInBand --testMatch **/test/*.e2e.cjs",
+    "typecheck": "npm run db:generate && tsc --noEmit",
+    "lint": "eslint . --max-warnings 0"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.4.0",
+    "@nestjs/core": "12.4.0",
+    "@nestjs/platform-express": "12.4.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "17.4.2",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nestjs/cli": "12.0.12",
+    "@types/node": "24.19.2",
+    "eslint": "10.14.0",
+    "jest": "30.5.2",
+    "prisma": "7.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.72.1"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "transform": {},
+    "testTimeout": 60000
+  }
+}

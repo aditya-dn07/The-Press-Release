@@ -73,3 +73,7 @@ This proposal follows specification §12 and its V2 reader addendum. The Website
 **Phase exit.** A reviewed release goes live once on the owned site at its chosen time. The client receives publication evidence and staff can withdraw it with a complete history.
 
 **Later dependencies.** §12 assigns checkout, GST invoices and credit reconciliation to Phase 7, fuller owned/distribution reports, exports and separately enabled channels to Phase 8, and advanced reader features to Phase 9. Phase 10 covers launch readiness and recovery rehearsal. Reach, third-party placements and paid entitlements require their own evidence and sign-off. Schedule and cost estimation await confirmed scope, providers and commercial terms.
+
+## Local progress · 7 December 2026
+
+Part 1 relocated the frontend on phase-2/monorepo-move and reproduced its original diagnostics and production route count. Part 2 implements the PR 2.1 scaffold and reference tables on the stacked phase-2/backend-scaffold branch, including a small repeatable seed and local liveness/readiness checks. These baseline probes and seed values arrived early at owner request. PR 2.4 still owns broader integration fixtures, CI and staging. Identity, organisation membership and sessions remain PR 2.2 work. No deployment or merge is recorded. [Verification](19-phase-2b-verification.md)

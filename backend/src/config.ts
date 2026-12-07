@@ -1,0 +1,35 @@
+import { URL } from 'node:url';
+
+function required(env: NodeJS.ProcessEnv, key: string): string {
+  const value = env[key];
+  if (!value || value !== value.trim()) throw new Error(`Invalid ${key}`);
+  return value;
+}
+
+function parseUrl(value: string, key: string): URL {
+  try {
+    return new URL(value);
+  } catch {
+    throw new Error(`Invalid ${key}`);
+  }
+}
+
+export function readConfig(env: NodeJS.ProcessEnv) {
+  const nodeEnv = required(env, 'NODE_ENV');
+  if (!['development', 'test', 'production'].includes(nodeEnv)) throw new Error('Invalid NODE_ENV');
+  const rawPort = required(env, 'PORT');
+  const port = Number(rawPort);
+  if (!/^\d+$/.test(rawPort) || port < 1 || port > 65535) throw new Error('Invalid PORT');
+
+  const databaseUrl = required(env, 'DATABASE_URL');
+  const db = parseUrl(databaseUrl, 'DATABASE_URL');
+  if (!['postgres:', 'postgresql:'].includes(db.protocol) || !db.hostname || db.pathname.length < 2) {
+    throw new Error('Invalid DATABASE_URL');
+  }
+  const frontendUrl = required(env, 'FRONTEND_URL');
+  const origin = parseUrl(frontendUrl, 'FRONTEND_URL');
+  if (!['http:', 'https:'].includes(origin.protocol) || frontendUrl.includes('*') || origin.origin !== frontendUrl) {
+    throw new Error('Invalid FRONTEND_URL');
+  }
+  return { nodeEnv, port, databaseUrl, frontendUrl };
+}

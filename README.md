@@ -3,8 +3,34 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 ## Repository layout
 
 - `frontend/` contains the public site and its Next.js configuration. From this directory on Windows, run `npm.cmd ci`, then `npm.cmd run dev`. Use `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `npm.cmd run lint` and `npm.cmd run build` for verification.
-- `backend/` arrives in Part 2. Its install and run commands belong to that application's directory.
+- `backend/` contains the Part 2 NestJS API, Prisma schema and local PostgreSQL compose file.
 - `docs/` contains specifications, decisions and standalone HTML wireframes. Open `docs/wireframes/index.html` directly to browse them.
+
+### Run the local API on Windows
+
+Use the Node version in `backend/package.json`. From the repository root:
+
+```powershell
+cd backend
+npm.cmd ci
+Copy-Item .env.example .env
+```
+
+On first setup, replace the password placeholder in both lines of the ignored `.env` with the same local-only value (URL-encode it in DATABASE_URL if necessary). Keep the loopback host, port and database name for the integration tests. Then run from `backend/`:
+
+```powershell
+docker compose -p tpr_phase2b up -d --wait
+npm.cmd run build
+npm.cmd run db:migrate:deploy
+npm.cmd run db:seed
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test
+npm.cmd run test:e2e
+npm.cmd run start:prod
+```
+
+With the example port, request `http://127.0.0.1:3100/health` for liveness and `http://127.0.0.1:3100/health/ready` for database readiness. The end-to-end suite creates and removes a uniquely named database on local Compose Postgres. It fails if that server is unreachable. Use `npm.cmd run start:dev` for watch mode after initial generation. To stop Postgres and keep the local data, run `docker compose -p tpr_phase2b stop`.
 
 ## Getting Started
 

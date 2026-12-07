@@ -1,6 +1,6 @@
 # Data model and release transitions
 
-Design for specification §10 and §§3A–3C. PR 2.1 proposes a NestJS backend scaffold and a reference-only Prisma migration for Region and Industry. All later records below are proposals. One identity serves Reader and Client. Stage 1 publishes approved releases on the owned site.
+Design for specification §10 and §§3A–3C. PR 2.1 implements the local NestJS backend and a reference-only Prisma migration for Region and Industry on the scaffold branch. Later records below are proposals. The shared reader/client identity remains a target. Stage 1 covers owned-site publication.
 
 ## Relationships
 
@@ -48,8 +48,8 @@ Use UUID PKs, explicit FKs and `timestamptz` for every instant. Keep DB sessions
 
 | PR / table | Key fields and constraints |
 |---|---|
-| 2.1 region | UUID, two-letter country, slug, name, created_at. Unique country/slug. NZ-only seed. Keep country for future markets. |
-| 2.1 industry | UUID, slug unique, name, is_placeholder, created_at. Placeholder records never qualify as an approved public taxonomy. |
+| 2.1 Region · implemented | Database-generated UUID, two-character country, slug, name, createdAt and updatedAt (timestamptz). Unique country/slug. Seed 16 NZ values. |
+| 2.1 Industry · implemented | Database-generated UUID, unique slug, name, createdAt and updatedAt (timestamptz). The two fixtures use placeholder- slugs and [Placeholder] names. The earlier proposed is_placeholder field is outside this PR's model. |
 | 2.2 user / identity | User UUID, name, verified email and verification time, account state, registration and last activity. Identity FK user, unique issuer/subject. New organisation access retains the user ID. |
 | 2.2 organisation | UUID, stable slug, display/legal name, business details as approved, website/social links, address, region, industry, verification status/decision actor/time, closure state. Active newsroom fields are publicly allowlisted. |
 | 2.2 membership / staff_grant | Unique organisation/user; role, membership state, can_submit, grantor and grant time. Staff role and named publish exception independently keyed to user. Last-owner transfer/closure uses a transaction with an organisation lock. |

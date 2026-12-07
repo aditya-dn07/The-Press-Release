@@ -39,3 +39,11 @@ Commit placeholder examples at repository and app scope after migration approval
 Proposed probes cover web public smoke, readiness of API/DB, failed migrations, saturation of DB pools, backup freshness and restore drills. Add queue backlog, overdue jobs and notification failures when enabled. Set thresholds, destination, escalation/deputy and runbook owner before exposure. Operational logs exclude personal data; attributable security events belong in the protected audit store. Track UTC and display NZ times in Pacific/Auckland.
 
 On incident, identify the affected environment and deployment, stop promotion, contain access, preserve minimal restricted evidence, contact the owner, restore or roll forward, and verify service and data isolation. Adviser determines privacy notification obligations. Capture follow-up and an owner for each corrective action.
+
+## Local backend verified · Phase 2B
+
+Run the exact Windows commands in the [repository README](../README.md#run-the-local-api-on-windows) from backend/. The API requires NODE_ENV (development, test or production), PORT (integer 1–65535), DATABASE_URL (PostgreSQL database URL) and FRONTEND_URL (one complete HTTP(S) origin). Compose reads POSTGRES_PASSWORD locally. The template contains placeholders. The service enables only the database integration. The local start:prod script runs the built Node application and requires dist/ from the build.
+
+Use the named Compose project tpr_phase2b to keep the volume and service isolated. PostgreSQL listens at 127.0.0.1:55432 on the host, with UTC configured in Compose. After npm.cmd ci and creation of the ignored .env, start Postgres, build, run db:migrate:deploy and db:seed. Repeat both to verify replay. npm.cmd run test:e2e creates a randomly named database on this loopback server and removes it on completion. An unavailable database causes test failure. To stop the local service while retaining data, use docker compose -p tpr_phase2b stop. GET /health is liveness; GET /health/ready queries the database. Both are uncached.
+
+The local verification covered an empty database, seed replay, live probes with Postgres up/down and two browser origins. Hosted monitoring, backup restores and first staging deployment remain pending. [Local verification](19-phase-2b-verification.md)
