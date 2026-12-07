@@ -46,3 +46,24 @@ The fixed-source HTML converter writes a cwd-relative app file. Preserve it adja
 4. **Owner approval gate.** Confirm dependency-remediation order, staging evidence, project Root Directory and ignore rules, production presence, cutover authority and rollback owner. Approve relocation/merge before creating backend beside frontend. Production promotion requires its own approval.
 
 **Rollback.** Stop promotion if paths, builds or smoke tests differ unexpectedly. Keep serving the old deployment or route back to its recorded ID. Restore the previous root and ignore settings before rebuilding a root-layout revision. Revert the relocation through a new reviewed commit if needed, then repeat route and asset checks. Layout rollback requires no database change. For later deployments use the independently tested schema recovery process. [Operations](15-environments-and-ops.md) · [Host configuration sources](adr/ADR-007-deployment-and-environments.md)
+
+## Local move executed · Phase 2B
+
+The owner approved a local relocation from 7a52054. The five IDE files stay under version control. The pure-rename commit 1a79ca1 contains 59 renames at 100% similarity and zero changed lines. Commit 2933e41 updates the repository ignores, the README and one literal path in AGENTS.md.
+
+| Original root item | Disposition and reason |
+|---|---|
+| src/, public/ | Move into frontend/ with the page tree, components and assets intact. |
+| package.json, package-lock.json | Move together. Both blobs are identical to main. |
+| next.config.ts, tsconfig.json, eslint.config.mjs, postcss.config.mjs | Move. Imports, source globs, aliases and output paths remain relative to the app root. |
+| html-to-jsx.js | Move. Tracked. Only the historical audit and migration plan mention it. No script, import or root-level caller depends on its old path. Its output is relative to the app working directory. The converter was never executed. |
+| .idea/ | Stay – tracked IDE config, exception approved by owner. The module content root uses $MODULE_DIR$; modules.xml points to the existing .idea module under $PROJECT_DIR$. The VCS mapping and inspection profile have no moved application paths. No stale literal root-relative application paths found. |
+| .git/, docs/ | Stay. Repository metadata and documentation belong to the repository root. Standalone wireframes remain outside both application toolchains. |
+| .gitignore | Stay. Ignore generated dependency, coverage, Next and build output in application directories. Add backend/dist and permit placeholder .env.example files. |
+| README.md | Stay. Add per-directory commands and update the example page path. |
+| AGENTS.md, CLAUDE.md | Stay. Only AGENTS.md's literal bundled-guide path changes to frontend/node_modules/next/dist/docs/. CLAUDE.md still imports the root AGENTS.md. |
+| .next/, node_modules/, next-env.d.ts | Stay untouched as ignored local artifacts. next-env.d.ts was untracked. Fresh worktrees regenerate dependencies and build output. |
+
+The frontend source and configs have no application environment-variable reads, so no frontend env example was necessary. Consulted the bundled Next.js project-structure guide and the [official project structure reference](https://nextjs.org/docs/app/getting-started/project-structure) on 7 December 2026.
+
+**Owner to verify:** actual Vercel project, staging route and asset smoke tests, Root Directory set to frontend, deploy/skip behaviour including docs-only changes, prior deployment and rollback routing. The local move does not change host settings. Production cutover and merging require separate owner action.

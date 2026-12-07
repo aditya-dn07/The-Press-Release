@@ -113,3 +113,9 @@ For each item, record the decision-maker, approved scope or explicit deferral, a
 8. Timezone and scheduling rules, edit/cancellation authority and DST handling (D10, K05).
 9. Foundation hosting, database/ORM, auth, private media, transactional email and operational owners (D12 and [technical options](04-tech-options.md)). Decide queue operating constraints now and its provider before P6.
 10. Commercial boundary for Phases 2–6. Approve package/GST, payments and ledger policies when ready, or explicitly defer commercial execution and unapproved offers to P7 (D07, D08, K04).
+
+## Phase 2B · local layout approval
+
+The owner approved the move into frontend/ on a local branch and a backend scaffold conditional on the Part 1 checks. The local move is committed. Merging, pushing and the Vercel Root Directory change remain with the owner. The five tracked .idea/ files stay at the repository root untouched.
+
+Whether to untrack .idea/ is a separate, later decision.

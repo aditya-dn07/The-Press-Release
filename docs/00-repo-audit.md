@@ -226,3 +226,17 @@ The eight moderate main package findings were `@typescript-eslint/eslint-plugin`
 **Superseded by V3.** Four additional moderate package findings occur exclusively in the archived Drizzle Kit chain: `drizzle-kit`, `@esbuild-kit/esm-loader`, `@esbuild-kit/core-utils` and `esbuild`. The archived lock still has both main critical findings. Its rewrite drops the findings for nanoid, source-map-js and zod and changes the postcss paths. These differences explain the net increase of one. Neither the archive nor this comparison demonstrates that main is remediated.
 
 Recommend a separately reviewed remediation PR from the supported baseline, before a production rollout. Review the advisory paths, align framework and lint pins, make the minimum justified lockfile changes, repeat full and production-only audits, build and smoke the 14 pages. The owner decides whether it precedes relocation. No automatic fixes were run.
+
+## Layout after move · 7 December 2026
+
+Verified from detached fresh worktrees at 7a52054 (root app) and 2933e41 (frontend/). Windows Node v24.18.0, npm 11.16.0. Dependencies came from each checkout's lockfile. Each verification ran before any backend scaffold.
+
+| Command or check | Before | After |
+|---|---|---|
+| npm.cmd ci --no-audit --no-fund | Exit 0, added 354 packages | Exit 0, added 354 packages |
+| node node_modules/typescript/bin/tsc --noEmit --incremental false | Exit 0, no output | Exit 0, no output |
+| npm.cmd run lint | Exit 1, 60 problems (35 errors, 25 warnings) | Exit 1, 60 problems (35 errors, 25 warnings) |
+| npm.cmd run build | Exit 0, 17/17 static entries, 14 authored pages | Exit 0, same static routes and counts |
+| Next build warnings | None | None. No multiple-lockfile or inferred-workspace-root message. |
+
+Both installs printed the same npm allow-scripts notice for sharp and unrs-resolver. Neither package manifest changed. The frontend compiler program included zero files under repository docs. ESLint's file list contained zero files outside frontend. The package/config/source search found no wireframe build references. The wireframes and five tracked IDE files have empty diffs against the pre-move commit. See the [root inventory](16-monorepo-migration-plan.md).
