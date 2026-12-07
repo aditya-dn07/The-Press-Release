@@ -240,3 +240,9 @@ Verified from detached fresh worktrees at 7a52054 (root app) and 2933e41 (fronte
 | Next build warnings | None | None. No multiple-lockfile or inferred-workspace-root message. |
 
 Both installs printed the same npm allow-scripts notice for sharp and unrs-resolver. Neither package manifest changed. The frontend compiler program included zero files under repository docs. ESLint's file list contained zero files outside frontend. The package/config/source search found no wireframe build references. The wireframes and five tracked IDE files have empty diffs against the pre-move commit. See the [root inventory](16-monorepo-migration-plan.md).
+
+## Dependency remediation
+
+On 7 December 2026, clean installs at 77a45f4 reproduced the Phase 2B audit. After the four dependency commits through ce708ae, the frontend production audit returned zero findings. The full frontend audit returned one low finding. The full backend audit returned one low, 18 moderate and three high findings. Its production-only audit returned the same three high package findings as before, all attributed to a single advisory on the Effect version pinned through Prisma. Runtime reachability at the current API endpoints is unknown.
+
+Frontend typecheck and production build passed. The build prerendered 17 entries covering 14 authored pages. Frontend ESLint retained its 35 errors and 25 warnings. Backend typecheck, lint, build, 17 unit tests and two end-to-end tests passed. The scoped manifest changes, initial advisory inventory, remaining chains, fresh-worktree verification and decision on the separate main hotfix are recorded in the [Phase 2C triage](20-dependency-triage.md).

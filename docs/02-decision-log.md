@@ -119,3 +119,15 @@ For each item, record the decision-maker, approved scope or explicit deferral, a
 The owner approved the move into frontend/ on a local branch and a backend scaffold conditional on the Part 1 checks. The local move is committed. Merging, pushing and the Vercel Root Directory change remain with the owner. The five tracked .idea/ files stay at the repository root untouched.
 
 Whether to untrack .idea/ is a separate, later decision.
+
+## Phase 2C · dependency remediation, 7 December 2026
+
+| Decision | Evidence and action | Status |
+|---|---|---|
+| Apply the scoped dependency repairs locally | Four commits update the production frontend, Nest CLI and lint tooling. The frontend production audit fell from one critical, four high and one moderate finding to zero. The backend CLI high finding cleared. | Implemented on the local remediation branch |
+| Backport the frontend production repair to main | Main retains the original root lockfile. The Windows Next.js production invocation meets a critical advisory’s prerequisites. Confirm the deployed serving mode and approve a dedicated hotfix independently of the monorepo merge. | Needs owner approval |
+| Carry the Prisma production findings | The three high npm rows share one Effect advisory. Prisma's exact transitive pin blocks the fixed version. Track a compatible upstream release and assign an owner before deployment. | Needs owner approval |
+| Track remaining development findings | There are 18 moderate and one low backend package finding and one low frontend finding. Review upstream Jest/coverage changes and the recent matcher patch. The package-level register records each chain and next step. | Needs owner approval |
+| Set the PR 2.4 dependency policy | Confirm the triage owner, review cadence and the rule for exceptions to a production high/critical CI gate. | Needs owner approval |
+
+See the [Phase 2C advisory and verification register](20-dependency-triage.md).
