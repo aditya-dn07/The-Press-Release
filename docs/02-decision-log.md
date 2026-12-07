@@ -1,4 +1,21 @@
-# Decision log · Phase 1
+# Decision log · Phase 2A
+
+## PR 2.1 provisional decisions
+
+These scoped decisions supersede the corresponding Phase 0 recommendations and Phase 1 open questions below. Unaddressed policy and vendor choices retain their prior status.
+
+| Decision | Rule for design and implementation | Status |
+|---|---|---|
+| A1 · Pending publishers | May create, save and privately preview drafts. The submission service must refuse until an Administrator verifies the organisation. | Provisionally approved – pending owner confirmation |
+| A2 · Contributors | Create/edit drafts within their assignment, upload media and view organisation receipts. A Client Owner can explicitly grant or revoke can-submit per member of their organisation. | Provisionally approved – pending owner confirmation |
+| A3 · Editorial authority | Editors approve, reject or request changes. Administrators publish, schedule and withdraw. An Administrator may grant publish permission to a named Editor; scheduling and withdrawal remain Administrator operations. | Provisionally approved – pending owner confirmation |
+| A4 · Shared account deletion | Pending state during deletion. Transfer ownership or close the organisation before deleting a sole Owner. Published releases stay with the organisation. Audit-record personal data awaits adviser guidance. | Provisionally approved – pending owner confirmation |
+| A5 · Withdrawal | HTTP 410, noindex, minimal notice with no article body. Remove from listings, search, RSS and sitemap. Existing bookmark reads Withdrawn. Administrator may choose full public removal for legal reasons. | Provisionally approved – pending owner confirmation |
+| A6 · Reference data | Seed all 16 NZ regions as admin-managed records. The owner supplies industries. Seed clearly labelled test-only industry fixtures until then. | Provisionally approved – pending owner confirmation |
+| B · Foundation | Managed PostgreSQL in Sydney/Australia by default, Drizzle ORM and reviewed SQL migrations. Cross-border storage requires adviser review. Auth, media, queue and email remain decision records only. | Provisionally approved – pending owner confirmation |
+| C · Accountable authority | Product Owner until reassigned for company verification, membership grants, staff permission grants, recovery, privacy/retention and operations. Exercise these responsibilities through the appropriate named role. | Provisionally approved – pending owner confirmation |
+
+**Scope reconciliation.** The first PR proposed in document 05 included identity and memberships. Phase 2A narrows PR 2.1 to reference tables, local seed, environment, health and tests. Identity moves to 2.2. The 2.4 seed milestone adds richer fixtures and integration checks to the reference seed already required in 2.1. Earlier speculative wireframe restrictions on pending clients and receipt access yield to A1–A2. Section 14 governs decisions; Section 15 governs routes. Rejection remains terminal, and the Phase 6 owned-site receipt meets publication confirmation until Phase 8.
 
 Source: specification §14, including all twelve table rows, six named risks and the reader-privacy addendum. The Website Flow and §§3A–3C establish guest access, shared identity and database-backed private saves as target requirements. Approval here covers the operating choices needed to implement them. Phase 1 uses the provisional decisions below. The owner still needs to confirm them. Each remaining question has its own status.
 

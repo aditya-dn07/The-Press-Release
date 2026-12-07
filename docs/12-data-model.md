@@ -1,0 +1,92 @@
+# Data model and release transitions
+
+Design for specification §10 and §§3A–3C. Only Region and Industry belong in the PR 2.1 application migration. All later records below are proposals. One identity serves Reader and Client. Stage 1 publishes approved releases on the owned site.
+
+## Relationships
+
+```mermaid
+erDiagram
+    USER ||--o{ IDENTITY : authenticates
+    USER ||--o{ SESSION : holds
+    USER ||--o{ STAFF_GRANT : receives
+    USER ||--o{ MEMBERSHIP : joins
+    ORGANISATION ||--o{ MEMBERSHIP : scopes
+    USER ||--o| READER_PROFILE : owns
+    USER ||--o{ BOOKMARK : saves
+    RELEASE ||--o{ BOOKMARK : identifies
+    USER ||--o{ FOLLOW : follows
+    USER ||--o| READER_PREFERENCE : configures
+    USER ||--o{ CONSENT_EVENT : records
+    ORGANISATION ||--o{ RELEASE : owns
+    ORGANISATION ||--o{ CONTACT : provides
+    RELEASE ||--o{ RELEASE_VERSION : snapshots
+    RELEASE_VERSION ||--o{ REVIEW_RECORD : reviewed
+    RELEASE_VERSION ||--o{ RELEASE_TAXONOMY : classified
+    REGION ||--o{ RELEASE_TAXONOMY : locates
+    INDUSTRY ||--o{ RELEASE_TAXONOMY : classifies
+    RELEASE_VERSION ||--o{ VERSION_MEDIA : displays
+    MEDIA_ASSET ||--o{ VERSION_MEDIA : appears
+    RELEASE_VERSION ||--o{ PUBLISH_JOB : schedules
+    RELEASE_VERSION ||--o| PUBLICATION : publishes
+    PUBLICATION ||--o{ NOTIFICATION : triggers
+    ORGANISATION ||--o{ ENTITLEMENT : holds
+    PACKAGE ||--o{ ENTITLEMENT : defines
+    ORGANISATION ||--o{ PAYMENT : pays
+    PAYMENT ||--o{ CREDIT_ENTRY : accounts
+    PAYMENT ||--o{ INVOICE : documents
+    RELEASE ||--o{ RELEASE_TARGET : requests
+    DESTINATION ||--o{ RELEASE_TARGET : identifies
+    RELEASE_TARGET ||--o{ DELIVERY : attempts
+    DELIVERY ||--o{ PLACEMENT : evidences
+    PUBLICATION ||--o{ REPORT : documents
+    USER ||--o{ AUDIT_EVENT : acts
+```
+
+## Keys, ownership and delivery sequence
+
+Use UUID PKs, explicit FKs and `timestamptz` for every instant. Keep DB sessions in UTC, show NZ times in Pacific/Auckland. Every client-owned row carries non-null `organisation_id`, including version links, media, review, jobs, invoices, reports and organisation notifications/audit. Use composite FKs to unique parent `(organisation_id,id)` so a child cannot cross tenants. Global events and personal reader records have separate scope; never infer personal ownership from organisation membership.
+
+| PR / table | Key fields and constraints |
+|---|---|
+| 2.1 region | UUID, two-letter country, slug, name, created_at. Unique country/slug. NZ-only seed. Keep country for future markets. |
+| 2.1 industry | UUID, slug unique, name, is_placeholder, created_at. Placeholder records never qualify as an approved public taxonomy. |
+| 2.2 user / identity | User UUID, name, verified email and verification time, account state, registration and last activity. Identity FK user, unique issuer/subject. New organisation access retains the user ID. |
+| 2.2 organisation | UUID, stable slug, display/legal name, business details as approved, website/social links, address, region, industry, verification status/decision actor/time, closure state. Active newsroom fields are publicly allowlisted. |
+| 2.2 membership / staff_grant | Unique organisation/user; role, membership state, can_submit, grantor and grant time. Staff role and named publish exception independently keyed to user. Last-owner transfer/closure uses a transaction with an organisation lock. |
+| 2.2 session | Opaque session reference/hash or provider handle, user, MFA assurance, issued/expiry/revoked instants. Never store raw recovery tokens in logs. Record sensitive grants from 2.2 through an audit boundary; introduce minimal durable security event storage in 2.2 if grants are enabled before the full 2.3 audit table. |
+| 2.3 release | Organisation, creator, slug unique in public namespace, status, private editable content, revision counter, current approved/public version references, created/updated, withdrawn_reason, withdrawn_by, withdrawn_at, public removal mode. Withdrawal fields required together. One stable article ID is the release PK. |
+| 2.3 release_version | Organisation/release, immutable snapshot of submitted headline, summary, body, language/type, byline, contact, boilerplate, categories, media, SEO, declarations and proposed date. Unique release/version number. Insert on submit/resubmit in same transaction as state change. DB grants/trigger prevent UPDATE/DELETE of submitted snapshots through application roles. |
+| 2.3 review_record | Organisation, reviewed version FK, reviewer, assignment, checklist, action, reason/comments, client response link, UTC event time. Append subsequent comments/responses; reject/request-changes requires a reason. |
+| 2.3 contact / media_asset / version_media | Organisation-owned contact library, media contact details and boilerplate. Asset has storage key unique, MIME, size/dimensions, caption/alt, uploader, rights and validation state. Version/asset pair unique, ordered. Preview grants lock to one private revision and expire/revoke. |
+| 2.3 release_taxonomy | Organisation/version plus industry, region or future topic/tag/place reference. Unique version/target, valid FK for target type. Country/region/city hierarchy, topic and tag catalogues are managed references; city belongs to region. |
+| 2.3 reader_profile / reader_preference | One per user. Optional avatar/location, visibility controls; topic choices and alert frequency. Newsletter consent is tracked separately. No required phone or business fields. |
+| 2.3 bookmark / follow | Private bookmark unique (user_id, article_id), saved_at. Follow unique (user_id, target_type, target_id), created_at. Target types company, industry and place; enforce a real target via typed FKs or target registry. Retain withdrawn bookmark tombstone with no story body. |
+| 2.3 consent_event / audit_event | Immutable consent purpose, notice version, grant/withdraw, subject and time. Append-only audit records store actor or service identity, scope, action/object/revision, safe old/new values, reason, time and correlation ID. Deny update/delete to application roles. Adviser to decide handling of identifiers on erasure. |
+| 2.4 integration fixtures | Repeat 2.1 reference seed and add synthetic multi-organisation, permission, lifecycle and reader test scenarios; validate isolation, integrity and health. No live reader data. |
+| P6 publish_job / publication | Organisation, approved revision, UTC due time, entered timezone, job key unique, lock/attempt/error/cancellation fields. At most one live job per release. Publication records one outcome per idempotency key and one current public revision per release, permalink, time and status. |
+| P4–6 notification | Recipient, organisation for client events, triggering event, channel/template, send state, attempts/error/sent_at. Unique logical recipient/event/channel. Reader-only notices are user-scoped. |
+| P7 package / entitlement | Global versioned package/limits/GST configuration. Organisation entitlement links package version and validity. Commercial terms remain open. |
+| P7 payment / credit_entry / invoice | Organisation, provider reference and unique event reference, state, currency/amount; append-only credit movements for purchases/reservations/use/refunds/expiry; invoice number, buyer, line items, tax and credit-note links. Reconcile within transaction. |
+| P8 destination / release_target / delivery / placement / report | Global approved destination/agreement state; organisation-owned release selection and entitlement; unique delivery attempt/reference, response/status/retries; confirmed URL/method/check time; report reconciles evidence. P6 receipt comes directly from publication. |
+| Later reading_list / reading_list_item / reading_history | Private user-owned named collection and unique list/article items. Optional user-controlled history has clear/disable controls. Defer collection and retention design. |
+
+## State machine
+
+The service verifies the current session, organisation, role, verification and expected revision under a row lock (or conditional versioned write). Write review/approval, audit and notification intent atomically with status. The database supplies FK/unique/check constraints and immutable snapshots; a service authorises actors and evaluates timing/policy using current records. No generic status-edit endpoint. Public queries expose only the approved revision after successful publication.
+
+| From → to | Actor | Required check or effect |
+|---|---|---|
+| New → Draft | Owner / assigned Contributor | Active membership, even pending verification. Private create/save/preview only. Fresh draft after rejection gets a new ID. |
+| Draft → Submitted | Owner / member with can_submit | Administrator-verified organisation, valid fields, media and declarations. Freeze snapshot and enqueue once. |
+| Submitted or Resubmitted → In Review | Assigned Editor / Administrator | MFA, assignment, current snapshot and eligible review state. |
+| In Review → Changes Requested | Reviewer | Attach mandatory comments to exact version. Client edits private copy. |
+| Changes Requested → Resubmitted | Owner / member with can_submit | Verified organisation, same release, new immutable version and response; preserve previous review. |
+| In Review → Rejected | Reviewer | Reason mandatory. Terminal for this release. |
+| In Review → Approved | Reviewer | Checklist complete, current reviewed snapshot, recorded approval and actor. |
+| Approved → Scheduled | Administrator | Future valid UTC instant, timezone and live approval. Prevent duplicate active jobs. |
+| Scheduled → Approved | Administrator | Cancel schedule; invalidate old job under lock. Rescheduling replaces the job after revalidation. |
+| Approved → Published | Administrator / named Editor with explicit publish grant | Revalidate approval, revision and visibility in publish transaction. |
+| Scheduled → Published | Authorised worker | Due UTC instant, active job, exact approved revision; atomic deduplication. |
+| Published → Withdrawn/Unpublished | Administrator | Record reason, actor, time and removal mode. Invalidate article, caches, search, RSS, sitemap and listings. Normal public result is minimal HTTP 410/noindex without the article body. Legal removal suppresses even the public notice; private bookmark says Withdrawn. |
+
+Edits after approval cannot silently replace an approved snapshot. Post-approval revision/re-review policy needs owner approval before introducing additional transitions. Withdrawn and Rejected have no outgoing transition here.
