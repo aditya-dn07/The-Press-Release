@@ -1,6 +1,6 @@
 # Data model and release transitions
 
-Design for specification §10 and §§3A–3C. Only Region and Industry belong in the PR 2.1 application migration. All later records below are proposals. One identity serves Reader and Client. Stage 1 publishes approved releases on the owned site.
+Design for specification §10 and §§3A–3C. PR 2.1 proposes a NestJS backend scaffold and a reference-only Prisma migration for Region and Industry. All later records below are proposals. One identity serves Reader and Client. Stage 1 publishes approved releases on the owned site.
 
 ## Relationships
 
@@ -69,6 +69,21 @@ Use UUID PKs, explicit FKs and `timestamptz` for every instant. Keep DB sessions
 | P7 payment / credit_entry / invoice | Organisation, provider reference and unique event reference, state, currency/amount; append-only credit movements for purchases/reservations/use/refunds/expiry; invoice number, buyer, line items, tax and credit-note links. Reconcile within transaction. |
 | P8 destination / release_target / delivery / placement / report | Global approved destination/agreement state; organisation-owned release selection and entitlement; unique delivery attempt/reference, response/status/retries; confirmed URL/method/check time; report reconciles evidence. P6 receipt comes directly from publication. |
 | Later reading_list / reading_list_item / reading_history | Private user-owned named collection and unique list/article items. Optional user-controlled history has clear/disable controls. Defer collection and retention design. |
+
+## Database enforcement in V3
+
+**Superseded by V3:** the earlier root-app migration executor. The ERD, tenant boundaries, versioned approval and privacy rules above carry forward. PostgreSQL remains the final consistency boundary for concurrent writes.
+
+| Location | Constraints and responsibility | Verification in the relevant PR |
+|---|---|---|
+| `backend/prisma/schema.prisma` | UUID primary keys, nullability, enums, `@db.Timestamptz(6)`, ordinary indexes, composite unique keys, FKs and explicit deletion behaviour. Declare unique country/slug, organisation/member, release/version, issuer/subject and bookmark user/article. Use composite (organisation_id,parent_id) relations to matching tenant-qualified parent keys. Review records reference the exact submission version. | Migrate from empty and inspect the resulting constraints. Reject duplicates and cross-organisation/version mismatches using DB writes. |
+| Schema plus reviewed SQL | For polymorphic follows use three nullable typed FKs (company/industry/location), a discriminator and a SQL CHECK enforcing exactly the matching FK. Use one partial unique (user, typed target) index for each type. Together they enforce uniqueness of (user, type, target) without orphan targets. Use the same discipline on typed taxonomy links. | Reject duplicate follows under concurrency, dangling targets and invalid combinations. |
+| Hand-edited migration SQL | CHECK withdrawal reason/actor/time as a unit and required in withdrawn state. Partial unique indexes for one active schedule/current publication. Guard immutable submission versions and append-only audits with privileges and database triggers; separate runtime and migration roles. Commit SQL with generated migrations and review drift against a recreated database. | Attempt UPDATE/DELETE with runtime role; reject invalid withdrawal, duplicate live schedule and a second current publication. |
+| NestJS service transaction | Resolve actor and tenant, lock release/expected revision, verify entitlement and state, snapshot content on submit/resubmit and append a versioned review/audit/outbox event in the appropriate transaction. Enforce last-owner transfer, published-only public access, personal reader scope and chosen schedule at execution. | Exercise simultaneous transitions, rollback and retries across two organisations. Verify unapproved bytes never reach public endpoints. |
+
+### Delivery order
+
+PR 2.1 creates the backend scaffold and reference schema after the frontend move. PR 2.2 adds identity, organisations, memberships and sessions with minimal security audit evidence for enabled grants. PR 2.3 adds releases, immutable versions, reviews, media, full audit and private reader data. PR 2.4 adds repeatable reference and synthetic integration seeds, health checks, CI and first isolated staging deployments. The §11D worker milestone is discussed in [the plan](05-implementation-plan.md).
 
 ## State machine
 

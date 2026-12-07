@@ -11,7 +11,7 @@
 | Production build | `npm.cmd run build` with existing dependencies in a fresh temporary copy | Exit 0 with Turbopack. All 14 authored pages prerendered. The build can fetch the Google Fonts used by the root layout. |
 | Existing tests | `npm.cmd run`, source inventory and filename search for test/spec/runner files | Only dev, build, start and lint scripts. No project test suite, runner configuration or test script found. Zero existing tests available to execute. |
 | Runtime and tooling | `node --version`, `npm.cmd --version`, installed package manifests | Node 24.18.0, npm 11.16.0, Next.js 16.2.6, React and React DOM 19.2.4, TypeScript 5.9.3, ESLint 9.39.4, Tailwind CSS 4.3.0. |
-| Source inventory | `git ls-tree -r --name-only HEAD`, `rg --files --hidden` excluding dependencies, Git and build output | 14 authored `page.tsx` files. No dynamic path segment, route handler, Pages API directory, schema, migration or project tests found. |
+| Source inventory (historical observation) | `git ls-tree -r --name-only HEAD`, `rg --files --hidden` excluding dependencies, Git and build output | 14 authored `page.tsx` files. No dynamic path segment, route handler, Pages API directory, schema, migration or project tests found. |
 | Duplicates | Case-sensitive comparison of the full `const allArticles = [...];` declarations | Exact match, nine records in each. All six title strings in the home page’s `listLayoutCards` and three of six in `recentNewsCards` also occur in the featured source. |
 | Empty links | `rg -n --fixed-strings 'href="#"' src` and parsing every authored prerendered HTML file | 11 literal source sites and **114** rendered bare-hash links across the 14 pages. Zero rendered anchors to `/article` or an article slug. |
 
@@ -173,14 +173,14 @@ Route (app)
 | Archive, featured and home | `src/app/{featured,press-releases}/page.tsx` each declares its own card and nine-item array and maps the entire array. No curated flag, article destination or functioning page selection. Home keeps its own arrays and inline cards. `/article` renders a different fixed story without a slug lookup. |
 | Discovery and navigation | Industries and locations each map 20 hardcoded labels to `#`. Home “View All Featured”, three article links and five repeated footer category links use bare hashes. Header Login uses `#login`. `#submit` reaches a home section offering email contact and has no target on inner pages. Generated HTML also lacks `#benefits` everywhere and `#home` / `#featured` on inner pages. Article Home links to `index.html`. |
 | Forms and claims | Contact prevents the default submit and has no delivery handler. Pricing shows fixed offers and `#submit` links. Home, pricing, how-it-works, FAQs, terms and privacy include claims about external reach. FAQs also state review times and package limits. None of those statements establishes a secured channel, approved price, entitlement or service commitment. |
-| Persistence and operations | Application source and direct dependencies show no authentication integration, reader/client/admin panel, DB or CMS configuration, server actions, submission service, editorial queue, scheduler, payment processing or delivery/reporting integration. The repo supplies no evidence of an external partner agreement. |
+| Persistence and operations (historical observation) | Application source and direct dependencies show no authentication integration, reader/client/admin panel, DB or CMS configuration, server actions, submission service, editorial queue, scheduler, payment processing or delivery/reporting integration. The repo supplies no evidence of an external partner agreement. |
 
 ## Differences from specification §§1 and 15
 
 | Baseline item | Re-audit |
 |---|---|
 | 14 public page routes and partial reader journey | Matches. The §15 table groups terms/privacy. Both have their own static page. Public behaviour remains disconnected. |
-| No dynamic route, API route, database/schema, CMS, auth, server actions, submission/review system or tests | Matches the inspected application. Registered-reader scope in V2 is a target. |
+| No dynamic route, API route, database/schema, CMS, auth, server actions, submission/review system or tests | Historical observation. Matches the inspected application. Registered-reader scope in V2 is a target. |
 | TypeScript passes, ESLint 35 errors and 25 warnings | Exact match. ESLint issues include JSX entities, explicit `any`, a CommonJS import and root navigation. Warnings include unoptimised image elements and unused declarations. |
 | No production build was run | **Changed evidence.** This audit ran a clean production build successfully and inspected its generated routes and HTML. |
 | Prior 14-page in-memory render, 34 findings (0 critical, 7 high, 22 medium, 5 low) | Historical results. The PDFs provide no itemised 34-finding register or original harness to reproduce that severity tally. Static prerender evidence is available this time. No revised severity counts are asserted. |
@@ -194,3 +194,35 @@ Route (app)
 - §8’s original “Visitor / Reader” row predates the Registered Reader extension. §§3A–3C and the Website Flow distinguish public guest access from private, account-owned records. §8 requires explicit role grants while §3B describes client activation after organisation setup. The authority or delegation for granting that membership remains open.
 - The flow shows confirmation and a report at publication. §12 schedules notifications/publishing in Phase 6 and fuller owned/distribution reporting in Phase 8. The plan proposes a minimal factual publication receipt in Phase 6 and leaves reconciliation/exports for Phase 8. Confirm this split.
 - §12 asks for package/GST decisions in Phase 0 and places billing implementation in Phase 7. Record an approved deferral if those terms remain open. Stage 1 covers owned-site publishing. External distribution and later optional reader features require separate decisions.
+
+## Dependency baseline · 7 December 2026
+
+Exported commit `d3b77fb` (main) with Git into a temporary directory outside the checkout. Windows Node v24.18.0, npm 11.16.0. There, `npm.cmd ci --no-audit --no-fund` exited 0 (354 packages added). The sandbox defaults to npm offline mode, in which an audit printed `found 0 vulnerabilities`. Repeated with registry access using `npm.cmd audit --offline=false` in that installation; the online report printed `18 vulnerabilities (8 moderate, 8 high, 2 critical)`. Use the online result for this baseline. The JSON lockfile audits of main and the archived commit used the same registry advisory snapshot. Audit exited 1 for findings. No dependency or fix command ran in the project checkout. Registry advisories can change independently of Git.
+
+| Lockfile | Info | Low | Moderate | High | Critical | Total package findings |
+|---|---:|---:|---:|---:|---:|---:|
+| main | 0 | 0 | 8 | 8 | 2 | 18 |
+| archived 324e9b0 | 0 | 0 | 12 | 5 | 2 | 19 |
+
+### High and critical on main
+
+Dependency class comes from the locked paths reachable from the production manifests or dev tools. npm reports severity per package, including inherited advisories. “Normal fix” means the audit returned `fixAvailable: true`. An offered resolution has not been installed or tested.
+
+| Package in lock | Severity | Directness | Scope | npm fix requires a major upgrade? |
+|---|---|---|---|---|
+| next 16.2.6 | Critical | Direct | Production | No. npm proposes 16.5.0, outside the exact pin. |
+| cross-spawn 7.0.6 | Critical | Transitive | Development | No, normal fix. |
+| brace-expansion 5.0.6 / 1.1.15 | High | Transitive | Development | No, normal fix. |
+| browserslist 4.28.2 | High | Transitive | Development | No, normal fix. |
+| js-yaml 4.2.0 | High | Transitive | Development | No, normal fix. |
+| nanoid 3.3.12 | High | Transitive | Production | No, normal fix. |
+| postcss 8.4.31 / 8.5.15 | High | Transitive | Nested production copy under Next and root development copy | No. npm proposes Next 16.5.0. |
+| sharp 0.34.5 | High | Transitive | Optional production dependency | No. npm proposes Next 16.5.0. |
+| source-map-js 1.2.1 | High | Transitive | Production | No, normal fix. |
+| zod 4.4.3 | High | Transitive | Development | No, normal fix. |
+
+The eight moderate main package findings were `@typescript-eslint/eslint-plugin`, `@typescript-eslint/parser`, `@typescript-eslint/type-utils`, `@typescript-eslint/typescript-estree`, `@typescript-eslint/utils`, `baseline-browser-mapping`, `minimatch` and `typescript-eslint`.
+
+**Superseded by V3.** Four additional moderate package findings occur exclusively in the archived Drizzle Kit chain: `drizzle-kit`, `@esbuild-kit/esm-loader`, `@esbuild-kit/core-utils` and `esbuild`. The archived lock still has both main critical findings. Its rewrite drops the findings for nanoid, source-map-js and zod and changes the postcss paths. These differences explain the net increase of one. Neither the archive nor this comparison demonstrates that main is remediated.
+
+Recommend a separately reviewed remediation PR from the supported baseline, before a production rollout. Review the advisory paths, align framework and lint pins, make the minimum justified lockfile changes, repeat full and production-only audits, build and smoke the 14 pages. The owner decides whether it precedes relocation. No automatic fixes were run.

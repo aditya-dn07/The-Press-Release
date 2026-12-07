@@ -1,5 +1,7 @@
 # Route map
 
+**V3 route ownership.** The paths below are browser URLs. After the approved layout move their templates live in `frontend/`. Public/server-rendered and panel views obtain data from NestJS in `backend/`; the API owns sessions, permissions, health (`/health` on the API host) and writes. A same-origin proxy, if approved, only forwards traffic. The route count excludes API resources. [Proposed API contracts](17-api-conventions.md)
+
 The left-hand paths are the 14 authored pages verified in the production build. Each uses a fixed path and prerenders statically. Actions preserve §15’s wording, including its distinct billing action. Requirements come from §§3–5, 7–9, 13 and the Website Flow. All changes in this map are proposed.
 
 ## Existing routes

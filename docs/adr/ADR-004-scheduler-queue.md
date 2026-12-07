@@ -1,27 +1,27 @@
-# ADR-004 · Scheduler and queue
+# ADR-004 · Publication jobs
 
-**Status** · Proposed – no implementation in this PR
+**Status** · Proposed – no implementation
 
 ## Context
 
-An approved revision must publish once logically, including after a crash, cancellation or NZ daylight-saving transition.
+V3 specifies a Render Key Value queue and a separate worker. **Superseded by V3:** the open selection between database polling and hosted schedulers. §11D includes a staging worker yet assigns worker execution to Phase 6.
 
 ## Options
 
-Graphile Worker with PostgreSQL; managed EventBridge Scheduler with a durable consumer.
+Design the service boundaries now and provision the worker in Phase 6; alternatively bring up an isolated staging queue earlier if the owner requires it. Neither option enables publication during foundation.
 
 ## Decision
 
-Defer provider selection. Plan a DB-backed schedule intent, revision-bound idempotency key, cancellation state and worker-side approval check under lock.
+Propose BullMQ backed by private Render Key Value. Use one backend root, a separate `npm run start:worker` process and a scoped service identity. The worker never migrates. Store current schedule/approved revision and an outbox entry atomically in PostgreSQL. Queue opaque job references using UTC due times.
 
 ## Consequences
 
-Store a UTC instant and entered timezone. Reconcile due jobs, track retry outcomes and release a single publication receipt.
+Workers can retry after failure. Recheck approval, schedule identity, cancellation, revision and due time inside the publication transaction. Enforce one publication per logical event; reconcile missing enqueues from the outbox. User-facing time defaults to Pacific/Auckland.
 
-## Risks
+## Risks and verification
 
-A timer may fire after cancellation. The database transaction must verify current schedule, due time and version before changing visibility.
+Validate persistence, memory/eviction policy, connection budgets, at-least-once processing, retries and recovery on the selected plan. Test crash after commit, delayed delivery, repeated/superseded jobs and NZ clock changes. Scope and funding of any foundation staging infrastructure remain open.
 
 ## Official documentation
 
-Checked 7 December 2026. [Graphile Worker job API](https://worker.graphile.org/docs/sql-add-job) · [EventBridge Scheduler](https://docs.aws.amazon.com/scheduler/latest/UserGuide/what-is-scheduler.html)
+Checked 7 December 2026. [Render Key Value](https://render.com/docs/key-value) · [BullMQ connections](https://docs.bullmq.io/guide/connections)

@@ -13,35 +13,19 @@ This proposal follows specification §12 and its V2 reader addendum. The Website
 
 **Phase exit.** Approved page map, role-based journeys and responsive prototypes, with decision owners for implementation.
 
-## Phase 2 · Technical foundation
+## Phase 2 · V3 technical foundation
 
-| Order | Task and dependency | Exit check |
+**Superseded by V3:** the root-app first PR and the earlier implementation sequence. The archive holds that experiment. Apply this sequence to the docs-only base after the owner decides whether remediation goes first.
+
+| Order | Proposed work | Exit evidence |
 |---|---|---|
-| 2.1 | After Phase 1 and database/ORM approval, establish isolated environments, server-only config and the first versioned schema migration. See first PR below. | Empty test DB migrates. Seed fixtures persist, constraints hold on repeat runs and configuration failure identifies the missing setting without exposing a secret. |
-| 2.2 | After identity approval, add one account system, identity-to-user mapping, verified email, login/logout, reset and session expiry. | Two active sessions map to the same internal user. Suspended, expired and logged-out sessions cannot access private operations. |
-| 2.3 | Add server authorisation shared by all panels, organisation membership/assignment checks, MFA for staff, and audited role grants/revocation. | Direct request tests cover reader, owner, contributor, editor and admin. Cross-organisation requests and staff operations without MFA fail. Revocation takes effect under the approved session policy. |
-| 2.4 | Add owned reader profiles, bookmarks, follows, preferences and consent events. Introduce stable release IDs, revision/status references and a published-only read contract with synthetic fixtures. | Session-derived user scope, unique bookmark/follow keys, UTC timestamps and idempotent concurrent save/unsave pass against the actual test DB. Private records remain inaccessible to default staff. |
-| 2.5 | Define shared server input validation, error responses, rate limits, audit events and structured logs. Integrate approved private object storage and transactional email in non-production. | Private upload/read authorisation and test-recipient delivery pass. Unauthorised access fails. Logs trace events while protecting credentials and private reader data. |
-| 2.6 | Establish CI, backup/restore and health monitoring. Address baseline lint errors in reviewable changes, review warnings, and decide how CI obtains the root layout’s fonts. | Run migrations on a fresh test database, restore fixtures from backup, pass TypeScript, lint, build and foundation tests, and demonstrate failures/alerts for missing integrations. |
+| Before 2.1 | Approve remediation order, rehearse the move to frontend in staging, then approve relocation. | Route/assets and diagnostics match the pre-move baseline; prior deployment and root settings available for rollback. [Migration plan](16-monorepo-migration-plan.md) |
+| 2.1 | Scaffold an independently buildable NestJS backend, app-local package/lock and validated private configuration. Add Prisma schema/migration for region and industry only. Choose exact compatible pins. No auth or business UI. | Clean backend install/build/typecheck/test; empty DB migrates, replay has nothing pending, constraints reject duplicate natural keys. Frontend builds from its own root without backend inputs. |
+| 2.2 | After auth and domains decisions, add one identity, sessions, organisation/membership, named grants/revocation, guards, staff MFA and minimum durable audit of sensitive actions. | Direct-request tests for email verification, recovery, revoked/expired sessions, current grants, cross-tenant denial and denied staff access without MFA. Browser cookie/CSRF and SSR tests in an isolated environment. |
+| 2.3 | Add release/version/review/media/audit and reader schema, transaction boundaries and scoped persistence. Define the REST contract, published-only reads, idempotent saves and follow constraints. | Two-tenant and two-reader fixtures; concurrent duplicates, immutable versions, invalid transitions, failed writes and staff default-denial; rollback leaves coherent data. |
+| 2.4 | Add repeatable reference and integration seeds, health and enabled-integration probes, independent CI and first Vercel + Render staging deployments on develop. Exercise migration executor and backup restore. | 16 NZ regions; labelled placeholder industries; rerunning seed preserves admin edits and counts. Healthy/degraded probe, builds, lint/typecheck/test outcomes, verified skip matrix, compatible rollout and restore rehearsal recorded. No production data. |
 
-**Phase exit.** Demonstrate secure login, role and ownership checks, persistent test data and verified integration health in an isolated environment. Obtain privacy approval before collecting live reader data.
-
-### Phase 2 first PR proposal
-
-**Title:** Introduce the application database and organisation membership constraints.
-
-**Prerequisites.** Phase 1 sign-off, approved database/ORM and test environment, identity subject mapping design, role/grant matrix and an accountable database operator. Use the installed Next.js version’s bundled guides for server-only modules and environment access before editing code.
-
-**Contents.** Add the approved server-only DB connection and migration tooling, stable application users, unique external identity issuer/subject mapping, organisations and unique user/organisation memberships. Model allowed role grants according to D04. Add a test-only fixture with two users, two organisations and a multi-role user. Include a command to run the migration and integration checks against a disposable DB. Keep public routes and production data out of this slice. Authentication, the Reader UI, editorial workflows and billing have their own later tasks.
-
-**PR verification.**
-
-1. Migrate an empty test database, re-run with no pending changes, then seed twice. Verify stable identities and memberships, valid foreign keys and expected counts.
-2. Reject a duplicate identity mapping and duplicate membership under concurrent writes. Roll back a failed multi-record operation without leaving an orphan. Allow one user to hold the approved combination of roles.
-3. Recreate the disposable DB from migrations and repeat. Verify config validation with missing credentials and ensure the client bundle/logs contain no connection secret.
-4. Run the new DB tests, the existing TypeScript check, scoped lint on touched code and a production build. Compare repository-wide lint against the recorded 35 errors/25 warnings, identify any difference and require no new diagnostics. Close legacy lint debt by the Phase 2 exit.
-
-**Acceptance boundary.** This PR proves the data constraints with synthetic identities. Session-derived access control and staff MFA require tasks 2.2–2.3 and their own direct-request tests.
+§12's short Phase 2 entry and §11D's release checklist differ. Proposed exit includes CI and first staging frontend/API deployments. Agree whether staging queue infrastructure is needed now; working worker, retries and scheduled publication remain Phase 6. Test browser flows as their endpoints arrive. A gate cannot be signed off on design evidence alone. Separate lint debt and dependency remediation from path moves. All data integrations need privacy approval before live personal data.
 
 ## Phase 3 · Public website and Reader Panel
 

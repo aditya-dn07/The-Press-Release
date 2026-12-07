@@ -1,27 +1,27 @@
-# ADR-003 · Media storage
+# ADR-003 · Private media and S3-compatible storage
 
-**Status** · Proposed – no implementation in this PR
+**Status** · Proposed – no implementation
 
 ## Context
 
-Uploads and private previews precede editorial approval. A withdrawn article may require immediate asset revocation.
+Editorial assets can contain personal information before review. **Superseded by V3:** selection of storage around frontend-hosted upload operations.
 
 ## Options
 
-Amazon S3 or Cloudflare R2 with private object keys and scoped signed access.
+Compare an S3 bucket and a compatible object store. Evaluate region, signing, private access, object deletion, egress and purge behaviour on the intended plan. A private signed upload reduces API bandwidth; an API-mediated upload simplifies inspection but adds load.
 
 ## Decision
 
-Defer vendor selection. Keep asset metadata and revision links in the application database. Authorise upload and preview on the server. Approve public delivery only for a published revision.
+Use private S3-compatible storage. NestJS verifies membership, ownership, quotas and rights declaration before issuing a short-lived operation-specific URL for a fresh key. Validate the stored object before making it usable; persist metadata, status and version linkage in PostgreSQL. Only approved published variants may become public.
 
 ## Consequences
 
-Evaluate direct upload size/type validation, scanning, expiry, rights declarations and purge behaviour on a disposable object.
+Keep signing credentials in backend services and private previews scoped to the authorised revision. On withdrawal, revoke public variants and invalidate caches after accounting for other authorised references.
 
-## Risks
+## Risks and verification
 
-Signed URLs can be shared until expiry. Cache invalidation, storage region, backup and account deletion require joint review.
+Choose the store after reviewing processing locations and testing expiry, upload limits, content mismatch, replacement, draft isolation and withdrawal. Signing and expiry alone cannot validate the uploaded contents.
 
 ## Official documentation
 
-Checked 7 December 2026. [S3 presigned access](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) · [R2 presigned access](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
+Checked 7 December 2026. [Amazon S3 presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)

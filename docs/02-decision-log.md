@@ -1,4 +1,4 @@
-# Decision log · Phase 2A
+# Decision log · Phase 2A-R
 
 ## PR 2.1 provisional decisions
 
@@ -12,12 +12,33 @@ These scoped decisions supersede the corresponding Phase 0 recommendations and P
 | A4 · Shared account deletion | Pending state during deletion. Transfer ownership or close the organisation before deleting a sole Owner. Published releases stay with the organisation. Audit-record personal data awaits adviser guidance. | Provisionally approved – pending owner confirmation |
 | A5 · Withdrawal | HTTP 410, noindex, minimal notice with no article body. Remove from listings, search, RSS and sitemap. Existing bookmark reads Withdrawn. Administrator may choose full public removal for legal reasons. | Provisionally approved – pending owner confirmation |
 | A6 · Reference data | Seed all 16 NZ regions as admin-managed records. The owner supplies industries. Seed clearly labelled test-only industry fixtures until then. | Provisionally approved – pending owner confirmation |
-| B · Foundation | Managed PostgreSQL in Sydney/Australia by default, Drizzle ORM and reviewed SQL migrations. Cross-border storage requires adviser review. Auth, media, queue and email remain decision records only. | Provisionally approved – pending owner confirmation |
+| B · Earlier foundation | **Superseded by V3.** The Sydney default, Drizzle and the prototype-hosted database layer survive in the archive only. | Superseded by V3 |
 | C · Accountable authority | Product Owner until reassigned for company verification, membership grants, staff permission grants, recovery, privacy/retention and operations. Exercise these responsibilities through the appropriate named role. | Provisionally approved – pending owner confirmation |
 
-**Scope reconciliation.** The first PR proposed in document 05 included identity and memberships. Phase 2A narrows PR 2.1 to reference tables, local seed, environment, health and tests. Identity moves to 2.2. The 2.4 seed milestone adds richer fixtures and integration checks to the reference seed already required in 2.1. Earlier speculative wireframe restrictions on pending clients and receipt access yield to A1–A2. Section 14 governs decisions; Section 15 governs routes. Rejection remains terminal, and the Phase 6 owned-site receipt meets publication confirmation until Phase 8.
+**Superseded by V3 (PR split only).** The first PR proposed in document 05 included identity and memberships. Phase 2A narrows PR 2.1 to reference tables, local seed, environment, health and tests. Identity moves to 2.2. The 2.4 seed milestone adds richer fixtures and integration checks to the reference seed already required in 2.1. Earlier speculative wireframe restrictions on pending clients and receipt access yield to A1–A2. Section 14 governs decisions; Section 15 governs routes. Rejection remains terminal, and the Phase 6 owned-site receipt meets publication confirmation until Phase 8.
 
 Source: specification §14, including all twelve table rows, six named risks and the reader-privacy addendum. The Website Flow and §§3A–3C establish guest access, shared identity and database-backed private saves as target requirements. Approval here covers the operating choices needed to implement them. Phase 1 uses the provisional decisions below. The owner still needs to confirm them. Each remaining question has its own status.
+
+## V3 architecture and owner gates
+
+| Decision | Scope | Status |
+|---|---|---|
+| V3 topology | Next.js on Vercel in `frontend/`; NestJS REST on Render in `backend/`. The frontend renders and calls the API. NestJS owns sessions, permissions, data access, health and business actions. Independent roots, manifests and locks. Costs and plans pending. | Provisionally approved – pending owner confirmation |
+| V3 persistence | Render PostgreSQL + Prisma, reviewed forward SQL migrations. Region, restore capability and plan need sign-off. | Provisionally approved – pending owner confirmation |
+| V3 background work | Render Key Value + BullMQ + separate backend worker. Design only during foundation. Reconcile staging scope below. | Provisionally approved – pending owner confirmation |
+
+A1–A6 and C above remain provisionally approved. C assigns accountability while organisation owners exercise A2 grants within their own membership. Individual permissions still require a named, authorised actor.
+
+| Open decision | Options and recommended starting point | Blocks | Status |
+|---|---|---|---|
+| Domain control | Confirm registrant, DNS operator, production/staging hosts. Prefer same-site custom hosts if controlled; otherwise test a same-origin proxy. | Session topology and PR 2.2 | Needs business approval |
+| Plans and cost | Price separate Vercel and Render environments. Compare an eligible paid Render service with a single controlled migration job. Approve backup/restore capability and budget before provisioning. | Staging, pre-deploy and recovery | Needs business approval |
+| Acceptable data regions | Adviser to review actual available regions, subprocessors, support, backups and latency. Approve a service-by-service location or reopen hosting. | Hosting and live personal data | Needs business approval |
+| Auth library | Compare a Nest-integrated library and hosted identity. Choose after verifying staff MFA, recovery, email, cookie/CSRF and revocation. | PR 2.2 | Needs business approval |
+| Timing of frontend move | Rehearse isolated staging first; approve merge and, if live, a separate production cutover window with rollback owner. | Move and backend scaffold | Needs business approval |
+| Dependency remediation order | Separate PR before relocation (recommended to isolate verification); or move first and set a remediation gate before exposure. | Order of next PRs | Needs business approval |
+
+**Spec conflicts.** §12 omits CI/first staging from its brief Phase 2 list; §11D includes both. Propose PR 2.4. The §11A tree is a destination; the current root app requires a rehearsed move. §11C's service inventory and §11D staging mention a worker/queue; §11D puts execution/retries in Phase 6. Seek explicit agreement on staging scope. The closing reference to §15 means the decision table in §14. Verify both hosts' change filters with real staging commits before enabling skips. The example hostnames and prior AU default do not settle ownership or residency. [Section comparison](00a-spec-v3-delta.md)
 
 ## Provisional scope and remaining boundaries
 
@@ -28,7 +49,7 @@ Source: specification §14, including all twelve table rows, six named risks and
 | Editorial outcomes (D06) | Rejected permanently closes that submission. A fresh draft has a new submission identity. Changes Requested allows a new revision of the same release. | Provisionally approved – pending owner confirmation |
 | Reader privacy controls (D11, R02–R04) | Reading is public. Saving uses an account without requiring phone or company details. Newsletter opt-in defaults off and is separate from sign-up. Export and delete are self-service. | Provisionally approved – pending owner confirmation |
 | Commercial timing (D07–D08) | Pricing and checkout deferred to Phase 7. Wireframes omit prices. | Provisionally approved – pending owner confirmation |
-| NZ location list (D01) | Which regions/cities launch, who maintains the list and how should ambiguous names be shown? Use a maintained NZ taxonomy once approved. Blocks P2 taxonomy and P3 filters. | Needs business approval |
+| NZ location list (D01) | A6 approves the 16 admin-managed regions. Which cities launch and how should ambiguous names be shown? Blocks P2 taxonomy and P3 filters. | Needs business approval |
 
 ### Source reconciliation
 
@@ -36,7 +57,7 @@ Source: specification §14, including all twelve table rows, six named risks and
 - The Website Flow groups revision and rejection. Under D06 a change request returns to the same release. Rejection closes it permanently. Starting again creates a new draft.
 - The flow requests a report on publication. Under D09 the five-field owned-site receipt in Phase 6 fulfils that need until Phase 8 reporting.
 - §3A and the Phase 0 stories include a simple interest feed at launch. The Phase 1 direction defers personalised feeds. The proposed dashboard summarises saves, follows and preferences without ranking stories.
-- Legal wording and retention remain open. Use **[Legal copy – pending approval]** wherever legal text would appear. D05 verification evidence and approval authority remain open.
+- Legal wording and retention remain open. Use **[Legal copy – pending approval]** wherever legal text would appear. D05 verification evidence and appeals remain open. A1 and C assign verification authority.
 
 ## Business decisions
 
@@ -46,7 +67,7 @@ Source: specification §14, including all twelve table rows, six named risks and
 | D02 · Which public sections launch? | Four discovery sections with a separate detail template, or another grouping. | All/Latest, Featured, Industry and Location. Article detail has its own template. | P1 page map, P3 discovery | Provisionally approved – pending owner confirmation |
 | D03 · Which content type launches? | Press releases only or multiple formats. | Press releases only. | P1 editor, P2 release model, P4 intake | Provisionally approved – pending owner confirmation |
 | D04 · Who can grant roles, activate client membership and handle recovery? | Core roles with explicit grants, or delegated organisation administration within approved limits. Finance/Support are deferred to Phase 7. | Keep guest and reader access, organisation-scoped Owner/Contributor and named MFA Editor/Admin. Agree who may grant client membership during onboarding, suspend/restore accounts and handle recovery. Consider optional client MFA. This sets testable access boundaries. | P1 panel map, P2 identity/RBAC, P4–5 operations | Needs business approval |
-| D05 · How is company representation verified and by whom? | Staff review against business-defined evidence, or an approved verification service with staff escalation. Choose timing, owner and appeal route. | Keep verified email as required. Represent company verification as pending until a designated approver records a decision. Evidence, thresholds and permitted actions while pending remain open. | P2 status/ownership design, P4 activation, P5 checks, paid launch | Needs business approval |
+| D05 · How is company representation verified and by whom? | Staff review against business-defined evidence, or an approved verification service with staff escalation. Choose timing, owner and appeal route. | Keep verified email as required. Represent company verification as pending until a designated approver records a decision. Evidence and thresholds remain open. A1 defines permitted actions while pending. | P2 status/ownership design, P4 activation, P5 checks, paid launch | Needs business approval |
 | D06 · What editorial policy governs decisions? | Central editor or delegated reviewers with escalation. Define prohibited content, mandatory checks, response targets, override authority and rejection/re-entry rules. | Use an approved versioned checklist, reasons and named decision-maker. Keep turnaround promises unpublished until staffed. The closed-rejection decision below governs re-entry. | P1 journey, P2 audit/version model, P4–6 workflow | Needs business approval |
 | D07 · What does an NZD package buy? | Single release, credit bundles or both. Agree GST display, prices, credits, reservation/consumption, expiry, refunds, add-ons, word/media/target limits. | Defer selling until the catalogue and accounting treatment are signed off. Version entitlements so later price changes preserve historical invoices. No numbers proposed. | P1 pricing copy, P4 entitlement validation if enabled, P7 billing | Needs business approval |
 | D08 · How will customers pay and finance reconcile? | Hosted NZD checkout via an approved gateway, or approved invoicing/manual settlement as an initial commercial process. Specify methods, receipts, refunds and accounting integration. | Compare hosted options against merchant and accounting requirements. Keep transactions out of the first foundation PR. | P7 checkout and reconciliation, paid launch | Needs business approval |

@@ -1,27 +1,30 @@
-# ADR-002 · Authentication, RBAC and MFA
+# ADR-002 · Authentication, RBAC and staff MFA
 
-**Status** · Proposed – no implementation in this PR
+**Status** · Open – owner must choose before PR 2.2
 
 ## Context
 
-One person can read privately and act for an organisation. Editors and Administrators require named MFA sessions. Revocation must reach already signed-in users.
+One person can read and publish under the same user ID. NestJS owns the session and evaluates permissions. **Superseded by V3:** the framework-neutral authentication shortlist for an undivided application.
 
 ## Options
 
-Supabase Auth with session assurance plus database memberships; Auth0 with hosted authentication plus local user and membership mapping.
+| Candidate | Fit | Dependency or trade-off |
+|---|---|---|
+| Better Auth with Nest integration | Application-operated identity, verification and second-factor flows. Configure reviewed Argon2id hashing for local passwords. | Nest adapter is community maintained. Confirm compatibility with chosen runtime/HTTP adapter, recovery, hash configuration and server session revocation. Team runs credential operations. |
+| Auth0 hosted identity + Nest session | Provider-managed credential hashing, verified email and MFA enforcement. Backend exchanges the provider identity for its own revocable session. | Confirm factor/recovery availability, costs, region and evidence of a completed staff challenge. Map issuer/subject to one stable user. |
 
 ## Decision
 
-Defer vendor selection. Propose issuer/subject mapped to one internal user, application-owned grants, secure session lifecycle and per-request staff MFA checks. Owner-granted submit and individually granted Editor publish are scoped exceptions.
+Owner selects after comparing recovery operations, privacy, cost and integration evidence. Backend sets Secure, HttpOnly opaque session cookies with the domain/SameSite policy in ADR-006. Rotate on login or privilege change, revoke on logout, suspension and recovery. Use expiring, single-use verification links and rate-limited recovery, and deny privileged access before verification. Provision staff individually by invitation, require staff MFA, and invalidate affected sessions after a password reset. Use Nest guards for authentication and coarse permissions; services recheck current org/member grants and MFA on sensitive actions.
 
 ## Consequences
 
-PR 2.2 must prove login, verification, expiry, recovery, suspension, MFA, same-account activation and ownership isolation against two organisations.
+The frontend can display an affordance based on capabilities. Each API request still resolves the session subject and checks scope. Protect cookie-authenticated changes with explicit trusted origins and a CSRF token bound to the session. Publisher activation attaches membership without duplicating identity or bookmarks.
 
-## Risks
+## Risks and verification
 
-Stale token roles and account linking could expose other organisations. Require fresh grant checks and explicit recovery authority.
+Before acceptance test email verification, recovery and factor reset, session fixation/rotation, expiry, revoked access, stale roles, cross-origin form submissions and direct API denial for staff without MFA. Confirm that named Editor publication exceptions do not expand schedule/withdraw authority.
 
 ## Official documentation
 
-Checked 7 December 2026. [Supabase MFA](https://supabase.com/docs/guides/auth/auth-mfa) · [Auth0 MFA](https://auth0.com/docs/secure/multi-factor-authentication)
+Checked 7 December 2026. [Nest authorisation](https://docs.nestjs.com/security/authorization) · [Better Auth Nest integration](https://better-auth.com/docs/integrations/nestjs) · [Email/password](https://better-auth.com/docs/authentication/email-password) · [Two-factor authentication](https://better-auth.com/docs/plugins/2fa) · [Auth0 MFA](https://auth0.com/docs/secure/multi-factor-authentication)

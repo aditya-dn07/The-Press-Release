@@ -1,29 +1,29 @@
 # ADR-005 · Transactional email
 
-**Status** · Proposed – no implementation in this PR
+**Status** · Proposed – no implementation
 
 ## Context
 
-Verification, recovery and editorial notices serve different purposes from marketing. Reader newsletter consent defaults off.
+V3 proposes Resend for verification and workflow messages. **Superseded by V3:** the provider-open transactional sender shortlist.
 
 ## Options
 
-Postmark transactional streams; Amazon SES with verified sender identity and production access review.
+Use Resend for backend-owned notices. If the identity provider sends verification and recovery itself, split responsibility by message type and keep a single sender for each event.
 
 ## Decision
 
-Defer provider selection. Plan recipient-scoped events with a durable send intent, idempotency key, verified callback and suppression handling. Keep owner-approved consent separate from account mail.
+Store notification intent with the domain event, then deliver from a controlled backend process. Keep Resend credentials private. Use per-event/provider idempotency keys and persist the durable logical send outcome. Agree sender domain ownership and separate staging recipients before enabling sends.
 
 ## Consequences
 
-PR 2.2 needs an agreed test-only verification/recovery mail path; production sending awaits sender and privacy approval.
+Separate required service mail from optional marketing. Newsletter consent starts off, requires an affirmative choice and can be withdrawn. Use an allowlisted test recipient set in staging. Restrict provider IDs and recipient data to the appropriate records.
 
-## Risks
+## Risks and verification
 
-Avoid duplicate messages, leakage through logs, exposing reset tokens and sending marketing after withdrawal.
+Confirm processing location, data handling, retry window, suppressions and delivery events. Test repeated requests, uncertain send outcomes, bounce handling and opt-out. An accepted API request is not evidence of mailbox delivery.
 
 ## Official documentation
 
-Checked 7 December 2026. [Postmark message streams](https://postmarkapp.com/message-streams) · [SES production access](https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html)
+Checked 7 December 2026. [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
-Payments: Deferred to Phase 7.
+Deferred to Phase 7; Stripe proposed in spec V3.

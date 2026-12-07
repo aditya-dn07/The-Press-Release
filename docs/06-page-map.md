@@ -1,10 +1,12 @@
 # Proposed page map
 
+**V3 route ownership.** The paths below are browser URLs. After the approved layout move their templates live in `frontend/`. Public/server-rendered and panel views obtain data from NestJS in `backend/`; the API owns sessions, permissions, health (`/health` on the API host) and writes. A same-origin proxy, if approved, only forwards traffic. The route count excludes API resources. [Proposed API contracts](17-api-conventions.md)
+
 Every path below is a UX target or an explicit retirement. The 14 current pages and their verified behaviour are recorded in [Phase 0](01-route-map.md). Data sources below describe planned records, never live integrations. One public site and three panels share identity, backend and database. One release and its revisions supply every view.
 
 ## Access and state key
 
-G = Guest and all signed-in roles. R = Registered Reader, including client users acting as readers. O = Client Owner. C = Client Contributor, restricted to assigned organisation work. E = Editor/Reviewer. A = Administrator. E/A requires a named staff account and MFA. G* requires a valid private preview grant. C* requires explicit report permission. Client activation is reachable as a Reader before client permissions exist. Server checks must enforce every object/action grant.
+G = Guest and all signed-in roles. R = Registered Reader, including client users acting as readers. O = Client Owner. C = Client Contributor, restricted to assigned organisation work. E = Editor/Reviewer. A = Administrator. E/A requires a named staff account and MFA. G* requires a valid private preview grant. Contributors may view their own organisation’s publication receipts; wider report permissions (C*) require approval. Client activation is reachable as a Reader before client permissions exist. Server checks must enforce every object/action grant.
 
 Each route has a state set below. Values are in this order: **loading / empty / error / unauthorised / not found**. Public access never requires login to read a published article. A private object outside the session scope uses the same unavailable response as an unknown ID.
 
@@ -80,7 +82,7 @@ Each route has a state set below. Values are in this order: **loading / empty / 
 | `/client/releases/[id]/preview` | O/C | Private preview | Authorised version and private media | Expand proposed preview | J |
 | `/preview/[token]` | G* | Secure shared preview | Revocable version-scoped preview grant | Expand secure preview | V |
 | `/client/notifications` | O/C | Client notifications | Recipient and organisation-scoped events | Expand dashboard alerts | I |
-| `/client/reports/[id]` | O/C* | Publication receipt | Owned-site publication record and authorised membership | Build reports as Phase 6 receipt | J |
+| `/client/reports/[id]` | O/C | Publication receipt | Owned-site publication record and authorised membership | Build reports as Phase 6 receipt | J |
 | `/client/billing` | O | Deferred billing | Future Phase 7 finance records | Defer proposed billing | Z |
 
 ## Staff
