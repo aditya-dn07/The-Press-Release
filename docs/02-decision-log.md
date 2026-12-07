@@ -1,0 +1,77 @@
+# Decision log · Phase 1
+
+Source: specification §14, including all twelve table rows, six named risks and the reader-privacy addendum. The Website Flow and §§3A–3C establish guest access, shared identity and database-backed private saves as target requirements. Approval here covers the operating choices needed to implement them. Phase 1 uses the provisional decisions below. The owner still needs to confirm them. Each remaining question has its own status.
+
+## Provisional scope and remaining boundaries
+
+| Decision | Phase 1 disposition | Status |
+|---|---|---|
+| Launch reader scope (§3A, R05) | Register/login, profile, save/unsave, follow company/industry/location, news preferences, dashboard and Become a Publisher. Reading lists, history and personalised feeds are later. The dashboard may show the reader's own saved and followed items. | Provisionally approved – pending owner confirmation |
+| Launch role roster (D04) | Client Owner, Client Contributor, Editor/Reviewer and Administrator, alongside Guest and Reader access. Finance/Support deferred to Phase 7. | Provisionally approved – pending owner confirmation |
+| Editorial outcomes (D06) | Rejected permanently closes that submission. A fresh draft has a new submission identity. Changes Requested allows a new revision of the same release. | Provisionally approved – pending owner confirmation |
+| Reader privacy controls (D11, R02–R04) | Reading is public. Saving uses an account without requiring phone or company details. Newsletter opt-in defaults off and is separate from sign-up. Export and delete are self-service. | Provisionally approved – pending owner confirmation |
+| Commercial timing (D07–D08) | Pricing and checkout deferred to Phase 7. Wireframes omit prices. | Provisionally approved – pending owner confirmation |
+| NZ location list (D01) | Which regions/cities launch, who maintains the list and how should ambiguous names be shown? Use a maintained NZ taxonomy once approved. Blocks P2 taxonomy and P3 filters. | Needs business approval |
+
+### Source reconciliation
+
+- The closing note points to §15 for decisions. Use §14 for decisions and §15 for the existing-route baseline.
+- The Website Flow groups revision and rejection. Under D06 a change request returns to the same release. Rejection closes it permanently. Starting again creates a new draft.
+- The flow requests a report on publication. Under D09 the five-field owned-site receipt in Phase 6 fulfils that need until Phase 8 reporting.
+- §3A and the Phase 0 stories include a simple interest feed at launch. The Phase 1 direction defers personalised feeds. The proposed dashboard summarises saves, follows and preferences without ranking stories.
+- Legal wording and retention remain open. Use **[Legal copy – pending approval]** wherever legal text would appear. D05 verification evidence and approval authority remain open.
+
+## Business decisions
+
+| ID · question | Realistic options | Recommended default and reason | What it blocks | Status |
+|---|---|---|---|---|
+| D01 · Which country launches? | NZ only or include Australia. | New Zealand only. Retain country in the model to allow a later Australian launch. | P1 navigation, P2 taxonomy model, P3 filters | Provisionally approved – pending owner confirmation |
+| D02 · Which public sections launch? | Four discovery sections with a separate detail template, or another grouping. | All/Latest, Featured, Industry and Location. Article detail has its own template. | P1 page map, P3 discovery | Provisionally approved – pending owner confirmation |
+| D03 · Which content type launches? | Press releases only or multiple formats. | Press releases only. | P1 editor, P2 release model, P4 intake | Provisionally approved – pending owner confirmation |
+| D04 · Who can grant roles, activate client membership and handle recovery? | Core roles with explicit grants, or delegated organisation administration within approved limits. Finance/Support are deferred to Phase 7. | Keep guest and reader access, organisation-scoped Owner/Contributor and named MFA Editor/Admin. Agree who may grant client membership during onboarding, suspend/restore accounts and handle recovery. Consider optional client MFA. This sets testable access boundaries. | P1 panel map, P2 identity/RBAC, P4–5 operations | Needs business approval |
+| D05 · How is company representation verified and by whom? | Staff review against business-defined evidence, or an approved verification service with staff escalation. Choose timing, owner and appeal route. | Keep verified email as required. Represent company verification as pending until a designated approver records a decision. Evidence, thresholds and permitted actions while pending remain open. | P2 status/ownership design, P4 activation, P5 checks, paid launch | Needs business approval |
+| D06 · What editorial policy governs decisions? | Central editor or delegated reviewers with escalation. Define prohibited content, mandatory checks, response targets, override authority and rejection/re-entry rules. | Use an approved versioned checklist, reasons and named decision-maker. Keep turnaround promises unpublished until staffed. The closed-rejection decision below governs re-entry. | P1 journey, P2 audit/version model, P4–6 workflow | Needs business approval |
+| D07 · What does an NZD package buy? | Single release, credit bundles or both. Agree GST display, prices, credits, reservation/consumption, expiry, refunds, add-ons, word/media/target limits. | Defer selling until the catalogue and accounting treatment are signed off. Version entitlements so later price changes preserve historical invoices. No numbers proposed. | P1 pricing copy, P4 entitlement validation if enabled, P7 billing | Needs business approval |
+| D08 · How will customers pay and finance reconcile? | Hosted NZD checkout via an approved gateway, or approved invoicing/manual settlement as an initial commercial process. Specify methods, receipts, refunds and accounting integration. | Compare hosted options against merchant and accounting requirements. Keep transactions out of the first foundation PR. | P7 checkout and reconciliation, paid launch | Needs business approval |
+| D09 · What distribution and publication evidence launch? | Owned-site publishing with a receipt or a broader evidenced service. | Stage 1 owned site only. The Phase 6 receipt records live URL, publish time, status, categories and newsroom link. It satisfies publication confirmation until Phase 8. | P1 copy, P3 public content, P4 destination choices, P8 distribution | Provisionally approved – pending owner confirmation |
+| D10 · Which publication times and changes are permitted? | Staff-managed schedule or entitlement-limited client requests. Agree lead time, hours, holidays, post-approval edits and emergency cancellation authority. | Store UTC, display explicit timezone with Pacific/Auckland as NZ default. Propose fresh review for substantive edits and invalidate obsolete jobs. Operating windows and exceptions stay open. | P2 version/time model, P4 requests, P5–6 publishing | Needs business approval |
+| D11 · Which privacy, data access and media-rights policies apply? | Restrict collection to launch features or extend specific fields/purposes after review. Agree notice, rights evidence, retention, deletion, marketing consent and any journalist contact access. | Have a named privacy owner approve a purpose and access matrix before live collection. Defer private media directories. Resolve R01–R05 below. | P1 forms/legal, P2 model/security, P3–4 live data, P8 outreach | Needs business approval |
+| D12 · Who owns day-to-day operations and escalation? | Named internal leads/backups or a contracted operator with explicit responsibilities. | Assign accountable people for support, moderation, privacy requests, payment exceptions, failed jobs, security alerts and backup restoration. Test handoffs before enabling the relevant service. | P2 environment and recovery ownership, P5–8 operations, launch | Needs business approval |
+
+## Reader privacy choices
+
+| ID · question | Realistic options | Recommended default and reason | What it blocks | Status |
+|---|---|---|---|---|
+| R01 · How long is each reader record retained? | Purpose-specific periods, inactivity-triggered review, or deletion on closure with approved exceptions. Include backups, logs, consent evidence and optional future history. | Approve a retention schedule by record class, owner and deletion trigger. Collect launch data only. Leave periods and exceptions for review. | P2 schema/jobs, P3 live reader data | Needs business approval |
+| R02 · How will access, export and deletion work? | Self-service is provisionally approved. Decide reauthentication, fulfilment and exceptions. Address shared publisher identity, company records and restoration from backup. | Provide a self-service request path and track completion. Scope exports to the requester. Decide what is erased, anonymised or retained, who approves exceptions and how a sole owner transfers responsibility. | P2 identity lifecycle, P3 profile controls | Needs business approval |
+| R03 · Which confirmation, wording and withdrawal procedure will apply? | Separate explicit opt-in with recorded consent, optionally confirmed by email, or defer newsletters. | Off by default and separate from registration. Record purpose, time and withdrawal, and suppress queued marketing sends after opt-out. Agree notice version and confirmation method. | P2 consent schema/email, P3 preferences, P8 sending | Needs business approval |
+| R04 · Which optional fields and visibility controls launch? | Optional photo and/or location, or omit both initially. | Support name and verified email, keep optional profile fields voluntary and minimise visibility. Reading/saving needs no phone or company details. This reduces collection and export scope. | P1 profile design, P2 schema, P3 profile | Needs business approval |
+| R05 · What alerts, frequencies and later activity tracking are allowed? | User-selected alerts or deferred email alerts. Personalised feeds are deferred. Later collections and opt-in history require separate scope. | Keep reader-controlled topics/frequency and a separate marketing preference. Defer named lists, history and advanced ranking. Approve clear/disable/retention controls before history collection. | P3 preferences, P8 delivery, P9 enhancements | Needs business approval |
+
+## Decisions prompted by §14 risks
+
+The specification requires approval before publication, organisation isolation, auditable billing, timezone safety and upload rights confirmation. The choices below concern implementation and operating responsibility within those requirements.
+
+| ID · question | Realistic options | Recommended default and reason | What it blocks | Status |
+|---|---|---|---|---|
+| K01 · Who clears distribution claims? | Manual evidence register or an entitlement catalogue backed by checked agreements. | Require evidence owner and review date per channel. Show pending/failed attempts separately from confirmed placements. This supports each claim in a report. | P1 copy, P4 targets, P8 delivery | Needs business approval |
+| K02 · Who can authorise publication and exceptions? | Designated editor approves with separate publish permission, or require an additional authorised publisher. | Tie approval to an immutable revision. Both server and worker recheck it. Record who may publish, amend and withdraw. This prevents stale approval after editing. | P2 permissions, P5–6 decisions/jobs | Needs business approval |
+| K03 · How will tenant isolation be enforced and reviewed? | Organisation-scoped server access with integration tests, optionally reinforced by database row policies. | Require membership checks on every private read/write, two-organisation tests and distinct personal reader scope. Decide who can exercise exceptional access. | P2 data access, P3–5 panels | Needs business approval |
+| K04 · How are credit discrepancies resolved? | Staff reconciliation queue or automatic matching with staff review of exceptions. | Require a ledger, unique provider events and reversible, attributed adjustments. Duplicate callbacks must never create duplicate credit. Finance approves the reconciliation owner. | P7 payments, refunds and release of paid services | Needs business approval |
+| K05 · How are ambiguous local times and failed jobs handled? | Reject ambiguous input or ask users to choose an explicit offset. Assign recovery to editorial operations or technical on-call. | Display timezone/offset and require clarification for ambiguous times. Test both NZ clock changes, cancellation and repeat execution. | P1 controls, P2 time representation, P6 scheduling | Needs business approval |
+| K06 · Who handles rights disputes, corrections and withdrawal? | Authorised editorial handling or specialist escalation with documented interim action. | Capture rights confirmation on upload. Record reason, revision and actor on correction/withdrawal. Agree whether the old URL returns an unavailable response or a minimal withdrawal notice. | P4 media, P5 policy, P6 withdrawal | Needs business approval |
+
+## Phase 0 approval agenda (historical)
+
+For each item, record the decision-maker, approved scope or explicit deferral, and affected phases. The current statuses above supersede this original agenda. The phase columns above identify when implementation actually depends on an answer.
+
+1. Launch market, location hierarchy and content types (D01, D03).
+2. Public discovery sections, panel journeys and launch/later boundary for reader features (D02, R05).
+3. Shared identity, role grants, mandatory staff MFA and organisation isolation (D04, K03).
+4. Company onboarding, approval authority and publisher activation (D05).
+5. Editorial decisions, version ownership, rights, correction and withdrawal (D06, K02, K06).
+6. Reader fields, retention, access/export/deletion, consent and privacy owner (D11, R01–R05).
+7. Stage 1 owned-site scope, claim approval and the minimum publication receipt (D09, K01).
+8. Timezone and scheduling rules, edit/cancellation authority and DST handling (D10, K05).
+9. Foundation hosting, database/ORM, auth, private media, transactional email and operational owners (D12 and [technical options](04-tech-options.md)). Decide queue operating constraints now and its provider before P6.
+10. Commercial boundary for Phases 2–6. Approve package/GST, payments and ledger policies when ready, or explicitly defer commercial execution and unapproved offers to P7 (D07, D08, K04).
