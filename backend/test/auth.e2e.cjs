@@ -60,8 +60,13 @@ beforeAll(async () => {
     expect(migrate(['--config', configFile])).toContain('202612090004_first_admin_bootstrap');
     await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [existingReader.id,'administrator']);
     const previousCreated = (await sql.query('SELECT "createdAt" FROM staff_assignment WHERE "userId"=$1', [existingReader.id])).rows[0].createdAt;
+    // Apply the exact b3a15d2 migration set before the new closeout migrations.
+    for (const name of ['202612090005_permission_boundary', '202612090006_publisher_activation', '202612090007_organisation_team']) {
+      fs.cpSync(path.resolve('prisma/migrations', name), path.join(scratch, 'migrations', name), { recursive: true });
+    }
+    expect(migrate(['--config', configFile])).toContain('202612090007_organisation_team');
     const upgraded = migrate([]);
-    expect(upgraded).toContain('202612090005_permission_boundary');
+    expect(upgraded).toContain('202612090008_invitation_issuance');
     expect((await sql.query('SELECT granted_by, granted_at, revoked_at FROM staff_assignment WHERE "userId"=$1', [existingReader.id])).rows)
       .toEqual([{granted_by:null, granted_at:previousCreated, revoked_at:null}]);
     await sql.query('DELETE FROM staff_assignment WHERE "userId"=$1', [existingReader.id]);
@@ -394,10 +399,13 @@ it('limits auth attempts and omits identity and secret material from logs',async
       await api(route,{totpSecret:factorCanary,backupCode:backupCanary,token:reset},s);
     }
     await api('/organisations',{name:'Canary',totpSecret:factorCanary,backupCode:backupCanary},s);
+    const org=await (await createOrg(s)).json(), invitedEmail=randomUUID()+'@example.invalid';
+    expect((await issueInvite(s,org.id,invitedEmail)).status).toBe(202);
+    const invitationToken=tokenOf(mailbox.take(invitedEmail,'contributor_invite'));
     await api('/auth/password-reset/confirm',{token:reset,newPassword:pass()});
     const text=logs.join('');
     const audit=JSON.stringify((await sql.query('SELECT * FROM audit_event WHERE actor=$1',[u.id])).rows);
-    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1],factorCanary,backupCanary]){
+    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1],factorCanary,backupCanary,invitedEmail,invitationToken]){
       expect(text.includes(value)).toBe(false);
       expect(audit.includes(value)).toBe(false);
     }
@@ -569,8 +577,8 @@ it('accepts a matching verified invitation once under concurrent and sequential 
   const owner=await verified(),ownerSession=await login(owner),org=await (await createOrg(ownerSession)).json();
   const member=await verified(),session=await login(member),invite=await invitationFixture(org.id,owner,member.email);
   expect((await acceptInvite(session,randomUUID(),invite.token)).status).toBe(400);
-  const responses=await Promise.all(Array.from({length:5},()=>acceptInvite(session,org.id,invite.token)));
-  expect(responses.map(r=>r.status).sort()).toEqual([204,400,400,400,400]);
+  const responses=await Promise.all(Array.from({length:10},()=>acceptInvite(session,org.id,invite.token)));
+  expect(responses.map(r=>r.status).sort()).toEqual([204,...Array(9).fill(400)]);
   expect((await acceptInvite(session,org.id,invite.token)).status).toBe(400);
   expect((await sql.query('SELECT role,can_submit FROM organisation_membership WHERE "organisationId"=$1 AND "userId"=$2',[org.id,member.id])).rows)
     .toEqual([{role:'client_contributor',can_submit:false}]);
@@ -581,8 +589,10 @@ it('accepts a matching verified invitation once under concurrent and sequential 
 it('rejects expired, wrong-email, revoked and unverified invitations with no membership changes',async()=>{
   const owner=await verified(),org=await (await createOrg(await login(owner))).json();
   const member=await verified(),session=await login(member),other=await verified(),wrong=await login(other);
-  const invite=await invitationFixture(org.id,owner,member.email);
   const expired=await invitationFixture(org.id,owner,member.email,true);
+  expect((await acceptInvite(session,org.id,expired.token)).status).toBe(400);
+  await sql.query('UPDATE organisation_invitation SET "revokedAt"=clock_timestamp() WHERE id=$1',[expired.id]);
+  const invite=await invitationFixture(org.id,owner,member.email);
   const unverified=await signup();
   expect((await acceptInvite(wrong,org.id,invite.token)).status).toBe(400);
   expect((await acceptInvite(session,org.id,expired.token)).status).toBe(400);
@@ -648,4 +658,86 @@ it('rolls token consumption, membership grants and revocation back when the atom
         .toEqual({revokedAt:null,can_submit:false});
     });
   }
+});
+
+const issueInvite=(session,org,email,role='client_contributor')=>api('/organisations/'+org+'/invitations',{email,role},session);
+it('issues through MailPort, honours TTL, atomically reissues and consumes exactly once across ten requests',async()=>{
+  const owner=await verified(),o=await login(owner),org=await (await createOrg(o)).json();
+  const member=await verified(),m=await login(member);
+  const {AuthSettings}=await import('../dist/auth/settings.js');
+  const cfg=app.get(AuthSettings).values;
+  cfg.INVITATION_TTL_SECONDS=120;
+  const start=Date.now();
+  expect((await issueInvite(o,org.id,member.email.toUpperCase())).status).toBe(202);
+  const firstMail=mailbox.take(member.email,'contributor_invite'),first=tokenOf(firstMail);
+  expect(new URL(firstMail.url).origin).toBe(origin);
+  expect(new URL(firstMail.url).pathname).toBe('/organisations/'+org.id+'/invitations/accept');
+  expect((await issueInvite(o,org.id,member.email)).status).toBe(202);
+  const second=tokenOf(mailbox.take(member.email,'contributor_invite'));
+  const rows=(await sql.query('SELECT * FROM organisation_invitation WHERE "organisationId"=$1 ORDER BY "createdAt"',[org.id])).rows;
+  expect(rows).toHaveLength(2);expect(rows[0].revokedAt).toBeInstanceOf(Date);
+  expect(+rows[1].expiresAt-start).toBeGreaterThanOrEqual(120000);
+  expect(+rows[1].expiresAt-start).toBeLessThan(123000);
+  expect(JSON.stringify(rows)).not.toContain(first);expect(JSON.stringify(rows)).not.toContain(second);
+  expect((await acceptInvite(m,org.id,first)).status).toBe(400);
+  const responses=await Promise.all(Array.from({length:10},()=>acceptInvite(m,org.id,second)));
+  expect(responses.map(r=>r.status).sort()).toEqual([204,...Array(9).fill(400)]);
+  expect((await acceptInvite(m,org.id,second)).status).toBe(400);
+  const events=(await sql.query('SELECT * FROM audit_event WHERE "organisationId"=$1',[org.id])).rows;
+  for(const action of ['issued','reissued','accepted']) expect(events.some(e=>e.action==='organisation_invitation_'+action)).toBe(true);
+  for(const value of [member.email,first,second]) expect(JSON.stringify(events)).not.toContain(value);
+});
+
+it('isolates invitation issue/list/revoke to Owners in the exact tenant and never discloses account existence',async()=>{
+  const owner=await verified(),o=await login(owner),org=await (await createOrg(o)).json();
+  const outsider=await verified(),x=await login(outsider),otherOrg=await (await createOrg(x)).json();
+  const member=await verified(),m=await login(member);
+  await sql.query('INSERT INTO organisation_membership ("organisationId","userId",role) VALUES ($1,$2,$3)',[org.id,member.id,'client_contributor']);
+  for(const target of [member.email,randomUUID()+'@example.invalid']) {
+    const r=await issueInvite(o,org.id,target);expect(r.status).toBe(202);expect(await r.json()).toEqual({accepted:true});
+  }
+  const list=await (await api('/organisations/'+org.id+'/invitations',undefined,o)).json();
+  expect(list).toHaveLength(2);expect(Object.keys(list[0]).sort()).toEqual(['consumedAt','createdAt','email','expiresAt','id','revokedAt'].sort());
+  expect((await issueInvite(m,org.id,outsider.email)).status).toBe(403);
+  expect((await issueInvite(o,org.id,outsider.email,'client_owner')).status).toBe(400);
+  for(const id of [org.id,randomUUID()]) {
+    expect((await issueInvite(x,id,outsider.email)).status).toBe(404);
+    expect((await api('/organisations/'+id+'/invitations',undefined,x)).status).toBe(404);
+    expect((await api('/organisations/'+id+'/invitations/'+list[0].id,undefined,x,{method:'DELETE'})).status).toBe(404);
+  }
+  expect((await api('/organisations/'+otherOrg.id+'/invitations/'+list[0].id,undefined,x,{method:'DELETE'})).status).toBe(404);
+  expect((await api('/organisations/'+org.id+'/invitations',undefined,m)).status).toBe(403);
+  const fresh=await verified(),f=await login(fresh);
+  await issueInvite(o,org.id,fresh.email);
+  const token=tokenOf(mailbox.take(fresh.email,'contributor_invite'));
+  const invitation=(await sql.query('SELECT id FROM organisation_invitation WHERE "organisationId"=$1 AND email=$2',[org.id,fresh.email])).rows[0];
+  expect((await api('/organisations/'+org.id+'/invitations/'+invitation.id,undefined,o,{method:'DELETE'})).status).toBe(204);
+  expect((await acceptInvite(f,org.id,token)).status).toBe(400);
+});
+
+it('serialises duplicate issuance with one active indexed slot, throttles per organisation and rolls back on audit failure',async()=>{
+  const owner=await verified(),o=await login(owner),org=await (await createOrg(o)).json();
+  const email=randomUUID()+'@example.invalid';
+  await auditFailure('organisation_invitation_issued',async()=>{
+    expect((await issueInvite(o,org.id,email)).status).toBe(500);
+    expect(await count('organisation_invitation','WHERE "organisationId"=$1',[org.id])).toBe(0);
+    expect(mailbox.take(email,'contributor_invite')).toBeUndefined();
+  });
+  const responses=await Promise.all(Array.from({length:10},()=>issueInvite(o,org.id,email)));
+  expect(responses.every(r=>r.status===202)).toBe(true);
+  expect(await count('organisation_invitation','WHERE "organisationId"=$1 AND "revokedAt" IS NULL AND "consumedAt" IS NULL',[org.id])).toBe(1);
+  await expect(invitationFixture(org.id,owner,email)).rejects.toMatchObject({code:'23505'});
+  const before=(await sql.query('SELECT * FROM organisation_invitation WHERE "organisationId"=$1 AND "revokedAt" IS NULL',[org.id])).rows;
+  await auditFailure('organisation_invitation_reissued',async()=>{
+    expect((await issueInvite(o,org.id,email)).status).toBe(500);
+    expect((await sql.query('SELECT * FROM organisation_invitation WHERE "organisationId"=$1 AND "revokedAt" IS NULL',[org.id])).rows).toEqual(before);
+  });
+  await auditFailure('organisation_invitation_revoked',async()=>{
+    expect((await api('/organisations/'+org.id+'/invitations/'+before[0].id,undefined,o,{method:'DELETE'})).status).toBe(500);
+    expect((await sql.query('SELECT "revokedAt" FROM organisation_invitation WHERE id=$1',[before[0].id])).rows[0].revokedAt).toBeNull();
+  });
+  await sql.query('UPDATE invitation_rate SET count=20 WHERE "organisationId"=$1',[org.id]);
+  expect((await issueInvite(o,org.id,email)).status).toBe(429);
+  const other=await (await createOrg(o)).json();
+  expect((await issueInvite(o,other.id,email)).status).toBe(202);
 });

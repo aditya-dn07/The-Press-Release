@@ -11,6 +11,8 @@ const settings = z.object({
   COOKIE_PATH: z.string().regex(/^\/[A-Za-z0-9_/-]*$/).default('/'),
   COOKIE_DOMAIN: z.string().regex(/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i).optional(),
   COOKIE_LIFETIME_SECONDS: z.coerce.number().int().min(60).max(2592000).default(86400),
+  // Technical validation bounds, not invitation policy. Owner default: seven days.
+  INVITATION_TTL_SECONDS: z.coerce.number().int().min(60).max(2592000).default(604800),
 });
 
 export function authSettings(env: NodeJS.ProcessEnv) {

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, HttpCode, NotFoundException, Param, Patch, Post, Req } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Patch, Post, Req } from '@nestjs/common';
 import { z } from 'zod';
 import type { AuthRequest } from '../auth/http-security.js';
 import { RequirePermission } from '../permissions/permission.guard.js';
@@ -17,6 +17,26 @@ function id(value: string) {
 @Controller('organisations/:id')
 export class TeamController {
   constructor(private readonly team: TeamService) {}
+
+  @Post('invitations') @HttpCode(202) @RequirePermission('org.invite', 'id')
+  async issue(@Param('id') organisation: string, @Body() body: unknown, @Req() req: AuthRequest) {
+    const input = parse(z.strictObject({ email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+      role: z.literal('client_contributor') }), body);
+    await this.team.issue(req.subject, id(organisation), input.email);
+    return { accepted: true };
+  }
+
+  @Get('invitations') @RequirePermission('org.invite', 'id')
+  invitations(@Param('id') organisation: string, @Req() req: AuthRequest) {
+    return this.team.invitations(req.subject, id(organisation));
+  }
+
+  @Delete('invitations/:invitationId') @HttpCode(204) @RequirePermission('org.invite', 'id')
+  revokeInvitation(@Param('id') organisation: string, @Param('invitationId') invitation: string,
+    @Body() body: unknown, @Req() req: AuthRequest) {
+    parse(z.strictObject({}), body ?? {});
+    return this.team.revokeInvitation(req.subject, id(organisation), id(invitation));
+  }
 
   @Post('invitations/accept') @HttpCode(204)
   accept(@Param('id') organisation: string, @Body() body: unknown, @Req() req: AuthRequest) {

@@ -77,3 +77,13 @@ Verification endpoints decide a pending organisation once; repeated or competing
 | DELETE /organisations/:id/members/:userId | Current Owner, org.invite. Empty body; exact tenant and active target. 204; no target 404; last Owner 409. |
 
 Invitation issue/reissue endpoint and MailPort invitation delivery are **not built** pending owner-approved lifetime; no default duration is inferred. All protected writes retain Origin/CSRF and no-store. No public invitation details or account-existence response. Membership role changes and ownership transfer are out of scope. The can_submit exception resets on revocation/re-admission. Private-reader ownership is unaffected.
+
+## Increment 4 closeout contracts
+
+| Method/path | Contract |
+|---|---|
+| POST /organisations/:id/invitations | Owner/org.invite; strict {email,role:"client_contributor"}; canonical email. 202 {accepted:true} for existing/absent accounts alike, without account lookup. A second issue replaces the token atomically. 429 at proposed organisation budget. |
+| GET /organisations/:id/invitations | Same Owner scope; latest 100, ordered createdAt DESC/id DESC. Fields id,email,createdAt,expiresAt,consumedAt,revokedAt only. No digest/token/account lookup. |
+| DELETE /organisations/:id/invitations/:invitationId | Same Owner scope; empty body; 204 for an unconsumed/unrevoked invitation, otherwise private 404. |
+
+Cross-tenant/missing organisation both 404; own Contributor 403. Strict unexpected fields/other roles 400. Origin/CSRF/no-store unchanged. Mail links point to the proposed frontend path documented in docs/15; backend acceptance stays POST with existing safe 400 errors. A seven-day TTL is an invitation expiry, not a retention rule. List pagination beyond the latest 100 remains unbuilt and is flagged, not silently promised.

@@ -1,9 +1,13 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { createHmac } from 'node:crypto';
+import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHmac, randomBytes } from 'node:crypto';
 import type { Subject } from '../auth/identity.service.js';
 import { AuthSettings } from '../auth/settings.js';
 import { PermissionService } from '../permissions/permission.service.js';
 import { PrismaService } from '../prisma.service.js';
+import { MailPort } from '../auth/mail.js';
+
+// Proposed technical abuse budget; not an approved business policy.
+export const INVITATION_RATE = { maximum: 20, windowMs: 60 * 60_000 } as const;
 
 // Same purpose-separated keyed-digest design as 2.2a. No raw token is persisted.
 export function invitationDigest(secret: string, token: string) {
@@ -13,7 +17,58 @@ export function invitationDigest(secret: string, token: string) {
 @Injectable()
 export class TeamService {
   constructor(private readonly db: PrismaService, private readonly permissions: PermissionService,
-    private readonly settings: AuthSettings) {}
+    private readonly settings: AuthSettings, private readonly mail: MailPort) {}
+
+  async issue(subject: Subject, organisationId: string, email: string) {
+    const raw = randomBytes(32).toString('base64url');
+    await this.db.$transaction(async tx => {
+      await this.permissions.lockActor(tx, subject);
+      await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
+      await this.permissions.organisation(subject, organisationId, 'org.invite', tx);
+      const now = new Date();
+      const bucket = await tx.invitationRate.findUnique({ where: { organisationId } });
+      const fresh = !bucket || +now - +bucket.windowStartedAt >= INVITATION_RATE.windowMs;
+      if (!fresh && bucket.count >= INVITATION_RATE.maximum) throw new HttpException('Rate limited', 429);
+      await tx.invitationRate.upsert({ where: { organisationId },
+        create: { organisationId, windowStartedAt: now, count: 1 },
+        update: fresh ? { windowStartedAt: now, count: 1 } : { count: { increment: 1 } } });
+      const previous = await tx.organisationInvitation.findFirst({ where: { organisationId, email } });
+      await tx.organisationInvitation.updateMany({ where: { organisationId, email, consumedAt: null, revokedAt: null },
+        data: { revokedAt: now } });
+      const invitation = await tx.organisationInvitation.create({ data: { organisationId, email, invitedBy: subject.userId,
+        digest: invitationDigest(this.settings.values.AUTH_SECRET, raw),
+        expiresAt: new Date(+now + this.settings.values.INVITATION_TTL_SECONDS * 1000) } });
+      await tx.auditEvent.create({ data: { action: previous ? 'organisation_invitation_reissued' : 'organisation_invitation_issued',
+        actor: subject.userId, object: invitation.id, organisationId } });
+    });
+    // Proposed frontend route, no page built here. Fragment keeps token out of URL query logs.
+    this.mail.send({ to: email, purpose: 'contributor_invite',
+      url: process.env.FRONTEND_URL + '/organisations/' + organisationId + '/invitations/accept#' + raw });
+    // Never query account existence or return membership/account information.
+  }
+
+  async invitations(subject: Subject, organisationId: string) {
+    return this.db.$transaction(async tx => {
+      await this.permissions.lockActor(tx, subject);
+      await this.permissions.organisation(subject, organisationId, 'org.invite', tx);
+      return tx.organisationInvitation.findMany({ where: { organisationId }, take: 100,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, email: true, createdAt: true, expiresAt: true, consumedAt: true, revokedAt: true } });
+    });
+  }
+
+  revokeInvitation(subject: Subject, organisationId: string, invitationId: string) {
+    return this.db.$transaction(async tx => {
+      await this.permissions.lockActor(tx, subject);
+      await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
+      await this.permissions.organisation(subject, organisationId, 'org.invite', tx);
+      const changed = await tx.organisationInvitation.updateMany({ where: { id: invitationId, organisationId,
+        consumedAt: null, revokedAt: null }, data: { revokedAt: new Date() } });
+      if (changed.count !== 1) throw new NotFoundException();
+      await tx.auditEvent.create({ data: { action: 'organisation_invitation_revoked', actor: subject.userId,
+        object: invitationId, organisationId } });
+    });
+  }
 
   accept(subject: Subject, organisationId: string, token: string) {
     return this.db.$transaction(async tx => {

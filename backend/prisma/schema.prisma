@@ -120,6 +120,7 @@ model Organisation {
   verificationNote String?
   invitations OrganisationInvitation[]
   auditEvents AuditEvent[]
+  invitationRate InvitationRate?
 
   @@unique([createdBy, creationKey])
 
@@ -173,4 +174,13 @@ model OrganisationInvitation {
 
   @@index([organisationId, email])
   @@map("organisation_invitation")
+}
+
+model InvitationRate {
+  organisationId String @id @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  windowStartedAt DateTime @db.Timestamptz(6)
+  count Int
+
+  @@map("invitation_rate")
 }

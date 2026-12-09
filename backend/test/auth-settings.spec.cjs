@@ -8,6 +8,7 @@ it.each([
   { AUTH_SECRET: '' }, { AUTH_SECRET: 'x'.repeat(40) }, { COOKIE_SAMESITE: 'None' },
   { COOKIE_HTTP_ONLY: 'false' }, { COOKIE_DOMAIN: 'localhost;foo' }, { COOKIE_PATH: 'invalid' },
   { COOKIE_LIFETIME_SECONDS: '-1' }, { MAIL_TRANSPORT: 'unknown' },
+  { INVITATION_TTL_SECONDS: '59' }, { INVITATION_TTL_SECONDS: '2592001' }, { INVITATION_TTL_SECONDS: 'not-a-number' },
 ])('rejects unsafe settings', change => {
   expect(() => authSettings({ ...env, ...change })).toThrow();
 });
@@ -33,4 +34,9 @@ it('renders a Secure, HttpOnly cookie with the configured domain, path and lifet
       else process.env[key] = value;
     }
   }
+});
+
+it('defaults invitation lifetime to seven days and accepts a configured technical bound', () => {
+  expect(authSettings(env).INVITATION_TTL_SECONDS).toBe(604800);
+  expect(authSettings({...env, INVITATION_TTL_SECONDS:'120'}).INVITATION_TTL_SECONDS).toBe(120);
 });

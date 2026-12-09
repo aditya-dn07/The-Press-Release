@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 
 export type Purpose = 'verify_email' | 'reset_password';
-export type AuthMessage = { to: string; purpose: Purpose; url: string };
+export type MailPurpose = Purpose | 'contributor_invite';
+export type AuthMessage = { to: string; purpose: MailPurpose; url: string };
 
 export abstract class MailPort {
   abstract send(message: AuthMessage): void;
@@ -17,7 +18,7 @@ export class TestMailbox extends MailPort {
   }
 
   // Local test consumers only. No HTTP route exposes the mailbox.
-  take(to: string, purpose: Purpose) {
+  take(to: string, purpose: MailPurpose) {
     const index = this.messages.findIndex(m => m.to === to && m.purpose === purpose);
     if (index >= 0) return this.messages.splice(index, 1)[0];
   }

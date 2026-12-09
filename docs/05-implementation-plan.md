@@ -98,3 +98,7 @@ Local activation/verification endpoints and pending-release predicate are added 
 ## Increment 4 partial delivery and remaining gates
 
 Team acceptance, per-member submit grant, revocation and last-Owner invariants are implemented locally. Invitation issuance/reissue and MailPort invitation delivery wait for an owner-approved lifetime (a question was sent during this run). Test-only expiries do not approve policy. Ownership transfer/demotion is out of scope. Task 4 remains stopped because the landed identity layer lacks TOTP/backup codes; no factor enrolment, challenge, restricted enrolment-only session, backup-code consumption, reset or recovery workflow is implemented. These blockers do not block client membership logic or staff default-denial tests. No PR 2.3 is started.
+
+## Phase 2E-c increment 4
+
+Owner authorised a seven-day invitation lifetime on the current local branch. Issuance/reissue/list/revoke plus local MailPort delivery now complete the Contributor invitation flow. Acceptance remains backend POST. No staff invitation, staff-role mutation, ownership-transfer UI, recovery, release workflow or PR 2.3 work. Verification: docs/32; identity/bootstrap report: docs/30.

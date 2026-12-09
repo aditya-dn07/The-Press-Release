@@ -68,3 +68,24 @@ Bootstrap audit fault: 0 assignments, 0 events, original session 200. Concurrent
 Test Suites: 3 passed, 3 total
 Tests:       30 passed, 30 total
 ```
+
+## Task 2 — invitation issuance checks
+
+```text
+npm.cmd run typecheck
+Generated Prisma Client (7.10.1); tsc --noEmit [exit 0]
+npm.cmd run lint
+eslint . --max-warnings 0 [exit 0; 0 errors, 0 warnings]
+npm.cmd run build
+prisma generate && nest build [exit 0]
+npm.cmd test
+Test Suites: 4 passed, 4 total
+Tests:       52 passed, 52 total
+npm.cmd run test:e2e
+Test Suites: 3 passed, 3 total
+Tests:       33 passed, 33 total
+```
+
+Tests exercise real issuance/fragment delivery, 120-second configured TTL and seven-day default, reissue old-token rejection, ten-way consumption, absent/account uniform response, cross-tenant issue/list/revoke, Contributor denial, only-Contributor role validation, partial index, concurrent duplicate issuance, independent organisation budgets and audit rollback of issue/reissue/revoke. Log-hygiene canary now includes real invitation email/token. Migration upgrade explicitly applies all b3a15d2 migrations before new migrations; empty deploy and second no-op deploy also pass.
+
+Task 1 post-commit rerun: 48 unit/30 e2e passed; typecheck/lint/build exited 0. A preliminary overlapping build/test run caused the smoke child to exit while build output was being regenerated; the serialized unchanged rerun passed. No production defect or rollback was inferred from that harness interference. A temporary registry script was removed after lint correctly included it; final task lint is clean.
