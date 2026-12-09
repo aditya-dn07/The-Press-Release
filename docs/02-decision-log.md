@@ -131,3 +131,15 @@ Whether to untrack .idea/ is a separate, later decision.
 | Set the PR 2.4 dependency policy | Confirm the triage owner, review cadence and the rule for exceptions to a production high/critical CI gate. | Needs owner approval |
 
 See the [Phase 2C advisory and verification register](20-dependency-triage.md).
+## Phase 2D · promotion and PR 2.2 decisions, 9 December 2026
+
+| Question | Evidence or proposed owner default | Status |
+|---|---|---|
+| Promote the main security backport? | Local hotfix/next-security-main at bc2c83b contains only the two root npm files. Group A matches exactly. Production audit has zero critical/high and one moderate. No conflicts in the aborted trial onto 5d5092b. Recommend hotfix first. | Prepared locally – needs owner approval to promote |
+| Change the frontend build root and promote the stack? | First confirm live status, branch, plans and previous deployment. Test a separate project before changing the production root. Preserve the pure-rename commit. | Needs owner approval |
+| Accept the Prisma advisory? | Clean runtime trace showed zero loads of either affected package on startup/liveness/degraded readiness. The CLI loaded both. Wait for a fixed compatible pin before production or require a written, expiring risk exception. | Needs owner approval; no exception granted |
+| ADR-002 identity choice | Proposed Better Auth in Nest with DB sessions and individual invited staff after compatibility and recovery tests. Hosted Auth0 is the alternative if operational, residency and plan requirements favour it. | Open – owner must choose before PR 2.2 |
+| ADR-006 domain and cookie topology | Owned sibling hosts for browser-side private data. Prefer a fixed same-origin proxy if private SSR is needed or a custom domain is unavailable. Approve staging and test email separately. | Open – domain ownership unconfirmed |
+| Who is accountable? | Product Owner until reassigned for company verification, membership and staff grants, account recovery, privacy/retention and operations. Confirm delegated boundaries, staff MFA/recovery and the owner of the security exception process. | Provisionally approved – pending owner confirmation |
+
+[Promotion plan and hotfix checks](21-promotion-plan.md) · [Prisma evidence](22-prisma-advisory-analysis.md) · [Proposed PR 2.2 decisions and tests](23-pr-2-2-decision-pack.md).
