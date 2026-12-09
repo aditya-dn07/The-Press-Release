@@ -77,3 +77,7 @@ This proposal follows specification §12 and its V2 reader addendum. The Website
 ## Local progress · 7 December 2026
 
 Part 1 relocated the frontend on phase-2/monorepo-move and reproduced its original diagnostics and production route count. Part 2 implements the PR 2.1 scaffold and reference tables on the stacked phase-2/backend-scaffold branch, including a small repeatable seed and local liveness/readiness checks. These baseline probes and seed values arrived early at owner request. PR 2.4 still owns broader integration fixtures, CI and staging. Identity, organisation membership and sessions remain PR 2.2 work. No deployment or merge is recorded. [Verification](19-phase-2b-verification.md)
+
+## Revised PR 2.2 split
+
+The earlier combined 2.2 row is superseded. PR 2.2a first tests library compatibility; on a passing gate it adds verified Reader identity, credentials, sessions, bounded verification/reset state, lifecycle audit, guard, MailPort and auth tests. Exit criteria are in [the scope](24-pr-2-2a-scope.md). PR 2.2b depends on verified 2.2a and approved recovery and grant policies. It adds staff MFA, staff invitations, first-admin provisioning, organisations, memberships and granular permissions. Its exit requires challenge/recovery tests and cross-organisation isolation. The audit_event base moves forward from 2.3; 2.3 adds release and reader event coverage.

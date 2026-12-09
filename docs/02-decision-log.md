@@ -143,3 +143,15 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 | Who is accountable? | Product Owner until reassigned for company verification, membership and staff grants, account recovery, privacy/retention and operations. Confirm delegated boundaries, staff MFA/recovery and the owner of the security exception process. | Provisionally approved – pending owner confirmation |
 
 [Promotion plan and hotfix checks](21-promotion-plan.md) · [Prisma evidence](22-prisma-advisory-analysis.md) · [Proposed PR 2.2 decisions and tests](23-pr-2-2-decision-pack.md).
+
+## PR 2.2a · provisional owner defaults
+
+| Decision | Status |
+|---|---|
+| Better Auth only if the mandatory spike gates pass; alternatives are Auth0 or a thin integration of established primitives. | Provisionally approved – pending owner confirmation |
+| Localhost web/API on different ports, configurable cookies. Domain choice and staging/production topology remain open under ADR-006. | Provisionally approved – pending owner confirmation |
+| Require verified email before login or session issuance, stronger than the spec's privileged-access minimum. | Provisionally approved – pending owner confirmation |
+| Test-only capture behind MailPort, rejected at production startup; defer Resend. | Provisionally approved – pending owner confirmation |
+| Defer staff TOTP, invitations, first administrator, roles and organisations to 2.2b. | Provisionally approved – pending owner confirmation |
+| Every verified active user is a Reader. Client and staff capabilities require future membership or grants. | Provisionally approved – pending owner confirmation |
+| Product Owner holds recovery, role grants and operations until reassigned. | Provisionally approved – pending owner confirmation |

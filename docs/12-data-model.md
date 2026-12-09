@@ -105,3 +105,7 @@ The service verifies the current session, organisation, role, verification and e
 | Published → Withdrawn/Unpublished | Administrator | Record reason, actor, time and removal mode. Invalidate article, caches, search, RSS, sitemap and listings. Normal public result is minimal HTTP 410/noindex without the article body. Legal removal suppresses even the public notice; private bookmark says Withdrawn. |
 
 Edits after approval cannot silently replace an approved snapshot. Post-approval revision/re-review policy needs owner approval before introducing additional transitions. Withdrawn and Rejected have no outgoing transition here.
+
+## PR 2.2a sequence amendment
+
+**Flagged deviation:** the earlier PR table assigns audit_event to 2.3. Its first migration now belongs to 2.2a alongside user, credential, session and verification/reset state, so sensitive auth actions have durable evidence from day one. Consent and release audit coverage still arrive with their features. The following is design only. Map relations, IDs, unique token digests and UTC timestamptz with Prisma. Enforce case-independent unique email through reviewed SQL and forbid UPDATE, DELETE and TRUNCATE of audit_event with database triggers and restricted grants. Store suspension state and emailVerifiedAt explicitly. Where an adapter requires a verified boolean, define atomic synchronisation with the timestamp. Store no password, token, email or raw request in audit metadata. Organisations and membership belong to 2.2b.
