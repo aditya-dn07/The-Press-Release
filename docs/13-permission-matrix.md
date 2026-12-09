@@ -57,3 +57,10 @@ Staff actions require session MFA assurance. Only disposable test fixtures can c
 POST /organisations requires publisher.activate on a verified current Reader. GET /organisations/:id requires exact active membership and org.profile in guard and service; non-member/absent gives 404. GET /me/organisations is session-scoped. Verification/rejection requires org.verify with current staff assurance, rechecked in the transaction. A creator or current Client Owner cannot verify their own organisation, even if a fixture also assigns Administrator. Evidence policy remains open. Staff assurance is fixture-only while Task 4 is blocked.
 
 PR 2.3 must apply allowsClientRelease together with tenant, assignment and revision checks. Pending Owner/Contributor may create/edit/save/privately preview; pending submit/resubmit denies even with can_submit. Verified Owner or explicitly granted Contributor may submit when the later domain checks pass. No release table or endpoint is introduced.
+
+
+## Increment 4 · team enforcement now
+
+Owner-only org.invite gates member revocation; membership.submitGrant gates the per-Contributor can_submit change. Both exact-tenant guard and service checks reload current membership. Revocation and submit changes take effect on the next operation; no session token role cache is trusted. Last Owner removal returns 409, including concurrent self-removals. Role demotion/ownership transfer is out of scope, not an alternate bypass.
+
+Invitation acceptance needs a verified signed-in session whose canonical email matches the purpose-bound token for that organisation. It checks the inviter is still an active, verified Owner. No Caller userId is accepted. The future issuance endpoint and MailPort invitation delivery remain blocked by the open lifetime decision; all acceptance tests use fixture invitations with explicit test expiries. No account-existence result or public invitation lookup endpoint is exposed. Contributor flag only permits verified-organisation submit/resubmit in the future release policy, never billing, admin or invites.

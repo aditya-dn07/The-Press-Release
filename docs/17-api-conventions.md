@@ -66,3 +66,14 @@ Global SessionGuard followed by PermissionGuard retains default-deny authenticat
 | POST /admin/organisations/:id/reject-verification | Same checks; marks denied, returns 201 summary. |
 
 Verification endpoints decide a pending organisation once; repeated or competing decisions return 409. Reopening/reverification is not implemented. Notes may be empty free text, bounded to 4000 characters for input size, not evidence policy. Missing/invalid idempotency key or unexpected body fields returns 400. 409 is code conflict with a safe message. All protected writes retain trusted Origin and session CSRF requirements. No endpoint accepts a caller-supplied actor/user ID. Private notes and creation keys are not returned. Fresh-MFA policy remains unapplied.
+
+
+## Increment 4 · team endpoints (partial)
+
+| Route | Contract |
+|---|---|
+| POST /organisations/:id/invitations/accept | Verified session; strict {token}; matching canonical session email, organisation, purpose and unexpired/unconsumed/non-revoked token; active inviter Owner. 204 once; invalid/expired/reused/wrong-email/wrong-organisation token gives generic 400. Missing session 401. No membership needed before acceptance. |
+| PATCH /organisations/:id/members/:userId/submit-grant | Current Owner, membership.submitGrant, strict {can_submit:boolean}. Exact tenant and active Contributor target. 204; no target 404, Owner target 409. Only target identity comes from route; actor is always session. |
+| DELETE /organisations/:id/members/:userId | Current Owner, org.invite. Empty body; exact tenant and active target. 204; no target 404; last Owner 409. |
+
+Invitation issue/reissue endpoint and MailPort invitation delivery are **not built** pending owner-approved lifetime; no default duration is inferred. All protected writes retain Origin/CSRF and no-store. No public invitation details or account-existence response. Membership role changes and ownership transfer are out of scope. The can_submit exception resets on revocation/re-admission. Private-reader ownership is unaffected.

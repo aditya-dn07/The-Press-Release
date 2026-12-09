@@ -21,7 +21,7 @@ export class OrganisationService {
       }
       const organisation = await tx.organisation.create({ data: { name, createdBy: subject.userId, creationKey,
         memberships: { create: { userId: subject.userId, role: 'client_owner' } } }, select: summary });
-      await tx.auditEvent.create({ data: { action: 'organisation_created', actor: subject.userId, object: organisation.id } });
+      await tx.auditEvent.create({ data: { action: 'organisation_created', actor: subject.userId, object: organisation.id, organisationId: organisation.id } });
       return organisation;
     });
   }
@@ -50,7 +50,7 @@ export class OrganisationService {
         verificationAt: new Date(), verificationNote: note,
       }, select: summary });
       await tx.auditEvent.create({ data: { action: approved ? 'organisation_verification_approved' : 'organisation_verification_rejected',
-        actor: subject.userId, object: organisationId } });
+        actor: subject.userId, object: organisationId, organisationId } });
       return result;
     });
   }

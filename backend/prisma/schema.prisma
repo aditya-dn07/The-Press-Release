@@ -43,6 +43,7 @@ model AuthUser {
   staffAssignmentsGranted StaffAssignment[] @relation("StaffGrantor")
   createdOrganisations Organisation[] @relation("OrganisationCreator")
   verifiedOrganisations Organisation[] @relation("OrganisationVerifier")
+  organisationInvitations OrganisationInvitation[] @relation("OrganisationInviter")
 
   @@map("auth_user")
 }
@@ -87,6 +88,8 @@ model AuditEvent {
   action    String
   object    String?  @db.Uuid
   createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String? @db.Uuid
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Restrict)
 
   @@map("audit_event")
 }
@@ -115,6 +118,8 @@ model Organisation {
   verifier AuthUser? @relation("OrganisationVerifier", fields: [verificationBy], references: [id], onDelete: Restrict)
   verificationAt DateTime? @db.Timestamptz(6)
   verificationNote String?
+  invitations OrganisationInvitation[]
+  auditEvents AuditEvent[]
 
   @@unique([createdBy, creationKey])
 
@@ -127,6 +132,7 @@ model OrganisationMembership {
   role           ClientRole
   createdAt      DateTime     @default(now()) @db.Timestamptz(6)
   revokedAt      DateTime?    @db.Timestamptz(6)
+  canSubmit      Boolean      @default(false) @map("can_submit")
   organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
   user           AuthUser     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
@@ -149,4 +155,22 @@ model StaffAssignment {
   @@id([userId, role])
 
   @@map("staff_assignment")
+}
+
+model OrganisationInvitation {
+  id String @id @default(uuid()) @db.Uuid
+  organisationId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  email String
+  invitedBy String @db.Uuid
+  inviter AuthUser @relation("OrganisationInviter", fields: [invitedBy], references: [id], onDelete: Restrict)
+  purpose String @default("contributor_invite")
+  digest String @unique @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+
+  @@index([organisationId, email])
+  @@map("organisation_invitation")
 }

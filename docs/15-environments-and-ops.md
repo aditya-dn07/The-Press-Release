@@ -63,3 +63,8 @@ The owner accepted 74ba308 without reset. No remote, cloud access, merge or plat
 ## Increment 3 local operations
 
 Publisher creation and verification run on the built backend with local PostgreSQL/test mailbox only. No hosted email or external verification service. Upgrade preserves earlier bootstrap assignment timestamps; the test applies the accepted previous schema, inserts a legacy staff fixture, upgrades and checks its timestamps/null grantor. The permanent bootstrap event and prior migrations are not edited. See docs/29 for checks.
+
+
+## Increment 4 · fixture and smoke boundaries
+
+Team acceptance tests create invitations directly in disposable databases with explicit test-only expiries, not product policy. Staff roles and MFA assurance likewise come only from fixtures. The built-API smoke child imports dist/application.js, injects an IPC test MailPort, and listens on loopback. Mail content is consumed privately by the harness; output masks cookies, passwords and tokens. The database outage disables connections only on its randomly named disposable test database and restores them in finally; no other database/container is stopped. The built executable is also exercised by foundation tests. Online npm audit remains prohibited.

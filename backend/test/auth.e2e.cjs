@@ -381,10 +381,18 @@ it('limits auth attempts and omits identity and secret material from logs',async
     const u=await signup();
     await api('/auth/verify-email',{token:u.challenge});
     const s=await login(u),reset=await resetToken(u);
+    const factorCanary=pass(),backupCanary=pass();
+    // Unsupported MFA/role endpoints and rejected payloads must not echo secrets.
+    for(const route of ['/auth/mfa/verify','/auth/mfa/disable','/auth/mfa/recover','/staff/roles']) {
+      await api(route,{totpSecret:factorCanary,backupCode:backupCanary,token:reset},s);
+    }
+    await api('/organisations',{name:'Canary',totpSecret:factorCanary,backupCode:backupCanary},s);
     await api('/auth/password-reset/confirm',{token:reset,newPassword:pass()});
     const text=logs.join('');
-    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1]]){
+    const audit=JSON.stringify((await sql.query('SELECT * FROM audit_event WHERE actor=$1',[u.id])).rows);
+    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1],factorCanary,backupCanary]){
       expect(text.includes(value)).toBe(false);
+      expect(audit.includes(value)).toBe(false);
     }
   } finally {spys.forEach(spy=>spy.mockRestore())}
   let last;
@@ -536,6 +544,101 @@ it('rolls organisation activation and verification back with a failed audit inse
       expect((await api('/admin/organisations/'+org.id+'/'+route,{note:'Synthetic'},session)).status).toBe(500);
       expect((await sql.query('SELECT "verificationStatus","verificationBy" FROM organisation WHERE id=$1',[org.id])).rows[0])
         .toEqual({verificationStatus:'pending_verification',verificationBy:null});
+    });
+  }
+});
+
+async function invitationFixture(organisationId, owner, email, expired=false) {
+  const token=pass().slice(0,43).padEnd(43,'a');
+  const {invitationDigest}=await import('../dist/organisations/team.service.js');
+  const id=randomUUID(),digest=invitationDigest(process.env.AUTH_SECRET,token);
+  await sql.query('INSERT INTO organisation_invitation (id,"organisationId",email,"invitedBy",digest,"expiresAt") VALUES ($1,$2,$3,$4,$5,$6)',
+    [id,organisationId,email,owner.id,digest,new Date(Date.now()+(expired?-60000:60000))]);
+  return {id,token};
+}
+const acceptInvite=(session,org,token)=>api('/organisations/'+org+'/invitations/accept',{token},session);
+
+it('accepts a matching verified invitation once under concurrent and sequential replay and scopes it to one organisation',async()=>{
+  const owner=await verified(),ownerSession=await login(owner),org=await (await createOrg(ownerSession)).json();
+  const member=await verified(),session=await login(member),invite=await invitationFixture(org.id,owner,member.email);
+  expect((await acceptInvite(session,randomUUID(),invite.token)).status).toBe(400);
+  const responses=await Promise.all(Array.from({length:5},()=>acceptInvite(session,org.id,invite.token)));
+  expect(responses.map(r=>r.status).sort()).toEqual([204,400,400,400,400]);
+  expect((await acceptInvite(session,org.id,invite.token)).status).toBe(400);
+  expect((await sql.query('SELECT role,can_submit FROM organisation_membership WHERE "organisationId"=$1 AND "userId"=$2',[org.id,member.id])).rows)
+    .toEqual([{role:'client_contributor',can_submit:false}]);
+  expect(await count('audit_event',"WHERE object=$1 AND action='organisation_invitation_accepted' AND \"organisationId\"=$2",[invite.id,org.id])).toBe(1);
+  expect((await api('/organisations/'+org.id,undefined,session)).status).toBe(200);
+});
+
+it('rejects expired, wrong-email, revoked and unverified invitations with no membership changes',async()=>{
+  const owner=await verified(),org=await (await createOrg(await login(owner))).json();
+  const member=await verified(),session=await login(member),other=await verified(),wrong=await login(other);
+  const invite=await invitationFixture(org.id,owner,member.email);
+  const expired=await invitationFixture(org.id,owner,member.email,true);
+  const unverified=await signup();
+  expect((await acceptInvite(wrong,org.id,invite.token)).status).toBe(400);
+  expect((await acceptInvite(session,org.id,expired.token)).status).toBe(400);
+  expect((await acceptInvite(undefined,org.id,invite.token)).status).toBe(401);
+  expect((await api('/auth/login',loginBody(unverified))).status).toBe(401);
+  await sql.query('UPDATE organisation_invitation SET "revokedAt"=clock_timestamp() WHERE id=$1',[invite.id]);
+  expect((await acceptInvite(session,org.id,invite.token)).status).toBe(400);
+  expect(await count('organisation_membership','WHERE "userId"=$1 OR "userId"=$2',[member.id,other.id])).toBe(0);
+  expect(await count('organisation_invitation','WHERE "organisationId"=$1 AND "consumedAt" IS NOT NULL',[org.id])).toBe(0);
+});
+
+it('limits member submit grants and revocation to the Owner in the exact tenant and takes effect immediately',async()=>{
+  const owner=await verified(),o=await login(owner),org=await (await createOrg(o)).json();
+  const member=await verified(),c=await login(member),other=await verified(),stranger=await login(other);
+  await acceptInvite(c,org.id,(await invitationFixture(org.id,owner,member.email)).token);
+  const {PermissionService}=await import('../dist/permissions/permission.service.js'),permissions=app.get(PermissionService);
+  const subject=await identity.resolve(c.cookie.split('=')[1]);
+  const grant='/organisations/'+org.id+'/members/'+member.id+'/submit-grant';
+  await expect(permissions.organisation(subject,org.id,'release.submit')).rejects.toMatchObject({status:403});
+  expect((await api(grant,{can_submit:true},c,{method:'PATCH'})).status).toBe(403);
+  expect((await api(grant,{can_submit:true},stranger,{method:'PATCH'})).status).toBe(404);
+  expect((await api(grant,{can_submit:true},o,{method:'PATCH'})).status).toBe(204);
+  expect((await permissions.organisation(subject,org.id,'release.submit')).membership.canSubmit).toBe(true);
+  const {allowsClientRelease}=await import('../dist/organisations/release-policy.js');
+  expect(allowsClientRelease('client_contributor','release.submit','pending_verification',true)).toBe(false);
+  expect((await api(grant,{can_submit:false},o,{method:'PATCH'})).status).toBe(204);
+  await expect(permissions.organisation(subject,org.id,'release.submit')).rejects.toMatchObject({status:403});
+  expect((await api('/organisations/'+randomUUID()+'/members/'+member.id,undefined,o,{method:'DELETE'})).status).toBe(404);
+  expect((await api('/organisations/'+org.id+'/members/'+member.id,undefined,o,{method:'DELETE'})).status).toBe(204);
+  expect((await api('/organisations/'+org.id,undefined,c)).status).toBe(404);
+  expect(await (await api('/me/organisations',undefined,c)).json()).toEqual([]);
+  expect((await api('/me',undefined,c)).status).toBe(200);
+});
+
+it('preserves the last Owner during concurrent removals and exposes no demotion/transfer action',async()=>{
+  const first=await verified(),a=await login(first),org=await (await createOrg(a)).json();
+  const second=await verified(),b=await login(second);
+  await sql.query('INSERT INTO organisation_membership ("organisationId","userId",role) VALUES ($1,$2,$3)',[org.id,second.id,'client_owner']);
+  const responses=await Promise.all([[first,a],[second,b]].map(([u,s])=>api('/organisations/'+org.id+'/members/'+u.id,undefined,s,{method:'DELETE'})));
+  expect(responses.map(r=>r.status).sort()).toEqual([204,409]);
+  expect(await count('organisation_membership','WHERE "organisationId"=$1 AND role=$2 AND "revokedAt" IS NULL',[org.id,'client_owner'])).toBe(1);
+  const active=responses[0].status===409?[first,a]:[second,b];
+  expect((await api('/organisations/'+org.id+'/members/'+active[0].id+'/submit-grant',{can_submit:false},active[1],{method:'PATCH'})).status).toBe(409);
+  expect((await api('/organisations/'+org.id+'/members/'+active[0].id,{role:'client_contributor'},active[1],{method:'PATCH'})).status).toBe(404);
+});
+
+it('rolls token consumption, membership grants and revocation back when the atomic audit fails',async()=>{
+  const owner=await verified(),o=await login(owner),org=await (await createOrg(o)).json();
+  const member=await verified(),session=await login(member),invite=await invitationFixture(org.id,owner,member.email);
+  await auditFailure('organisation_invitation_accepted',async()=>{
+    expect((await acceptInvite(session,org.id,invite.token)).status).toBe(500);
+    expect(await count('organisation_membership','WHERE "organisationId"=$1 AND "userId"=$2',[org.id,member.id])).toBe(0);
+    expect((await sql.query('SELECT "consumedAt" FROM organisation_invitation WHERE id=$1',[invite.id])).rows[0].consumedAt).toBeNull();
+  });
+  expect((await acceptInvite(session,org.id,invite.token)).status).toBe(204);
+  for(const [action,method,tail,body] of [
+    ['organisation_submit_granted','PATCH','/submit-grant',{can_submit:true}],
+    ['organisation_member_revoked','DELETE','',undefined],
+  ]) {
+    await auditFailure(action,async()=>{
+      expect((await api('/organisations/'+org.id+'/members/'+member.id+tail,body,o,{method})).status).toBe(500);
+      expect((await sql.query('SELECT "revokedAt",can_submit FROM organisation_membership WHERE "organisationId"=$1 AND "userId"=$2',[org.id,member.id])).rows[0])
+        .toEqual({revokedAt:null,can_submit:false});
     });
   }
 });

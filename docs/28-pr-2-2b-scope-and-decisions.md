@@ -67,3 +67,10 @@ Typecheck, lint and build passed. Jest passed 27 unit and 18 end-to-end tests. T
 ## Increment 3 progress
 
 Publisher activation, member-only read, and initial verification/rejection endpoints verified locally: typecheck/lint/build passed, 48 unit and 24 e2e tests passed. Same Reader ID becomes Client Owner, preserving Reader records and /me. Request idempotency prevents duplicate replay, including concurrent requests. Verification requires current assured org.verify and denies self-verification. Pending submit policy is unit-tested for PR 2.3; no release schema is added. Evidence policy and reopening/reverification remain open. No MFA enrolment/challenge workflow is claimed.
+
+
+## Increment 4 partial progress and increment 5 stop
+
+Team acceptance, Contributor submit flag, revocation and last-Owner protection are verified locally: typecheck/lint/build passed, 48 unit and 30 e2e tests passed. Invitations are currently fixture-only: issuance/reissue and MailPort invitation delivery remain blocked by the open lifetime. Acceptance checks purpose, current verified matching email, inviter authority, exact organisation, expiry, revocation and atomic single use. Ownership transfer/demotion is out of scope. No invitation lifetime is inferred from 2.2a.
+
+Task 4 / increment 5 remains stopped: no selected-layer TOTP or backup-code support. Consequently no enrolment-only restricted session, actual wrong/replay/expiry-code tests, backup-code race tests or until-MFA login elevation can be claimed. There is no HTTP MFA disable/reset/recovery endpoint. No TOTP secret is collected or encrypted; no backup code is generated. The assurance field/helper and privileged default-denial are preparatory permission work only. All four owner-open decisions remain open.

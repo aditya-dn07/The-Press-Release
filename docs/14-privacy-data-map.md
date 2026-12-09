@@ -51,3 +51,10 @@ Memberships link one account to an organisation and role, creation/revocation ti
 ## Increment 3 · verification data
 
 Organisation creation adds creator and request deduplication UUID. Verification holds verifier ID, UTC decision time and free-text note; members receive only organisation id/name/status. Keep personal/sensitive evidence out of notes pending the owner's evidence policy; no evidence-type rules or upload flow are invented. Audit stores actor/object/action/time only, never the note. Retention for creator, verification and membership data: **[Retention - pending adviser]**.
+
+
+## Increment 4 · invitations and membership exception
+
+Invitations hold intended canonical email, organisation, inviting Owner ID, fixed purpose, keyed token digest and UTC lifecycle metadata. Raw tokens are never stored. The future invitation email must use MailPort; **no issuance/delivery workflow is enabled while lifetime remains open**. Acceptance is bound to the verified session email; API failures reveal no target email/account existence. Member submit flag is an organisation-specific authorisation exception. New attributable audit rows include organisation scope without reading choices or sensitive metadata. All these classes: **[Retention - pending adviser]**. No adviser policy or legal text is invented.
+
+Log-hygiene canaries now include submitted TOTP-secret/backup-code-shaped values at unsupported/rejected endpoints; logs and audit omit them. This is input/log hygiene evidence only, not evidence of implemented MFA cryptography.

@@ -39,7 +39,7 @@ export class PermissionService {
     const session = await this.load(subject, db);
     const membership = session.user.memberships.find(m => m.organisationId === organisationId);
     if (!membership) throw new NotFoundException();
-    if (!clientAllows(membership.role, permission)) throw new ForbiddenException();
+    if (!clientAllows(membership.role, permission, membership.canSubmit)) throw new ForbiddenException();
     // The same tenant predicate is usable for every future client-owned row.
     return { organisationId, membership };
   }

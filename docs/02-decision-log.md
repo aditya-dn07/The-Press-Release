@@ -204,3 +204,8 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 ## Increment 3 implementation choices
 
 Organisation status uses the task's pending_verification spelling through a forward enum rename. Duplicate create means replay of the same session-user/Idempotency-Key/body, not a business claim that names identify legal entities. No evidence rules are selected; verification records a free-text note only. The current endpoints decide initial pending verification; reopening or re-verifying is not implemented and needs a separate decision. The four owner-open decisions above remain open. Pending release submission is denied in a tested reusable policy, not a new release endpoint.
+
+
+## Increment 4 partial scope
+
+Invitation lifetime remains open; no issuance/reissue or delivery endpoint is enabled and no value is borrowed from auth challenges. Acceptance tests use explicit fixture expiries. Owner can grant/revoke Contributor submit and revoke scoped memberships under the current task's authority. Last Owner removal is prevented, including concurrent attempts; ownership transfer and role demotion remain out of scope. The four named staff decisions stay open. Selected identity has no TOTP/backup codes, so Task 4 remains blocked rather than replaced with custom MFA.

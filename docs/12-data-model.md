@@ -126,3 +126,12 @@ Forward migration `202612090005_permission_boundary` preserves accepted bootstra
 ## Increment 3 · publisher activation
 
 Migration `202612090006_publisher_activation` renames the existing enum value pending to **pending_verification**, preserving rows. Organisation adds nullable createdBy/creationKey (legacy fixtures lack these), and verificationBy/verificationAt/verificationNote. Prisma declares creator/verifier FKs, UTC timestamp and creator/key uniqueness; reviewed SQL requires each metadata group to be all-null or complete. Notes are free text only, never copied to audit. No evidence categories or rules are stored. Creation uses an account row lock, unique session-user/idempotency-key pair, nested Owner membership and audit in one transaction. Verification locks the target organisation and commits status, verifier, UTC time, note and audit together.
+
+
+## Increment 4 · team storage and constraints
+
+Migration `202612090007_organisation_team` adds membership can_submit, default false; Prisma declares boolean/default and reviewed SQL limits a true exception to Contributor. Org roles remain on membership. Membership writers lock the organisation, then reload the Owner and tenant permission. This serialises concurrent last-Owner checks; no ownership-transfer or role-demotion endpoint exists.
+
+Prisma declares organisation_invitation UUID PK, organisation/inviter FKs, unique keyed digest, canonical email, purpose, UTC creation/expiry/consumption/revocation, and org/email lookup index. Reviewed SQL enforces canonical email, contributor_invite purpose and consumption/revocation times. Expiry has **no default** because invitation lifetime is open. This schema/acceptance supports fixtures; issuance/delivery is not enabled. Acceptance matches verified session email and exact organisation, checks current inviter Owner authority, and atomically consumes, admits a Contributor with can_submit=false and appends audit. An invite never overwrites active membership or demotes an Owner. Re-admitting a revoked Contributor clears prior submit authority.
+
+AuditEvent gains nullable organisationId with Prisma/SQL FK. New organisation/team events populate it, with actor/object/action/time only; legacy append-only events remain untouched. No email, note, token or digest enters audit. No factor/backup-code table is introduced.

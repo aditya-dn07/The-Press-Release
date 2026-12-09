@@ -12,10 +12,12 @@ import { PermissionGuard } from './permissions/permission.guard.js';
 import { PermissionService } from './permissions/permission.service.js';
 import { OrganisationController } from './organisations/organisation.controller.js';
 import { OrganisationService } from './organisations/organisation.service.js';
+import { TeamController } from './organisations/team.controller.js';
+import { TeamService } from './organisations/team.service.js';
 
 @Module({
-  controllers: [HealthController, AuthController, MembershipController, OrganisationController],
-  providers: [PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, { provide: MailPort, useClass: TestMailbox },
+  controllers: [HealthController, AuthController, MembershipController, OrganisationController, TeamController],
+  providers: [PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, { provide: MailPort, useClass: TestMailbox },
     { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_FILTER, useClass: SafeErrorFilter }],
 })

@@ -93,3 +93,8 @@ The owner accepted the existing tip, including its historical bootstrap. Continu
 ## Increment 3 delivery boundary
 
 Local activation/verification endpoints and pending-release predicate are added without release persistence. PR 2.3 must reuse the predicate with draft assignment/revision checks. Publisher creation preserves the existing Reader ID and credential/profile/session records. Idempotency handles request retries without imposing company-name uniqueness. Verification evidence and any reopen/reverification policy remain open; only initial decisions are exposed. Staff MFA remains blocked by Task 4's selected-layer condition.
+
+
+## Increment 4 partial delivery and remaining gates
+
+Team acceptance, per-member submit grant, revocation and last-Owner invariants are implemented locally. Invitation issuance/reissue and MailPort invitation delivery wait for an owner-approved lifetime (a question was sent during this run). Test-only expiries do not approve policy. Ownership transfer/demotion is out of scope. Task 4 remains stopped because the landed identity layer lacks TOTP/backup codes; no factor enrolment, challenge, restricted enrolment-only session, backup-code consumption, reset or recovery workflow is implemented. These blockers do not block client membership logic or staff default-denial tests. No PR 2.3 is started.
