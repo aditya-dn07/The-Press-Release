@@ -41,6 +41,8 @@ model AuthUser {
   memberships     OrganisationMembership[]
   staffAssignments StaffAssignment[] @relation("StaffSubject")
   staffAssignmentsGranted StaffAssignment[] @relation("StaffGrantor")
+  createdOrganisations Organisation[] @relation("OrganisationCreator")
+  verifiedOrganisations Organisation[] @relation("OrganisationVerifier")
 
   @@map("auth_user")
 }
@@ -90,7 +92,7 @@ model AuditEvent {
 }
 
 enum OrganisationVerification {
-  pending
+  pending_verification
   verified
   denied
 }
@@ -103,9 +105,18 @@ enum ClientRole {
 model Organisation {
   id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name               String
-  verificationStatus OrganisationVerification @default(pending)
+  verificationStatus OrganisationVerification @default(pending_verification)
   createdAt          DateTime                 @default(now()) @db.Timestamptz(6)
   memberships        OrganisationMembership[]
+  createdBy String? @db.Uuid
+  creator AuthUser? @relation("OrganisationCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  creationKey String? @db.Uuid
+  verificationBy String? @db.Uuid
+  verifier AuthUser? @relation("OrganisationVerifier", fields: [verificationBy], references: [id], onDelete: Restrict)
+  verificationAt DateTime? @db.Timestamptz(6)
+  verificationNote String?
+
+  @@unique([createdBy, creationKey])
 
   @@map("organisation")
 }

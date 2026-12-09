@@ -199,3 +199,8 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 | Verified email and active status are mandatory before issuing any session. | Provisionally approved - pending owner confirmation |
 
 **Historical Better Auth decision · STOP.** The PostgreSQL challenge tests passed, but the failed audit insert left a session. This closed the candidate. The subsequent owner selection and fallback result appear above.
+
+
+## Increment 3 implementation choices
+
+Organisation status uses the task's pending_verification spelling through a forward enum rename. Duplicate create means replay of the same session-user/Idempotency-Key/body, not a business claim that names identify legal entities. No evidence rules are selected; verification records a free-text note only. The current endpoints decide initial pending verification; reopening or re-verifying is not implemented and needs a separate decision. The four owner-open decisions above remain open. Pending release submission is denied in a tested reusable policy, not a new release endpoint.

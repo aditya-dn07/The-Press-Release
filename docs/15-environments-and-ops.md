@@ -58,3 +58,8 @@ Follow the [backend runbook](../backend/README.md) and [example environment](../
 ## PR 2.2b continuation · local-only execution
 
 The owner accepted 74ba308 without reset. No remote, cloud access, merge or platform pull request is authorised; PR numbers are local labels. Docker pipe access needed sandbox escalation; docker info then returned a healthy Server without any restart or WSL change. Started only the existing local PostgreSQL container, with no pull. Local Node subprocesses also require escalation for e2e tests. Dependency online audits and new online documentation checks are blocked by the standing network rule. No package/version changes are made. [Command evidence](29-pr-2-2b-verification.md)
+
+
+## Increment 3 local operations
+
+Publisher creation and verification run on the built backend with local PostgreSQL/test mailbox only. No hosted email or external verification service. Upgrade preserves earlier bootstrap assignment timestamps; the test applies the accepted previous schema, inserts a legacy staff fixture, upgrades and checks its timestamps/null grantor. The permanent bootstrap event and prior migrations are not edited. See docs/29 for checks.

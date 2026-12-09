@@ -83,3 +83,29 @@ Tests:       20 passed, 20 total
 ```
 
 The e2e suite applies migrations from empty and upgrades seeded 2.1 through 2.2a. Replay applies nothing. Real PostgreSQL fixtures prove tenant helper isolation for reads and writes, immediate membership/role revocation, unassured staff denial, assurance/role timing and forged subject rejection. Unit cases deny every staff role private Reader and global-role keys, and deny Contributor billing/admin/invites. Actual endpoint tenant isolation follows in increment 3. No production factor or recent-MFA policy is claimed.
+
+
+## Increment 3
+
+Required checks all passed. Tests add concurrent request deduplication, same-identity/record preservation, live tenant 404s, Contributor denial, self-verification denial even with a staff fixture, approved/rejected audit and note storage, revoked staff denial, and transactional audit fault rollback. Previous-state upgrade test now explicitly migrates through 202612090004_first_admin_bootstrap before applying new migrations and checks preservation of legacy staff metadata. Release policy tests exercise pending draft/preview and denied submit/resubmit.
+
+Actual increment 3 check output (routine generation/routes omitted):
+
+```text
+npm.cmd run typecheck
+> npm run db:generate && tsc --noEmit
+✔ Generated Prisma Client (7.10.1)
+[exit 0]
+npm.cmd run lint
+> eslint . --max-warnings 0
+[exit 0; 0 errors, 0 warnings]
+npm.cmd run build
+> npm run db:generate && nest build
+[exit 0]
+npm.cmd run test
+Test Suites: 4 passed, 4 total
+Tests:       48 passed, 48 total
+npm.cmd run test:e2e
+Test Suites: 2 passed, 2 total
+Tests:       24 passed, 24 total
+```

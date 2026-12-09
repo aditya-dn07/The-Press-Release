@@ -53,3 +53,16 @@ Registration, change and reset confirmation enforce the approved 12–256 inclus
 ## PR 2.2b increment 2 · permission boundary
 
 Global SessionGuard followed by PermissionGuard retains default-deny authentication, exact Origin/CSRF checks and no-store. @RequirePermission resolves current PostgreSQL status, memberships/staff assignments; organisation checks bind the exact route ID and are repeated by services. Non-member and missing tenant return the same safe 404 model. Unknown staff-grant/recovery keys deny. No new write endpoint exists in increment 2. Staff permissions deny without MFA assurance; no endpoint can create that assurance while Task 4 is blocked. GET /me/organisations remains session-scoped regardless of query IDs.
+
+
+## Increment 3 · organisation endpoints
+
+| Route | Contract |
+|---|---|
+| POST /organisations | Verified Reader; strict {name}, UUID Idempotency-Key header; 201 {id,name,verificationStatus:pending_verification}. Same user/key/name returns the existing result; conflicting name returns 409. Distinct keys are independent requests; no name uniqueness or multiple-organisation policy is inferred. |
+| GET /organisations/:id | Active member with org.profile; 200 summary, otherwise private 404. Invalid ID is also unavailable. |
+| GET /me/organisations | Existing session-owned active membership summaries, unaffected by caller query IDs. |
+| POST /admin/organisations/:id/verify | org.verify and session assurance; strict {note}; 201 summary. Store verifier/time/note and audit atomically. Self-verification is 403. |
+| POST /admin/organisations/:id/reject-verification | Same checks; marks denied, returns 201 summary. |
+
+Verification endpoints decide a pending organisation once; repeated or competing decisions return 409. Reopening/reverification is not implemented. Notes may be empty free text, bounded to 4000 characters for input size, not evidence policy. Missing/invalid idempotency key or unexpected body fields returns 400. 409 is code conflict with a safe message. All protected writes retain trusted Origin and session CSRF requirements. No endpoint accepts a caller-supplied actor/user ID. Private notes and creation keys are not returned. Fresh-MFA policy remains unapplied.

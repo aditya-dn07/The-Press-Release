@@ -50,3 +50,10 @@ public.read describes anonymous public access. Unknown keys deny. staff.grant, s
 After the default-deny session guard, the global permission guard reloads current status, session, memberships and staff assignments from our database on **every protected request**. @RequirePermission checks actions and exact route organisation. Services must repeat client scope with PermissionService.organisation, which returns an organisationId predicate and active membership; missing/non-member/revoked scope returns 404. Caller identity is never authority. Release tables, draft assignment and operational scope enforcement remain later work.
 
 Staff actions require session MFA assurance. Only disposable test fixtures can currently populate it: Task 4 is blocked, so this is **not** a delivered MFA flow. The recent-MFA helper takes a future caller-supplied policy window and is applied to no endpoint.
+
+
+## Increment 3 · organisation enforcement
+
+POST /organisations requires publisher.activate on a verified current Reader. GET /organisations/:id requires exact active membership and org.profile in guard and service; non-member/absent gives 404. GET /me/organisations is session-scoped. Verification/rejection requires org.verify with current staff assurance, rechecked in the transaction. A creator or current Client Owner cannot verify their own organisation, even if a fixture also assigns Administrator. Evidence policy remains open. Staff assurance is fixture-only while Task 4 is blocked.
+
+PR 2.3 must apply allowsClientRelease together with tenant, assignment and revision checks. Pending Owner/Contributor may create/edit/save/privately preview; pending submit/resubmit denies even with can_submit. Verified Owner or explicitly granted Contributor may submit when the later domain checks pass. No release table or endpoint is introduced.

@@ -85,6 +85,7 @@ export class SafeErrorFilter implements ExceptionFilter {
     const messages: Record<number, [string,string]> = {
       400: ['invalid_request','Invalid request'], 401: ['unauthorized','Authentication required'],
       403: ['forbidden','Access denied'], 404: ['not_found','Resource unavailable'],
+      409: ['conflict','Request conflicts with current state'],
       413: ['too_large','Request too large'], 429: ['rate_limited','Too many requests'],
     };
     const [code, message] = messages[status] ?? ['internal_error','Request could not be completed'];

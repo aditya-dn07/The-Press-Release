@@ -46,3 +46,8 @@ Export and erasure are future workflows. Exclude credential verifiers, digests, 
 ## PR 2.2b increment 2 · current personal data
 
 Memberships link one account to an organisation and role, creation/revocation times. Staff assignment adds grantor, grant time and revocation time. Sessions add nullable MFA verification time. Access is through the session/permission boundary; no staff role permits private bookmarks/history inspection. No TOTP secret, backup code or recovery record is collected: the chosen identity layer lacks those features and Task 4 stops. Invitation personal data is not yet added. Every new class: **[Retention - pending adviser]**. No legal wording or retention period is inferred. General logs and audit metadata contain no passwords, tokens or factor material.
+
+
+## Increment 3 · verification data
+
+Organisation creation adds creator and request deduplication UUID. Verification holds verifier ID, UTC decision time and free-text note; members receive only organisation id/name/status. Keep personal/sensitive evidence out of notes pending the owner's evidence policy; no evidence-type rules or upload flow are invented. Audit stores actor/object/action/time only, never the note. Retention for creator, verification and membership data: **[Retention - pending adviser]**.

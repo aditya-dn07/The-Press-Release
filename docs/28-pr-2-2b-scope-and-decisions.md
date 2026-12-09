@@ -62,3 +62,8 @@ Typecheck, lint and build passed. Jest passed 27 unit and 18 end-to-end tests. T
 **Review boundary.** Proposed operations cover staff access and organisation authority in NestJS. Public or panel UI, actual submission/review/publication, bookmarks, commercial features, external mail, hosted topology and deployments belong to their respective phases. A named staff role confers no access to another Reader's bookmarks or history. Organisation verification evidence, privacy retention periods and legal wording remain open. Run backend typecheck, lint, build, unit and disposable PostgreSQL end-to-end tests before declaring any proposed capability implemented.
 
 [Permission matrix](13-permission-matrix.md) · [Data model](12-data-model.md) · [Privacy](14-privacy-data-map.md) · [Session topology](adr/ADR-006-cross-origin-sessions-and-domains.md)
+
+
+## Increment 3 progress
+
+Publisher activation, member-only read, and initial verification/rejection endpoints verified locally: typecheck/lint/build passed, 48 unit and 24 e2e tests passed. Same Reader ID becomes Client Owner, preserving Reader records and /me. Request idempotency prevents duplicate replay, including concurrent requests. Verification requires current assured org.verify and denies self-verification. Pending submit policy is unit-tested for PR 2.3; no release schema is added. Evidence policy and reopening/reverification remain open. No MFA enrolment/challenge workflow is claimed.

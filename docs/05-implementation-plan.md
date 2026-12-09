@@ -88,3 +88,8 @@ Part 1 relocated the frontend on phase-2/monorepo-move and reproduced its origin
 ## PR 2.2b continuation from 74ba308 · 9 December 2026
 
 The owner accepted the existing tip, including its historical bootstrap. Continue backend-only with permission catalogue/guards, pending publisher creation/verification, and Contributor team control. Add no bootstrap, staff invitation/grant/revocation or factor recovery. Four owner decisions remain open in docs/28. Task 4 stops because the selected thin NestJS identity layer has no TOTP/backup-code support; the rejected library spike cannot supply it. Invitation lifetime and verification evidence policy remain open. No PR 2.3 work is started. [Evidence](29-pr-2-2b-verification.md)
+
+
+## Increment 3 delivery boundary
+
+Local activation/verification endpoints and pending-release predicate are added without release persistence. PR 2.3 must reuse the predicate with draft assignment/revision checks. Publisher creation preserves the existing Reader ID and credential/profile/session records. Idempotency handles request retries without imposing company-name uniqueness. Verification evidence and any reopen/reverification policy remain open; only initial decisions are exposed. Staff MFA remains blocked by Task 4's selected-layer condition.

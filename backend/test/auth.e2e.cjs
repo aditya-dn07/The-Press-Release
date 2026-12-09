@@ -54,7 +54,18 @@ beforeAll(async () => {
     const argon2 = require('argon2');
     const passwordHash = await argon2.hash(existingReader.password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
     await sql.query('INSERT INTO credential ("userId", "passwordHash") VALUES ($1, $2)', [existingReader.id, passwordHash]);
-    expect(migrate([])).toContain('202612090003_organisation_membership');
+    for (const name of ['202612090003_organisation_membership', '202612090004_first_admin_bootstrap']) {
+      fs.cpSync(path.resolve('prisma/migrations', name), path.join(scratch, 'migrations', name), { recursive: true });
+    }
+    expect(migrate(['--config', configFile])).toContain('202612090004_first_admin_bootstrap');
+    await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [existingReader.id,'administrator']);
+    const previousCreated = (await sql.query('SELECT "createdAt" FROM staff_assignment WHERE "userId"=$1', [existingReader.id])).rows[0].createdAt;
+    const upgraded = migrate([]);
+    expect(upgraded).toContain('202612090005_permission_boundary');
+    expect((await sql.query('SELECT granted_by, granted_at, revoked_at FROM staff_assignment WHERE "userId"=$1', [existingReader.id])).rows)
+      .toEqual([{granted_by:null, granted_at:previousCreated, revoked_at:null}]);
+    await sql.query('DELETE FROM staff_assignment WHERE "userId"=$1', [existingReader.id]);
+    console.info(upgraded.split('\n').filter(line=>/Applying migration|successfully applied/.test(line)).join('\n'));
     expect(migrate([])).toMatch(/no pending migrations/i);
     expect(await count('"Region"')).toBe(16);
     expect(await count('"Industry"')).toBe(2);
@@ -229,9 +240,9 @@ it('lists only the session subject’s active memberships and enforces one row p
   const response = await api('/me/organisations?userId='+contributor.id+'&organisationId='+second, undefined, session);
   expect(response.status).toBe(200);
   expect(response.headers.get('cache-control')).toBe('no-store');
-  expect(await response.json()).toEqual([{ role: 'client_owner', organisation: { id: first, name: 'First', verificationStatus: 'pending' } }]);
+  expect(await response.json()).toEqual([{ role: 'client_owner', organisation: { id: first, name: 'First', verificationStatus: 'pending_verification' } }]);
   expect(await (await api('/me/organisations', undefined, otherSession)).json()).toEqual([
-    { role: 'client_contributor', organisation: { id: second, name: 'Second', verificationStatus: 'pending' } },
+    { role: 'client_contributor', organisation: { id: second, name: 'Second', verificationStatus: 'pending_verification' } },
   ]);
   await sql.query('UPDATE organisation_membership SET "revokedAt"=now() WHERE "userId"=$1', [owner.id]);
   expect(await (await api('/me/organisations', undefined, session)).json()).toEqual([]);
@@ -448,4 +459,83 @@ it('denies unassured staff and reloads revoked roles instead of trusting the ses
   await expect(permissions.require(subject, 'org.verify')).rejects.toMatchObject({status:403});
   await sql.query("UPDATE auth_user SET status='suspended' WHERE id=$1",[staff.id]);
   expect(await statusOf(api('/me/organisations',undefined,session))).toBe(401);
+});
+
+const createOrg = (session, name = 'Synthetic publisher', key = randomUUID()) =>
+  api('/organisations', {name}, session, {headers:{'Idempotency-Key':key}});
+async function assuredStaff() {
+  const user = await verified(), session = await login(user);
+  await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [user.id,'administrator']);
+  await sql.query('UPDATE auth_session SET mfa_verified_at=clock_timestamp() WHERE "userId"=$1', [user.id]);
+  return {user,session};
+}
+
+it('activates the same Reader atomically, preserves records and deduplicates concurrent creates', async () => {
+  const reader = await verified(), session = await login(reader), key = randomUUID();
+  const me = await (await api('/me', undefined, session)).json();
+  const records = async () => (await sql.query('SELECT u.*,c."passwordHash" FROM auth_user u JOIN credential c ON c."userId"=u.id WHERE u.id=$1',[reader.id])).rows;
+  const before = await records();
+  const responses = await Promise.all(Array.from({length:4},()=>createOrg(session,'Synthetic publisher',key)));
+  expect(responses.map(r=>r.status)).toEqual([201,201,201,201]);
+  const bodies = await Promise.all(responses.map(r=>r.json())), org = bodies[0];
+  expect(bodies.every(body=>body.id===org.id && body.verificationStatus==='pending_verification')).toBe(true);
+  expect(await count('organisation_membership','WHERE "organisationId"=$1 AND "userId"=$2 AND role=$3',[org.id,reader.id,'client_owner'])).toBe(1);
+  expect(await count('audit_event',"WHERE object=$1 AND action='organisation_created'",[org.id])).toBe(1);
+  expect(await records()).toEqual(before);
+  expect(await (await api('/me', undefined, session)).json()).toEqual(me);
+  expect(await (await api('/me/organisations',undefined,session)).json()).toEqual([{role:'client_owner',organisation:org}]);
+  expect((await createOrg(session,'Different body',key)).status).toBe(409);
+  expect((await api('/organisations',{name:'Injected',userId:randomUUID()},session,{headers:{'Idempotency-Key':randomUUID()}})).status).toBe(400);
+});
+
+it('returns the same private 404 for non-members and absent organisations and ignores caller IDs', async () => {
+  const owner=await verified(), other=await verified(), session=await login(owner), stranger=await login(other);
+  const org=await (await createOrg(session)).json();
+  expect((await api('/organisations/'+org.id,undefined,session)).status).toBe(200);
+  for(const id of [org.id,randomUUID(),'invalid']) {
+    const response=await api('/organisations/'+id+'?userId='+owner.id+'&organisationId='+org.id,undefined,stranger);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({code:'not_found',message:'Resource unavailable'});
+  }
+  expect((await api('/organisations/'+org.id,undefined,undefined)).status).toBe(401);
+});
+
+it('gates verification by assured current staff, denies self-verification, and stores note outside audit', async () => {
+  const reader=await verified(), owner=await login(reader), org=await (await createOrg(owner)).json();
+  const contributor=await verified(), c=await login(contributor);
+  await sql.query('INSERT INTO organisation_membership ("organisationId","userId",role) VALUES ($1,$2,$3)',[org.id,contributor.id,'client_contributor']);
+  for(const session of [owner,c]) expect((await api('/admin/organisations/'+org.id+'/verify',{note:''},session)).status).toBe(403);
+  const {user,session}=await assuredStaff();
+  const own=await (await createOrg(session)).json();
+  expect((await api('/admin/organisations/'+own.id+'/verify',{note:''},session)).status).toBe(403);
+  const note='Synthetic private verification note '+randomUUID();
+  expect((await api('/admin/organisations/'+org.id+'/verify',{note},session)).status).toBe(201);
+  const stored=(await sql.query('SELECT "verificationStatus","verificationBy","verificationAt","verificationNote" FROM organisation WHERE id=$1',[org.id])).rows[0];
+  expect(stored).toMatchObject({verificationStatus:'verified',verificationBy:user.id,verificationNote:note});
+  expect(stored.verificationAt).toBeInstanceOf(Date);
+  expect((await sql.query("SELECT actor,object FROM audit_event WHERE action='organisation_verification_approved' AND object=$1",[org.id])).rows).toEqual([{actor:user.id,object:org.id}]);
+  expect((await api('/admin/organisations/'+org.id+'/reject-verification',{note:''},session)).status).toBe(409);
+  const denied=await (await createOrg(owner,'Another synthetic publisher')).json();
+  expect((await api('/admin/organisations/'+denied.id+'/reject-verification',{note:''},session)).status).toBe(201);
+  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:''},session)).status).toBe(404);
+  await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1',[user.id]);
+  expect((await api('/admin/organisations/'+own.id+'/verify',{note:''},session)).status).toBe(403);
+});
+
+it('rolls organisation activation and verification back with a failed audit insert', async () => {
+  const reader=await verified(), owner=await login(reader);
+  const before=await count('organisation');
+  await auditFailure('organisation_created',async()=>{
+    expect((await createOrg(owner)).status).toBe(500);
+    expect(await count('organisation')).toBe(before);
+    expect(await count('organisation_membership','WHERE "userId"=$1',[reader.id])).toBe(0);
+  });
+  const org=await (await createOrg(owner)).json(),{session}=await assuredStaff();
+  for(const [action,route] of [['organisation_verification_approved','verify'],['organisation_verification_rejected','reject-verification']]) {
+    await auditFailure(action,async()=>{
+      expect((await api('/admin/organisations/'+org.id+'/'+route,{note:'Synthetic'},session)).status).toBe(500);
+      expect((await sql.query('SELECT "verificationStatus","verificationBy" FROM organisation WHERE id=$1',[org.id])).rows[0])
+        .toEqual({verificationStatus:'pending_verification',verificationBy:null});
+    });
+  }
 });
