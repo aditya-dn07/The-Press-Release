@@ -10,7 +10,8 @@ import { AuthSettings } from './settings.js';
 
 export const PUBLIC = Symbol('public-route');
 export const Public = () => SetMetadata(PUBLIC, true);
-export type AuthRequest = IncomingMessage & { path: string; subject: Subject };
+export type AuthRequest = IncomingMessage & { path: string; subject: Subject;
+  access?: { restricted: boolean; assuranceLevel: string; mfaVerifiedAt: Date | null } };
 
 export function cookieValue(req: IncomingMessage, name: string) {
   const values = (req.headers.cookie ?? '').split(';').map(s => s.trim()).filter(s => s.startsWith(name + '='));

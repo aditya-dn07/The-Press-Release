@@ -1,5 +1,7 @@
 # PR 2.2b local verification · 9 December 2026
 
+**Historical increment record.** Current Phase 2E-c closeout, online audits, real invitation issuance and MFA evidence are in [docs/32](32-pr-2-2b-closeout-verification.md). Earlier fixture-only assurance and network/lifetime/library blockers below describe that earlier run, not the final state.
+
 ## Preconditions and baseline
 
 Owner accepted `74ba308` rather than `a7df306`; no reset or branch change. AGENTS.md and CLAUDE.md read. Status was clean and branch was codex/pr-2-2b-staff-access. All work is local; no network documentation, cloud service, remote or platform PR access. Next.js's bundled documentation directory is absent, and no Next.js code is changed.

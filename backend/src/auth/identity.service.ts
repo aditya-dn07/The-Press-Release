@@ -113,7 +113,9 @@ export class IdentityService {
       }
       if (previous) await tx.authSession.deleteMany({ where: { userId: user.id, digest: this.digest('session', previous) } });
       const raw = randomToken();
+      const staff = await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } });
       const session = await tx.authSession.create({ data: { userId: user.id, digest: this.digest('session', raw),
+        restricted: staff > 0,
         expiresAt: new Date(Date.now() + this.settings.values.COOKIE_LIFETIME_SECONDS * 1000) } });
       await this.audit(tx, 'login_success', user.id, session.id);
       return raw;
@@ -124,6 +126,19 @@ export class IdentityService {
 
   private activeSession() {
     return { expiresAt: { gt: new Date() }, user: { status: 'active', emailVerifiedAt: { not: null } } };
+  }
+
+  // Internal transaction capability; only successful factor verification calls it.
+  async upgradeMfa(tx: Tx, subject: Subject, expiresAt: Date) {
+    const raw = randomToken(), now = new Date();
+    // PostgreSQL defaults retain microseconds; JS dates have millisecond precision.
+    // Bind both timestamps explicitly to avoid a same-millisecond ordering failure.
+    const session = await tx.authSession.create({ data: { userId: subject.userId, digest: this.digest('session', raw),
+      createdAt: now, expiresAt, mfaVerifiedAt: now, assuranceLevel: 'mfa', restricted: false } });
+    const deleted = await tx.authSession.deleteMany({ where: { id: subject.sessionId, userId: subject.userId } });
+    if (deleted.count !== 1) throw new UnauthorizedException();
+    await this.audit(tx, 'mfa_session_upgraded', subject.userId, session.id);
+    return raw;
   }
 
   async resolve(raw: string | undefined): Promise<Subject> {

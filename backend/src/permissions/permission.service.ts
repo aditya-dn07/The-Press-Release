@@ -26,17 +26,29 @@ export class PermissionService {
     return this.load(subject, tx);
   }
 
+  isAssured(session: Awaited<ReturnType<PermissionService['load']>>) {
+    return !session.restricted && session.assuranceLevel === 'mfa' && session.mfaVerifiedAt !== null &&
+      session.mfaVerifiedAt.getTime() <= Date.now() &&
+      session.user.staffAssignments.every(role => role.grantedAt <= session.mfaVerifiedAt!);
+  }
+
+  isRestricted(session: Awaited<ReturnType<PermissionService['load']>>) {
+    return session.restricted || (session.user.staffAssignments.length > 0 && !this.isAssured(session));
+  }
+
   async require(subject: Subject, permission: string, db: Store = this.db) {
     const session = await this.load(subject, db);
+    if (this.isRestricted(session)) throw new ForbiddenException();
     // Personal capabilities come from the Reader identity, never from staff grants.
     if ((READER_PERMISSIONS as readonly string[]).includes(permission) || permission === 'public.read') return;
-    if (session.mfaVerifiedAt && session.mfaVerifiedAt.getTime() <= Date.now() &&
+    if (this.isAssured(session) &&
         session.user.staffAssignments.some(role => role.grantedAt <= session.mfaVerifiedAt! && staffAllows(role.role, permission))) return;
     throw new ForbiddenException();
   }
 
   async organisation(subject: Subject, organisationId: string, permission: OrganisationPermission, db: Store = this.db) {
     const session = await this.load(subject, db);
+    if (this.isRestricted(session)) throw new ForbiddenException();
     const membership = session.user.memberships.find(m => m.organisationId === organisationId);
     if (!membership) throw new NotFoundException();
     if (!clientAllows(membership.role, permission, membership.canSubmit)) throw new ForbiddenException();

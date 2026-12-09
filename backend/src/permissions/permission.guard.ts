@@ -1,10 +1,12 @@
-import { type CanActivate, ExecutionContext, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
+import { type CanActivate, ExecutionContext, ForbiddenException, Injectable, NotFoundException, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PUBLIC, type AuthRequest } from '../auth/http-security.js';
 import type { Permission, OrganisationPermission } from './catalogue.js';
 import { PermissionService } from './permission.service.js';
 
 const REQUIRED = Symbol('required-permission');
+const RESTRICTED_ALLOWED = Symbol('restricted-session-allowed');
+export const RestrictedAllowed = () => SetMetadata(RESTRICTED_ALLOWED, true);
 type Requirement = { permission: Permission; organisationParam?: string };
 export const RequirePermission = (permission: Permission, organisationParam?: string) =>
   SetMetadata(REQUIRED, { permission, organisationParam } satisfies Requirement);
@@ -18,7 +20,11 @@ export class PermissionGuard implements CanActivate {
     if (this.reflector.getAllAndOverride<boolean>(PUBLIC, targets)) return true;
     const req = context.switchToHttp().getRequest<AuthRequest & { params: Record<string, string> }>();
     // Reload even for authenticated routes without an action annotation.
-    await this.permissions.load(req.subject);
+    const session = await this.permissions.load(req.subject);
+    const restricted = this.permissions.isRestricted(session);
+    req.access = { restricted, assuranceLevel: restricted ? 'password' : session.assuranceLevel,
+      mfaVerifiedAt: restricted ? null : session.mfaVerifiedAt };
+    if (restricted && !this.reflector.getAllAndOverride<boolean>(RESTRICTED_ALLOWED, targets)) throw new ForbiddenException();
     const required = this.reflector.getAllAndOverride<Requirement>(REQUIRED, targets);
     if (required?.organisationParam) {
       const id = req.params[required.organisationParam];

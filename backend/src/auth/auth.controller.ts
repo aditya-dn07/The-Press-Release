@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { IdentityService } from './identity.service.js';
 import { Public, cookieValue, csrf, type AuthRequest } from './http-security.js';
 import { AuthSettings } from './settings.js';
+import { RestrictedAllowed } from '../permissions/permission.guard.js';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const password = z.string().min(12).max(256);
@@ -59,9 +60,9 @@ export class AuthController {
     return { csrfToken: csrf(this.config.values.AUTH_SECRET, raw) };
   }
 
-  @Get('me')
+  @Get('me') @RestrictedAllowed()
   async me(@Req() req: AuthRequest) {
-    return { ...await this.identity.me(req.subject), role: 'Reader',
+    return { ...await this.identity.me(req.subject), role: 'Reader', session: req.access,
       csrfToken: csrf(this.config.values.AUTH_SECRET, cookieValue(req, this.config.values.COOKIE_NAME)!) };
   }
 
@@ -76,7 +77,7 @@ export class AuthController {
     if (req.subject.sessionId === id) res.setHeader('Set-Cookie', this.config.cookie('', true));
   }
 
-  @Post('auth/logout') @HttpCode(204)
+  @Post('auth/logout') @HttpCode(204) @RestrictedAllowed()
   async logout(@Body() body: unknown, @Req() req: AuthRequest, @Res({ passthrough: true }) res: ServerResponse) {
     validate(empty, body ?? {});
     await this.identity.revoke(req.subject, 'logout');

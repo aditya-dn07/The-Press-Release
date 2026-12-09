@@ -221,3 +221,7 @@ This continuation supersedes old increment-4/5 stop reasons; historical results 
 | C | Supplied V3 and V3_1 paths are literal placeholders; neither identifies two available files. PDF diff not run: files not available. | Unverified; no inferred specification equality |
 
 Still open: (1) staff role/exception grant/revoke authority and Super Admin/Administrator mapping; (2) single-operator approvals; (3) staff recovery proof/reviewers; (4) fresh-MFA actions/window; (5) organisation verification evidence/reopening. No staff-invite, staff-role mutation or recovery workflow is authorised. MFA technical proposals and key custody remain subject to owner review, not invented operating policy. Bootstrap findings and mixed historical approval wording are in docs/30; no bootstrap fix is made.
+
+## Increment 5 technical proposals — 2026-12-09 UTC
+
+MFA_OPTIONS centralises proposed implementation constants (docs/31): SHA-1/six digits/30 seconds, one adjacent step each way, 20 secret bytes, ten-minute pending validity, ten independent 128-bit backup codes, five user and twenty IP failures per five minutes. These are technical proposals, not business policy. Dedicated MFA key is mandatory locally as well as in production to prevent ephemeral-key data loss. Confirm consumes a step and clears session assurance; verify separately rotates the cookie. Original session expiry is retained. Key custodian/rotation operational approval remains open; no rotation tooling/recovery is inferred.

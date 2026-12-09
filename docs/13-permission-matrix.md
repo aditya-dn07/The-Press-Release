@@ -68,3 +68,9 @@ Invitation acceptance needs a verified signed-in session whose canonical email m
 ## Increment 4 closeout — enforced now
 
 POST and GET /organisations/:id/invitations and DELETE /organisations/:id/invitations/:invitationId require org.invite and exact active Client Owner membership in guard and service. Contributor gets 403; nonmember and absent tenant share 404. Issuance accepts only client_contributor and queries no account existence. Acceptance remains a verified-email-bound backend POST. No staff invite or role write is exposed. Initial 100 most-recent invitation rows are returned to the Owner, without token/digest; pagination is a separately flagged limitation.
+
+## Increment 5 enforced session permissions
+
+Every unrevoked staff assignment, including bootstrap pending_mfa, requires real MFA. Password login creates restricted=true/password assurance. Dynamic checks also restrict a pre-existing Reader cookie if a staff fixture assignment is added afterward. Only GET /me, POST /auth/logout and the four MFA POST endpoints allow a restricted authenticated session. Reader, organisation, session-list and staff actions deny; public reading remains anonymous. These exceptions are explicit route metadata, not a permissive /auth prefix.
+
+Enrolment confirm does not elevate the session. Successful /auth/mfa/verify rotates the token, invalidates the old row and writes mfa assurance/time. Current role revocation is loaded on the next operation; a grant newer than assurance requires another challenge. Begin AND confirm require existing MFA assurance if an active credential exists. Backup regeneration additionally requires a valid unused TOTP. Password reset leaves the factor intact and cannot establish staff assurance. No staff invite/grant/revoke, factor disable/reset/recovery or recent-MFA action/window is implemented. The reusable recent-MFA helper remains unapplied.

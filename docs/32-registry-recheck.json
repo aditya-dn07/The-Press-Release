@@ -1,0 +1,227 @@
+[
+  {
+    "name": "@better-auth/core",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Fcore",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:15:39.383Z"
+  },
+  {
+    "name": "@better-auth/drizzle-adapter",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Fdrizzle-adapter",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:14:38.114Z"
+  },
+  {
+    "name": "@better-auth/kysely-adapter",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Fkysely-adapter",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:10:45.119Z"
+  },
+  {
+    "name": "@better-auth/memory-adapter",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Fmemory-adapter",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:15:44.683Z"
+  },
+  {
+    "name": "@better-auth/mongo-adapter",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Fmongo-adapter",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:11:11.642Z"
+  },
+  {
+    "name": "@better-auth/prisma-adapter",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Fprisma-adapter",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:12:42.922Z"
+  },
+  {
+    "name": "@better-auth/telemetry",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Ftelemetry",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:12:48.026Z"
+  },
+  {
+    "name": "@better-auth/utils",
+    "version": "0.5.1",
+    "recordedDate": "2026-10-24",
+    "url": "https://registry.npmjs.org/%40better-auth%2Futils",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-10-24T15:51:59.999Z"
+  },
+  {
+    "name": "@better-fetch/fetch",
+    "version": "1.3.3",
+    "recordedDate": "2026-10-24",
+    "url": "https://registry.npmjs.org/%40better-fetch%2Ffetch",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-10-24T15:11:12.134Z"
+  },
+  {
+    "name": "@noble/ciphers",
+    "version": "2.5.0",
+    "recordedDate": "2026-12-08",
+    "url": "https://registry.npmjs.org/%40noble%2Fciphers",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-12-08T16:20:18.756Z"
+  },
+  {
+    "name": "@noble/hashes",
+    "version": "2.5.0",
+    "recordedDate": "2026-12-06",
+    "url": "https://registry.npmjs.org/%40noble%2Fhashes",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-12-06T18:16:14.084Z"
+  },
+  {
+    "name": "better-auth",
+    "version": "1.7.28",
+    "recordedDate": "2026-11-24",
+    "url": "https://registry.npmjs.org/better-auth",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-24T15:16:40.837Z"
+  },
+  {
+    "name": "better-call",
+    "version": "1.4.6",
+    "recordedDate": "2026-11-18",
+    "url": "https://registry.npmjs.org/better-call",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-18T15:18:17.569Z"
+  },
+  {
+    "name": "jose",
+    "version": "6.3.1",
+    "recordedDate": "2026-12-08",
+    "url": "https://registry.npmjs.org/jose",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-12-08T12:27:44.909Z"
+  },
+  {
+    "name": "kysely",
+    "version": "0.29.9",
+    "recordedDate": "2026-11-12",
+    "url": "https://registry.npmjs.org/kysely",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-12T16:48:02.551Z"
+  },
+  {
+    "name": "nanostores",
+    "version": "1.5.5",
+    "recordedDate": "2026-10-06",
+    "url": "https://registry.npmjs.org/nanostores",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-10-06T13:03:07.271Z"
+  },
+  {
+    "name": "rou3",
+    "version": "0.9.2",
+    "recordedDate": "2026-08-11",
+    "url": "https://registry.npmjs.org/rou3",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-08-11T09:45:43.362Z"
+  },
+  {
+    "name": "set-cookie-parser",
+    "version": "3.2.3",
+    "recordedDate": "2026-11-16",
+    "url": "https://registry.npmjs.org/set-cookie-parser",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-16T15:20:10.463Z"
+  },
+  {
+    "name": "zod",
+    "version": "4.6.7",
+    "recordedDate": "2026-10-12",
+    "url": "https://registry.npmjs.org/zod",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-10-12T16:29:37.778Z"
+  },
+  {
+    "name": "@epic-web/invariant",
+    "version": "1.0.0",
+    "recordedDate": "2023-12-14",
+    "url": "https://registry.npmjs.org/%40epic-web%2Finvariant",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2023-12-14T00:28:05.418Z"
+  },
+  {
+    "name": "@phc/format",
+    "version": "1.0.0",
+    "recordedDate": "2020-07-03",
+    "url": "https://registry.npmjs.org/%40phc%2Fformat",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2020-07-03T08:52:46.407Z"
+  },
+  {
+    "name": "argon2",
+    "version": "0.45.2",
+    "recordedDate": "2026-11-03",
+    "url": "https://registry.npmjs.org/argon2",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-11-03T00:10:50.140Z"
+  },
+  {
+    "name": "node-addon-api",
+    "version": "8.9.2",
+    "recordedDate": "2026-08-12",
+    "url": "https://registry.npmjs.org/node-addon-api",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2026-08-12T21:10:00.882Z"
+  },
+  {
+    "name": "cross-env",
+    "version": "10.1.0",
+    "recordedDate": "2025-09-29",
+    "url": "https://registry.npmjs.org/cross-env",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2025-09-29T17:34:12.232Z"
+  },
+  {
+    "name": "node-gyp-build",
+    "version": "4.8.4",
+    "recordedDate": "2024-11-19",
+    "url": "https://registry.npmjs.org/node-gyp-build",
+    "checked": "2026-12-09",
+    "license": "MIT",
+    "published": "2024-11-19T14:43:46.572Z"
+  }
+]

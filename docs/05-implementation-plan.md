@@ -102,3 +102,7 @@ Team acceptance, per-member submit grant, revocation and last-Owner invariants a
 ## Phase 2E-c increment 4
 
 Owner authorised a seven-day invitation lifetime on the current local branch. Issuance/reissue/list/revoke plus local MailPort delivery now complete the Contributor invitation flow. Acceptance remains backend POST. No staff invitation, staff-role mutation, ownership-transfer UI, recovery, release workflow or PR 2.3 work. Verification: docs/32; identity/bootstrap report: docs/30.
+
+## Increment 5 implementation and scope
+
+The provisionally authorised MFA increment adds TOTP/backup codes to the existing thin NestJS layer, with no identity replacement. Four protected endpoints, encrypted secrets, atomic backup use/replay/session rotation/audit and shared failed-MFA counters are implemented. RFC/audit qualification and operational limits are in docs/31. First Administrator must enrol and verify before privileged access; actual flow replaces test-written assurance. No disable/reset/recovery endpoint or recent-MFA window. No staff invites, role mutation, ownership-transfer policy, release schema or PR 2.3 work. The five owner decisions stay open.

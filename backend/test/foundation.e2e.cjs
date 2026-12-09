@@ -1,6 +1,6 @@
 const { spawn, execFileSync } = require('node:child_process');
 const { once } = require('node:events');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes } = require('node:crypto');
 const { createServer } = require('node:net');
 const { setTimeout: delay } = require('node:timers/promises');
 const { Client } = require('pg');
@@ -21,7 +21,7 @@ async function withApi(databaseUrl, run) {
   const port = await unusedPort();
   const base = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, ['dist/main.js'], {
-    env: { ...process.env, NODE_ENV: 'test', AUTH_SECRET: randomUUID() + randomUUID(), MAIL_TRANSPORT: 'test', COOKIE_SECURE: 'false', PORT: String(port), FRONTEND_URL: origin, DATABASE_URL: databaseUrl },
+    env: { ...process.env, NODE_ENV: 'test', AUTH_SECRET: randomUUID() + randomUUID(), MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'), MAIL_TRANSPORT: 'test', COOKIE_SECURE: 'false', PORT: String(port), FRONTEND_URL: origin, DATABASE_URL: databaseUrl },
     stdio: 'ignore',
   });
   const stopped = once(child, 'exit');

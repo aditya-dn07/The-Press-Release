@@ -87,3 +87,16 @@ Invitation issue/reissue endpoint and MailPort invitation delivery are **not bui
 | DELETE /organisations/:id/invitations/:invitationId | Same Owner scope; empty body; 204 for an unconsumed/unrevoked invitation, otherwise private 404. |
 
 Cross-tenant/missing organisation both 404; own Contributor 403. Strict unexpected fields/other roles 400. Origin/CSRF/no-store unchanged. Mail links point to the proposed frontend path documented in docs/15; backend acceptance stays POST with existing safe 400 errors. A seven-day TTL is an invitation expiry, not a retention rule. List pagination beyond the latest 100 remains unbuilt and is flagged, not silently promised.
+
+## Increment 5 MFA endpoints and errors
+
+All four routes require a current verified/active session, an unrevoked staff assignment, exact Origin and session CSRF; no-store. Public reading remains anonymous. GET /me additionally returns session {restricted,assuranceLevel,mfaVerifiedAt}, never factors/codes. A restricted session otherwise reaches only /me, logout and these routes.
+
+| POST route | Strict input and response |
+|---|---|
+| /auth/mfa/enrol/begin | Empty object; 200 {otpauthUri} once. Replaces only pending enrolment. Existing active factor requires MFA-assured session (403 otherwise). |
+| /auth/mfa/enrol/confirm | {code: six numeric characters}; 200 {backupCodes} once. Existing active factor again requires assurance. Activates pending factor, replaces old active/codes, invalidates other sessions and restricts the confirming session. |
+| /auth/mfa/verify | Exactly {code: six numeric characters} OR {backupCode: 22 base64url characters}; 200 {csrfToken}, fresh Set-Cookie after commit, old token invalid. Records mfa assurance and UTC timestamp; original DB expiry is preserved. |
+| /auth/mfa/backup-codes/regenerate | {code: six numeric characters}; MFA-assured session plus unused valid current-window TOTP; 200 {backupCodes} once, entire old set invalidated. |
+
+Invalid format/unexpected fields: 400. Missing/expired session: 401. Staff/replacement/assurance/Origin/CSRF denial: 403. Wrong, expired, replayed, used-backup or throttled factor attempts all share 401 unauthorized/Authentication required with fresh requestId, no detailed reason. DB/audit unavailability remains safe 500 with no elevated cookie or committed success state. No disable/reset/recovery route exists. Confirming a code consumes that time step; a subsequent verify needs a later permitted step or unused backup code. No recent-MFA policy/window is applied.

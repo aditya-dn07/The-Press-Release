@@ -2,6 +2,8 @@
 
 Checked 2026-12-09 UTC against b3a15d2 and bootstrap commit 74ba308. Report only: no production identity/bootstrap code changed in this task. Characterization tests describe existing behaviour.
 
+This remains a baseline report. The separately authorised MFA increment subsequently fixes the restricted-session/real-factor gap identified below; it does not change bootstrap production code or resolve the medium/low operational findings. Its final evidence is in docs/32.
+
 ## What 2.2a landed
 
 The identity service is a **custom thin NestJS layer**, not Better Auth or Auth0. Evidence: backend/src/auth/{identity.service,auth.controller,http-security,settings}.ts and package.json. Better Auth's failed spike in docs/25 is historical.

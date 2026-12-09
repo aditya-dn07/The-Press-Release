@@ -19,6 +19,7 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
     created=true;
     url.pathname='/'+database;
     const env={...process.env,DATABASE_URL:url.href,NODE_ENV:'test',AUTH_SECRET:secret,
+      MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),
       COOKIE_SECURE:'false',MAIL_TRANSPORT:'test',PORT:'3100',FRONTEND_URL:origin};
     const migrate=()=>execFileSync(process.execPath,['node_modules/prisma/build/index.js','migrate','deploy'],{env,encoding:'utf8',stdio:['ignore','pipe','pipe']});
     const initial=migrate(),second=migrate();
@@ -54,7 +55,7 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
       headers:{Origin:origin,...(body===undefined?{}:{'Content-Type':'application/json'}),
         ...(session?{Cookie:session.cookie,'X-CSRF-Token':session.csrf}:{}),...headers},
       body:body===undefined?undefined:JSON.stringify(body)});
-    const canaries=[secret,url.password];
+    const canaries=[secret,url.password,env.MFA_ENCRYPTION_KEY];
     async function reader() {
       const email=randomUUID()+'@example.invalid',password=randomBytes(24).toString('base64url');
       let r=await api('/auth/register',{email,password,name:'Smoke fixture'});
@@ -73,7 +74,7 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
       const cookie=r.headers.get('set-cookie').split(';')[0],csrf=(await r.json()).csrfToken;
       canaries.push(email,password,token,cookie.split('=')[1],csrf);
       console.info('Set-Cookie '+r.headers.get('set-cookie').replace(/=[^;]+;/,'=[MASKED];'));
-      return {cookie,csrf};
+      return {cookie,csrf,email,password};
     }
     const owner=await reader();
     let r=await api('/me',undefined,owner),me=await r.json();
@@ -89,14 +90,54 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
     const secondReader=await reader();
     r=await api('/organisations/'+org.id,undefined,secondReader);
     expect(r.status).toBe(404);console.info('BUILT second user GET /organisations/:id -> '+r.status+' '+(await r.text()));
+    r=await api('/organisations/'+org.id+'/invitations',{email:secondReader.email,role:'client_contributor'},owner);
+    expect(r.status).toBe(202);console.info('BUILT POST /organisations/:id/invitations -> 202 {"accepted":true}');
+    const inviteMail=messages.find(m=>m.kind==='mail'&&m.message.to===secondReader.email&&m.message.purpose==='contributor_invite');
+    const invitationToken=new URL(inviteMail.message.url).hash.slice(1);canaries.push(invitationToken);
+    r=await api('/organisations/'+org.id+'/invitations/accept',{token:invitationToken},secondReader);
+    expect(r.status).toBe(204);console.info('BUILT POST /organisations/:id/invitations/accept token=[MASKED] -> 204');
     const staffMe=await (await api('/me',undefined,secondReader)).json();
     await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)',[staffMe.id,'administrator']);
-    r=await api('/admin/organisations/'+org.id+'/verify',{note:''},secondReader);
+    async function staffLogin() {
+      const response=await api('/auth/login',{email:secondReader.email,password:secondReader.password});
+      expect(response.status).toBe(200);
+      const cookie=response.headers.get('set-cookie').split(';')[0],csrf=(await response.json()).csrfToken;
+      canaries.push(cookie.split('=')[1],csrf);return {cookie,csrf};
+    }
+    function rotated(response,body) {
+      const cookie=response.headers.get('set-cookie').split(';')[0],csrf=body.csrfToken;
+      canaries.push(cookie.split('=')[1],csrf);return {cookie,csrf};
+    }
+    const restricted=await staffLogin();
+    expect((await (await api('/me',undefined,restricted)).json()).session.restricted).toBe(true);
+    console.info('BUILT staff fixture password login -> 200; GET /me restricted=true');
+    r=await api('/admin/organisations/'+org.id+'/verify',{note:''},restricted);
     expect(r.status).toBe(403);console.info('BUILT staff fixture without MFA assurance POST /admin/organisations/:id/verify -> '+r.status);
-    // This proves the guard predicate only, never an actual MFA enrolment/challenge.
-    await sql.query('UPDATE auth_session SET mfa_verified_at=clock_timestamp() WHERE "userId"=$1',[staffMe.id]);
-    r=await api('/admin/organisations/'+org.id+'/verify',{note:''},secondReader);
-    expect(r.status).toBe(201);console.info('BUILT staff with TEST-INSERTED assurance POST /admin/organisations/:id/verify -> '+r.status+' (MFA flow blocked)');
+    if(Date.now()%30000>27000) await delay(31000-Date.now()%30000);
+    r=await api('/auth/mfa/enrol/begin',{},restricted);expect(r.status).toBe(200);
+    const uri=(await r.json()).otpauthUri,{URI}=await import('otpauth'),otp=URI.parse(uri);
+    canaries.push(uri,otp.secret.base32);console.info('BUILT POST /auth/mfa/enrol/begin -> 200 otpauthUri=[MASKED]');
+    const confirmCode=otp.generate({timestamp:Date.now()-30000});canaries.push(confirmCode);
+    r=await api('/auth/mfa/enrol/confirm',{code:confirmCode},restricted);expect(r.status).toBe(200);
+    const codes=(await r.json()).backupCodes;canaries.push(...codes);
+    console.info('BUILT POST /auth/mfa/enrol/confirm code=[MASKED] -> 200 backupCodes=[MASKED]');
+    const code=otp.generate();canaries.push(code);
+    r=await api('/auth/mfa/verify',{code},restricted);expect(r.status).toBe(200);
+    const assured=rotated(r,await r.json());expect(assured.cookie).not.toBe(restricted.cookie);
+    expect((await api('/me',undefined,restricted)).status).toBe(401);
+    console.info('BUILT POST /auth/mfa/verify code=[MASKED] -> 200; new token, old token -> 401');
+    r=await api('/admin/organisations/'+org.id+'/verify',{note:''},assured);
+    expect(r.status).toBe(201);console.info('BUILT MFA-assured POST /admin/organisations/:id/verify -> 201');
+    let wrong='000000';
+    const valid=[-1,0,1].map(n=>otp.generate({timestamp:Date.now()+n*30000}));
+    while(valid.includes(wrong)) wrong=String(Number(wrong)+1).padStart(6,'0');
+    r=await api('/auth/mfa/verify',{code:wrong},assured);expect(r.status).toBe(401);canaries.push(wrong);
+    console.info('BUILT POST /auth/mfa/verify wrong code=[MASKED] -> 401');
+    const backupSession=await staffLogin();
+    r=await api('/auth/mfa/verify',{backupCode:codes[0]},backupSession);expect(r.status).toBe(200);
+    rotated(r,await r.json());console.info('BUILT POST /auth/mfa/verify backupCode=[MASKED] -> 200');
+    r=await api('/auth/mfa/verify',{backupCode:codes[0]},await staffLogin());expect(r.status).toBe(401);
+    console.info('BUILT POST /auth/mfa/verify reused backupCode=[MASKED] -> 401');
     async function health(expected) {
       for(const [route,status,body] of [['/health',200,'ok'],['/health/ready',expected,expected===200?'ok':'degraded']]) {
         const response=await api(route);

@@ -30,7 +30,7 @@ beforeAll(async () => {
   await admin.query('CREATE DATABASE ' + database);
   u.pathname = '/' + database;
   Object.assign(process.env, { DATABASE_URL: u.href, NODE_ENV: 'test', PORT: '3100', FRONTEND_URL: origin,
-    AUTH_SECRET: pass()+pass(), COOKIE_SECURE: 'false', MAIL_TRANSPORT: 'test' });
+    AUTH_SECRET: pass()+pass(), MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'), COOKIE_SECURE: 'false', MAIL_TRANSPORT: 'test' });
   sql = new Client({ connectionString: u.href });
   await sql.connect();
   // Exercise the real migration engine on previously seeded 2.1 data.
@@ -81,6 +81,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  await sql.query('DELETE FROM mfa_attempt'); // Disposable fixture isolation, never an app counter-reset API.
   app = await createApplication();
   await app.listen(0,'127.0.0.1');
   base='http://127.0.0.1:'+app.getHttpServer().address().port;
@@ -213,6 +214,13 @@ it('rolls bootstrap back on audit failure and commits exactly once across concur
   expect(await statusOf(api('/me', undefined, sessions[loser]))).toBe(200);
   const readerSession = await login(candidates[winner]);
   expect((await (await api('/me', undefined, readerSession)).json()).role).toBe('Reader');
+  expect((await (await api('/me', undefined, readerSession)).json()).session.restricted).toBe(true);
+  expect((await createOrg(readerSession)).status).toBe(403);
+  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:''},readerSession)).status).toBe(403);
+  const assured=await enrolAndAssure(readerSession);
+  expect((await (await api('/me',undefined,assured.session)).json()).session.assuranceLevel).toBe('mfa');
+  const publisher=await (await createOrg(sessions[loser])).json();
+  expect((await api('/admin/organisations/'+publisher.id+'/verify',{note:''},assured.session)).status).toBe(201);
 
   await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1', [id]);
   expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
@@ -394,7 +402,7 @@ it('limits auth attempts and omits identity and secret material from logs',async
     await api('/auth/verify-email',{token:u.challenge});
     const s=await login(u),reset=await resetToken(u);
     const factorCanary=pass(),backupCanary=pass();
-    // Unsupported MFA/role endpoints and rejected payloads must not echo secrets.
+    // Unexpected MFA fields and unsupported disable/recovery/role routes must not echo secrets.
     for(const route of ['/auth/mfa/verify','/auth/mfa/disable','/auth/mfa/recover','/staff/roles']) {
       await api(route,{totpSecret:factorCanary,backupCode:backupCanary,token:reset},s);
     }
@@ -402,10 +410,22 @@ it('limits auth attempts and omits identity and secret material from logs',async
     const org=await (await createOrg(s)).json(), invitedEmail=randomUUID()+'@example.invalid';
     expect((await issueInvite(s,org.id,invitedEmail)).status).toBe(202);
     const invitationToken=tokenOf(mailbox.take(invitedEmail,'contributor_invite'));
+    const staff=await passwordStaff(),factor=await enrolAndAssure(staff.session);
+    const wrongCode=wrongTotp(factor.otp);
+    expect((await api('/auth/mfa/verify',{code:wrongCode},factor.session)).status).toBe(401);
+    const regenerateCode=factor.otp.generate({timestamp:Date.now()+30000});
+    const regenerated=await api('/auth/mfa/backup-codes/regenerate',{code:regenerateCode},factor.session);
+    expect(regenerated.status).toBe(200);const newCodes=(await regenerated.json()).backupCodes;
+    const passwordSession=await login(staff.user);
+    const backupSession=await rotatedMfa(await api('/auth/mfa/verify',{backupCode:newCodes[0]},passwordSession));
+    const mfaCanaries=[process.env.AUTH_SECRET,process.env.MFA_ENCRYPTION_KEY,staff.user.email,staff.user.password,
+      factor.uri,factor.otp.secret.base32,...factor.backupCodes,...newCodes,wrongCode,regenerateCode,
+      factor.otp.generate(),factor.otp.generate({timestamp:Date.now()-30000}),
+      ...[staff.session,factor.session,passwordSession,backupSession].flatMap(s=>[s.csrf,s.cookie.split('=')[1]])];
     await api('/auth/password-reset/confirm',{token:reset,newPassword:pass()});
     const text=logs.join('');
-    const audit=JSON.stringify((await sql.query('SELECT * FROM audit_event WHERE actor=$1',[u.id])).rows);
-    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1],factorCanary,backupCanary,invitedEmail,invitationToken]){
+    const audit=JSON.stringify((await sql.query('SELECT * FROM audit_event WHERE actor=ANY($1::uuid[])',[[u.id,staff.user.id]])).rows);
+    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1],factorCanary,backupCanary,invitedEmail,invitationToken,...mfaCanaries]){
       expect(text.includes(value)).toBe(false);
       expect(audit.includes(value)).toBe(false);
     }
@@ -467,12 +487,13 @@ it('scopes client reads and writes to current membership and loses revoked acces
 
 it('denies unassured staff and reloads revoked roles instead of trusting the session or caller', async () => {
   const { PermissionService } = await import('../dist/permissions/permission.service.js');
-  const permissions = app.get(PermissionService), staff = await verified(), session = await login(staff);
-  const subject = await identity.resolve(session.cookie.split('=')[1]);
-  // Staff roles and assurance are test fixtures only; no HTTP workflow can write them.
+  const permissions = app.get(PermissionService), staff = await verified();
+  let session = await login(staff), subject = await identity.resolve(session.cookie.split('=')[1]);
+  // Staff roles are fixtures; assurance must use the actual factor flow.
   await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [staff.id,'administrator']);
   await expect(permissions.require(subject, 'org.verify')).rejects.toMatchObject({status:403});
-  await sql.query('UPDATE auth_session SET mfa_verified_at=clock_timestamp() WHERE "userId"=$1',[staff.id]);
+  ({session}=await enrolAndAssure(session));
+  subject=await identity.resolve(session.cookie.split('=')[1]);
   await permissions.require(subject, 'org.verify');
   for (const permission of ['bookmark.read','history.read','staff.grant','staff.revoke']) {
     await expect(permissions.require(subject, permission)).rejects.toMatchObject({status:403});
@@ -487,10 +508,9 @@ it('denies unassured staff and reloads revoked roles instead of trusting the ses
 const createOrg = (session, name = 'Synthetic publisher', key = randomUUID()) =>
   api('/organisations', {name}, session, {headers:{'Idempotency-Key':key}});
 async function assuredStaff() {
-  const user = await verified(), session = await login(user);
+  const user = await verified();
   await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [user.id,'administrator']);
-  await sql.query('UPDATE auth_session SET mfa_verified_at=clock_timestamp() WHERE "userId"=$1', [user.id]);
-  return {user,session};
+  return {user,...await enrolAndAssure(await login(user))};
 }
 
 it('activates the same Reader atomically, preserves records and deduplicates concurrent creates', async () => {
@@ -740,4 +760,227 @@ it('serialises duplicate issuance with one active indexed slot, throttles per or
   expect((await issueInvite(o,org.id,email)).status).toBe(429);
   const other=await (await createOrg(o)).json();
   expect((await issueInvite(o,other.id,email)).status).toBe(202);
+});
+
+async function mfaEnrol(session) {
+  if(Date.now()%30000>27000) await delay(31000-Date.now()%30000);
+  const begin=await api('/auth/mfa/enrol/begin',{},session);expect(begin.status).toBe(200);
+  const uri=(await begin.json()).otpauthUri,{URI}=await import('otpauth'),otp=URI.parse(uri);
+  const confirm=await api('/auth/mfa/enrol/confirm',{code:otp.generate({timestamp:Date.now()-30000})},session);
+  expect(confirm.status).toBe(200);
+  const {backupCodes}=await confirm.json();
+  return {otp,backupCodes,uri};
+}
+async function rotatedMfa(response) {
+  expect(response.status).toBe(200);
+  return {cookie:response.headers.get('set-cookie').split(';')[0],csrf:(await response.json()).csrfToken};
+}
+async function enrolAndAssure(session) {
+  const enrolled=await mfaEnrol(session);
+  const upgraded=await rotatedMfa(await api('/auth/mfa/verify',{code:enrolled.otp.generate()},session));
+  expect(upgraded.cookie).not.toBe(session.cookie);
+  expect((await api('/me',undefined,session)).status).toBe(401);
+  return {...enrolled,session:upgraded,oldSession:session};
+}
+async function passwordStaff() {
+  const user=await verified();
+  await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)',[user.id,'administrator']);
+  return {user,session:await login(user)};
+}
+function wrongTotp(otp) {
+  const valid=[-1,0,1].map(n=>otp.generate({timestamp:Date.now()+n*30000}));
+  let code='000000';while(valid.includes(code)) code=String(Number(code)+1).padStart(6,'0');
+  return code;
+}
+
+it('restricts password-only staff, encrypts enrolment and rotates only after a real factor, rejecting replay and expiry',async()=>{
+  const {user,session}=await passwordStaff();
+  const me=await (await api('/me',undefined,session)).json();
+  expect(me.session).toEqual({restricted:true,assuranceLevel:'password',mfaVerifiedAt:null});
+  for(const route of ['/auth/sessions','/me/organisations']) expect((await api(route,undefined,session)).status).toBe(403);
+  expect((await createOrg(session)).status).toBe(403);
+  const {PermissionService}=await import('../dist/permissions/permission.service.js');
+  await expect(app.get(PermissionService).require(await identity.resolve(session.cookie.split('=')[1]),'reader.profile')).rejects.toMatchObject({status:403});
+  const first=await api('/auth/mfa/enrol/begin',{},session);expect(first.status).toBe(200);
+  const firstUri=(await first.json()).otpauthUri;
+  const {session:assured,otp,backupCodes,uri}=await enrolAndAssure(session);
+  expect(uri).not.toBe(firstUri);
+  expect(backupCodes).toHaveLength(10);expect(new Set(backupCodes).size).toBe(10);
+  expect(backupCodes.every(code=>/^[A-Za-z0-9_-]{22}$/.test(code))).toBe(true);
+  const factor=(await sql.query('SELECT * FROM mfa_credential WHERE user_id=$1',[user.id])).rows;
+  expect(factor).toHaveLength(1);expect(factor[0].state).toBe('active');expect(factor[0].encrypted_secret).toMatch(/^v1\./);
+  const backups=(await sql.query('SELECT * FROM mfa_backup_code WHERE credential_id=$1',[factor[0].id])).rows;
+  for(const secret of [otp.secret.base32,uri,...backupCodes]) {
+    expect(JSON.stringify(factor)).not.toContain(secret);expect(JSON.stringify(backups)).not.toContain(secret);
+  }
+  const after=await (await api('/me',undefined,assured)).json();
+  expect(after.session).toMatchObject({restricted:false,assuranceLevel:'mfa'});expect(new Date(after.session.mfaVerifiedAt)).toBeInstanceOf(Date);
+  expect((await api('/auth/sessions',undefined,assured)).status).toBe(200);
+  for(const code of [otp.generate(),otp.generate({timestamp:Date.now()-300000}),wrongTotp(otp)]) {
+    const denied=await api('/auth/mfa/verify',{code},assured);expect(denied.status).toBe(401);
+    expect(await denied.json()).toMatchObject({code:'unauthorized',message:'Authentication required'});
+  }
+});
+
+it('requires existing assurance for both replacement endpoints and password reset cannot replace a factor',async()=>{
+  const {user,session}=await assuredStaff(),stolen=await login(user);
+  const before=(await sql.query("SELECT * FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows;
+  expect((await api('/auth/mfa/enrol/begin',{},stolen)).status).toBe(403);
+  const begin=await api('/auth/mfa/enrol/begin',{},session);expect(begin.status).toBe(200);
+  const {URI}=await import('otpauth'),otp=URI.parse((await begin.json()).otpauthUri);
+  expect((await api('/auth/mfa/enrol/confirm',{code:otp.generate()},stolen)).status).toBe(403);
+  expect((await sql.query("SELECT * FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows).toEqual(before);
+  const password=pass();
+  expect((await api('/auth/password-reset/confirm',{token:await resetToken(user),newPassword:password})).status).toBe(204);
+  const resetSession=await login({...user,password});
+  expect((await api('/auth/mfa/enrol/begin',{},resetSession)).status).toBe(403);
+  expect((await sql.query("SELECT id FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows[0].id).toBe(before[0].id);
+});
+
+it('consumes backup codes once sequentially and exactly once across ten distinct sessions',async()=>{
+  const {user,backupCodes}=await assuredStaff();
+  await rotatedMfa(await api('/auth/mfa/verify',{backupCode:backupCodes[0]},await login(user)));
+  expect((await api('/auth/mfa/verify',{backupCode:backupCodes[0]},await login(user))).status).toBe(401);
+  const sessions=[];for(let i=0;i<10;i++) sessions.push(await login(user));
+  const responses=await Promise.all(sessions.map(s=>api('/auth/mfa/verify',{backupCode:backupCodes[1]},s)));
+  expect(responses.filter(r=>r.status===200)).toHaveLength(1);
+  expect(responses.filter(r=>r.status===401)).toHaveLength(9);
+  const {backupDigest}=await import('../dist/auth/mfa-crypto.js');
+  const credential=(await sql.query("SELECT id FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows[0];
+  expect(await count('mfa_backup_code','WHERE credential_id=$1 AND digest=$2 AND used_at IS NOT NULL',[credential.id,backupDigest(credential.id,backupCodes[1])])).toBe(1);
+  expect(await count('audit_event',"WHERE actor=$1 AND action='mfa_backup_code_used'",[user.id])).toBe(2);
+});
+
+it('regenerates the entire backup set only with assurance and a fresh valid TOTP',async()=>{
+  const {user,session,otp,backupCodes}=await assuredStaff(),restricted=await login(user);
+  expect((await api('/auth/mfa/backup-codes/regenerate',{code:otp.generate()},restricted)).status).toBe(403);
+  expect((await api('/auth/mfa/backup-codes/regenerate',{code:wrongTotp(otp)},session)).status).toBe(401);
+  const code=otp.generate({timestamp:Date.now()+30000});
+  const r=await api('/auth/mfa/backup-codes/regenerate',{code},session);expect(r.status).toBe(200);
+  const next=(await r.json()).backupCodes;expect(next).toHaveLength(10);
+  expect(next.every(c=>!backupCodes.includes(c))).toBe(true);
+  expect((await api('/auth/mfa/backup-codes/regenerate',{code},session)).status).toBe(401);
+  expect((await api('/auth/mfa/verify',{backupCode:backupCodes[0]},restricted)).status).toBe(401);
+  await rotatedMfa(await api('/auth/mfa/verify',{backupCode:next[0]},restricted));
+});
+
+it('rolls enrolment, code consumption and session elevation back if their audit cannot commit',async()=>{
+  const {user,session}=await passwordStaff();
+  await auditFailure('mfa_enrolment_started',async()=>{
+    expect((await api('/auth/mfa/enrol/begin',{},session)).status).toBe(500);
+    expect(await count('mfa_credential','WHERE user_id=$1',[user.id])).toBe(0);
+  });
+  if(Date.now()%30000>27000) await delay(31000-Date.now()%30000);
+  const begin=await api('/auth/mfa/enrol/begin',{},session),{URI}=await import('otpauth');
+  expect(begin.status).toBe(200);const otp=URI.parse((await begin.json()).otpauthUri),confirmCode=otp.generate({timestamp:Date.now()-30000});
+  await auditFailure('mfa_enrolment_confirmed',async()=>{
+    expect((await api('/auth/mfa/enrol/confirm',{code:confirmCode},session)).status).toBe(500);
+    const pending=(await sql.query('SELECT state,last_accepted_step FROM mfa_credential WHERE user_id=$1',[user.id])).rows[0];
+    expect(pending).toEqual({state:'pending',last_accepted_step:'-1'});
+    expect(await count('mfa_backup_code','WHERE credential_id=(SELECT id FROM mfa_credential WHERE user_id=$1)',[user.id])).toBe(0);
+  });
+  const confirm=await api('/auth/mfa/enrol/confirm',{code:confirmCode},session);expect(confirm.status).toBe(200);
+  const codes=(await confirm.json()).backupCodes;
+  const prior=(await sql.query('SELECT last_accepted_step FROM mfa_credential WHERE user_id=$1',[user.id])).rows[0];
+  for(const action of ['mfa_session_upgraded','mfa_challenge_succeeded']) await auditFailure(action,async()=>{
+    const r=await api('/auth/mfa/verify',{code:otp.generate()},session);expect(r.status).toBe(500);expect(r.headers.get('set-cookie')).toBeNull();
+    expect((await sql.query('SELECT last_accepted_step FROM mfa_credential WHERE user_id=$1',[user.id])).rows[0]).toEqual(prior);
+    expect((await (await api('/me',undefined,session)).json()).session.restricted).toBe(true);
+    expect(await count('auth_session','WHERE "userId"=$1',[user.id])).toBe(1);
+  });
+  await auditFailure('mfa_backup_code_used',async()=>{
+    expect((await api('/auth/mfa/verify',{backupCode:codes[0]},session)).status).toBe(500);
+    expect(await count('mfa_backup_code','WHERE credential_id=(SELECT id FROM mfa_credential WHERE user_id=$1) AND used_at IS NOT NULL',[user.id])).toBe(0);
+  });
+  const upgraded=await rotatedMfa(await api('/auth/mfa/verify',{code:otp.generate()},session));
+  expect((await api('/me',undefined,session)).status).toBe(401);
+  await auditFailure('mfa_backup_codes_regenerated',async()=>{
+    expect((await api('/auth/mfa/backup-codes/regenerate',{code:otp.generate({timestamp:Date.now()+30000})},upgraded)).status).toBe(500);
+    const {backupDigest}=await import('../dist/auth/mfa-crypto.js');
+    const credential=(await sql.query('SELECT id FROM mfa_credential WHERE user_id=$1',[user.id])).rows[0];
+    expect((await sql.query('SELECT digest FROM mfa_backup_code WHERE credential_id=$1',[credential.id])).rows.map(r=>r.digest).sort())
+      .toEqual(codes.map(c=>backupDigest(credential.id,c)).sort());
+  });
+});
+
+it('shares per-user failure counters across API instances, rejects uniformly, and honours the fixed window',async()=>{
+  const {user,session,otp,backupCodes}=await assuredStaff(),otherApp=await createApplication();
+  try {
+    await otherApp.listen(0,'127.0.0.1');
+    const otherBase='http://127.0.0.1:'+otherApp.getHttpServer().address().port;
+    const otherApi=body=>fetch(otherBase+'/auth/mfa/verify',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',Cookie:session.cookie,'X-CSRF-Token':session.csrf},body:JSON.stringify(body)});
+    for(let i=0;i<5;i++) {
+      const r=i%2?await otherApi({code:wrongTotp(otp)}):await api('/auth/mfa/verify',{code:wrongTotp(otp)},session);
+      expect(r.status).toBe(401);expect(await r.json()).toMatchObject({code:'unauthorized',message:'Authentication required'});
+    }
+    const r=await otherApi({backupCode:backupCodes[0]});expect(r.status).toBe(401);
+    expect((await sql.query("SELECT failed_count FROM mfa_attempt WHERE kind='user'" )).rows).toEqual([{failed_count:5}]);
+    expect(await count('audit_event',"WHERE actor=$1 AND action='mfa_challenge_failed'",[user.id])).toBe(6);
+    await sql.query("UPDATE mfa_attempt SET window_started_at=clock_timestamp()-interval '6 minutes'");
+    await rotatedMfa(await otherApi({backupCode:backupCodes[0]}));
+  } finally {await otherApp.close()}
+});
+
+it('enforces an IP failure budget independently of the user budget',async()=>{
+  const staff=[];for(let i=0;i<5;i++) staff.push(await assuredStaff());
+  for(const fixture of staff.slice(0,4)) for(let i=0;i<5;i++) {
+    expect((await api('/auth/mfa/verify',{code:wrongTotp(fixture.otp)},fixture.session)).status).toBe(401);
+  }
+  expect((await sql.query("SELECT failed_count FROM mfa_attempt WHERE kind='ip'")).rows).toEqual([{failed_count:20}]);
+  expect((await api('/auth/mfa/verify',{backupCode:staff[4].backupCodes[0]},staff[4].session)).status).toBe(401);
+});
+
+it('registers only the four authorised MFA routes and applies CSRF/Origin to each',async()=>{
+  const {session}=await passwordStaff();
+  const routes=app.getHttpAdapter().getInstance().router.stack.filter(layer=>layer.route)
+    .flatMap(layer=>Object.keys(layer.route.methods).map(method=>method.toUpperCase()+' '+layer.route.path));
+  expect(routes.filter(route=>route.includes('/auth/mfa/')).sort()).toEqual([
+    'POST /auth/mfa/backup-codes/regenerate','POST /auth/mfa/enrol/begin','POST /auth/mfa/enrol/confirm','POST /auth/mfa/verify',
+  ]);
+  expect(routes.some(route=>/mfa\/(disable|reset|recover)/.test(route))).toBe(false);
+  for(const [route,body] of [['enrol/begin',{}],['enrol/confirm',{code:'000000'}],['verify',{code:'000000'}],['backup-codes/regenerate',{code:'000000'}]]) {
+    for(const headers of [{Origin:'http://denied.invalid'},{'X-CSRF-Token':'invalid'}]) {
+      expect((await api('/auth/mfa/'+route,body,session,{headers})).status).toBe(403);
+    }
+  }
+  expect((await api('/auth/logout',{},session)).status).toBe(204);
+  expect((await api('/me',undefined,session)).status).toBe(401);
+});
+
+it('preserves the active credential on restart and replacement rolls old factor, codes and session assurance together',async()=>{
+  const {user,session,backupCodes}=await assuredStaff();
+  const old=(await sql.query("SELECT * FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows[0];
+  const another=await login(user);
+  const a=await api('/auth/mfa/enrol/begin',{},session);expect(a.status).toBe(200);
+  const b=await api('/auth/mfa/enrol/begin',{},session);expect(b.status).toBe(200);
+  const {URI}=await import('otpauth'),otp=URI.parse((await b.json()).otpauthUri);
+  expect((await sql.query("SELECT * FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows[0]).toEqual(old);
+  expect(await count('mfa_credential','WHERE user_id=$1',[user.id])).toBe(2);
+  const code=otp.generate({timestamp:Date.now()-30000});
+  await auditFailure('mfa_enrolment_confirmed',async()=>{
+    expect((await api('/auth/mfa/enrol/confirm',{code},session)).status).toBe(500);
+    expect((await sql.query("SELECT * FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows[0]).toEqual(old);
+    expect(await count('mfa_backup_code','WHERE credential_id=$1',[old.id])).toBe(10);
+    expect((await api('/me',undefined,another)).status).toBe(200);
+    expect((await (await api('/me',undefined,session)).json()).session.assuranceLevel).toBe('mfa');
+  });
+  const r=await api('/auth/mfa/enrol/confirm',{code},session);expect(r.status).toBe(200);
+  expect((await (await api('/me',undefined,session)).json()).session.restricted).toBe(true);
+  expect((await api('/me',undefined,another)).status).toBe(401);
+  expect(await count('mfa_credential','WHERE id=$1',[old.id])).toBe(0);
+  expect((await api('/auth/mfa/verify',{backupCode:backupCodes[0]},session)).status).toBe(401);
+  const upgraded=await rotatedMfa(await api('/auth/mfa/verify',{code:otp.generate()},session));
+  await sql.query('UPDATE staff_assignment SET granted_at=clock_timestamp() WHERE "userId"=$1',[user.id]);
+  expect((await createOrg(upgraded)).status).toBe(403);
+  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:''},upgraded)).status).toBe(403);
+});
+
+it('rejects a timed-out pending enrolment without activating it or creating backup codes',async()=>{
+  const {user,session}=await passwordStaff();
+  const begin=await api('/auth/mfa/enrol/begin',{},session);expect(begin.status).toBe(200);
+  const {URI}=await import('otpauth'),otp=URI.parse((await begin.json()).otpauthUri);
+  await sql.query("UPDATE mfa_credential SET created_at=clock_timestamp()-interval '11 minutes' WHERE user_id=$1",[user.id]);
+  expect((await api('/auth/mfa/enrol/confirm',{code:otp.generate()},session)).status).toBe(401);
+  expect(await count('mfa_credential',"WHERE user_id=$1 AND state='active'",[user.id])).toBe(0);
+  expect(await count('mfa_backup_code','WHERE credential_id=(SELECT id FROM mfa_credential WHERE user_id=$1)',[user.id])).toBe(0);
 });

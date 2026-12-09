@@ -1,6 +1,20 @@
 # PR 2.2b · staff access and organisation membership
 
-## Current continuation · 9 December 2026
+## Current Phase 2E-c closeout · 2026-12-09 UTC
+
+This section supersedes prior incremental stop reasons below. Backend-only closeout continues from b3a15d2 on the existing local branch. Decisions A (seven-day invitations/configurable TTL/atomic reissue) and B (TOTP and hashed backup codes on thin NestJS, separate encryption key) are **Provisionally approved - pending owner confirmation**. Contributor invitation issue/reissue/list/revoke/delivery and real staff MFA are implemented; pre-commit verification passed 76 unit/43 e2e. [Final verification](32-pr-2-2b-closeout-verification.md) · [MFA design](31-mfa-design.md)
+
+Five decisions remain open:
+
+1. Staff role/exception grant/revoke authority and Super Admin (11B) versus Administrator (8/14) mapping.
+2. Single-operator approvals.
+3. Staff account recovery proof and reviewers.
+4. Fresh-MFA actions and time window.
+5. Organisation verification evidence and reopening rules.
+
+No staff invite/grant/revoke or recovery endpoint, MFA disable/reset, recent-MFA action/window, frontend page or PR 2.3 is built. Loss of both device and backup codes locks out staff pending recovery policy. Current assurance comes from actual factor checks, never test-written session assurance. Test staff assignment fixtures remain the only staff provisioning in HTTP tests. First-Administrator CLI production code is unchanged; its ten-process review and mixed historical approval wording are in docs/30. Decision C paths are placeholders: V3_1 diff **not run: files not available**. Proposed technical limits/key custody remain review items, not invented policy.
+
+## Historical continuation · 9 December 2026
 
 **This section supersedes broader historical proposals below.** Owner accepted `74ba308` without reset. Backend and docs only; “PR” labels local work, not a platform action. Thin NestJS identity remains. No new bootstrap, staff invite issuance, staff-role grant/revoke endpoint, MFA reset or recovery workflow is authorised. The bootstrap already present at the accepted tip remains unchanged.
 
