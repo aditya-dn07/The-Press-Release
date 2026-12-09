@@ -31,3 +31,22 @@ Suspension, grant changes, owner transfer and revocation take effect on subseque
 ## Implemented Reader boundary at `6ab99d8`
 
 Nest's global guard requires a current database session for unannotated routes and resolves an active, verified subject on each protected request. Public entry points cover health and the registration, verification, sign-in and reset flows. The owner of a session can inspect or revoke their own sessions. The service scopes mutations to that subject. An internal suspension action revokes sessions and outstanding challenges. Staff-facing suspension, staff MFA, role grants and tenant permissions remain future work. A Reader's private data stays scoped to that Reader when roles are added. [Auth tests](../backend/test/auth.e2e.cjs)
+
+
+## PR 2.2b increment 2 · runtime enforcement
+
+[Code catalogue](../backend/src/permissions/catalogue.ts) is the canonical runtime source, mirrored here rather than seeded: defaults travel with guards and cannot drift through an unapproved role-edit API. The earlier matrix describes targets; this section narrows current grants.
+
+| Identity/role | Exact default permission keys |
+|---|---|
+| Personal Reader identity | reader.profile, reader.edit, bookmark.write, follow.write, preference.write, reader.export, reader.delete, publisher.activate |
+| Own active Client Owner membership | org.profile, org.invite, membership.submitGrant, release.create, release.edit, release.preview, media.upload, release.submit, release.resubmit, receipt.read |
+| Own active Contributor membership | org.profile, release.create, release.edit, release.preview, media.upload, receipt.read; submit/resubmit only with the forthcoming per-member flag |
+| Assured Administrator | org.verify, receipt.read, release.review, release.approve, release.reject, release.requestChanges, release.publish, release.schedule, release.cancel, release.withdraw, release.legalRemove, release.feature, taxonomy.manage, reader.aggregate, reader.suspend, reader.restore, audit.read |
+| Assured Editor | release.review, release.approve, release.reject, release.requestChanges |
+
+public.read describes anonymous public access. Unknown keys deny. staff.grant, staff.revoke, account.recover and named Editor publication exceptions are deferred while owner decisions remain open. Contributor has no billing/admin/invite authority. Staff grants confer no private Reader/bookmark/history permissions; the person's own Reader identity is separate. Existing private-reader APIs beyond /me are not present. Receipt operations still require future operational scoping for staff.
+
+After the default-deny session guard, the global permission guard reloads current status, session, memberships and staff assignments from our database on **every protected request**. @RequirePermission checks actions and exact route organisation. Services must repeat client scope with PermissionService.organisation, which returns an organisationId predicate and active membership; missing/non-member/revoked scope returns 404. Caller identity is never authority. Release tables, draft assignment and operational scope enforcement remain later work.
+
+Staff actions require session MFA assurance. Only disposable test fixtures can currently populate it: Task 4 is blocked, so this is **not** a delivered MFA flow. The recent-MFA helper takes a future caller-supplied policy window and is applied to no endpoint.

@@ -37,3 +37,12 @@ The Website Flow supplies the public reading, save-resume and approval-to-public
 5. **Build skips.** §11D lists expected skips. Two independent lockfiles do not prove workspace detection or host configuration. Test frontend-only, backend-only, docs-only, mixed and deployment-config changes in staging.
 6. **Region and domains.** Earlier Sydney default and example NZ hostnames cannot establish a supported Render location, owner domain control or compliance. Resolve before provisioning or authentication rollout.
 7. **Activation and roles.** §11B summarises verified membership. The provisional owner decision permits scoped drafting/private preview during pending verification and gates submit. Treat the possible Super Admin title as ungranted until separately approved.
+
+
+## V3_1 check · 9 December 2026
+
+Only the V3 PDF is available locally: `C:\Users\Aditya\Downloads\The_Press_Release_EIN_Functional_Development_Specification_V3.pdf` (25 pages). No PDF was found in the workspace, no V3_1 copy in Downloads/Desktop, and this chat's local attachment inventory was empty. No cloud source was accessed. A section/page diff is **blocked**, not a finding of equality. The owner's statement that V3_1 prints Version 3.0 is supplied information, not independently verified.
+
+Extracted locally with pypdf and cross-checked with PyMuPDF. The cover (p. 1) prints **Version 3.0**; all footers on pp. 2–25 print **Version 3.0 | 7 December 2026**. pypdf warned about malformed font mappings; PyMuPDF confirmed version labels and relevant role text. No PDF was modified.
+
+Conflict 7 and the §8 row already partly recorded the naming issue. Explicit open conflict: **§11B p. 18 names Super Admin and Admin; §8 p. 12 and §14 p. 23 name Administrator.** Their relationship and staff role/exception grant and revocation authority are owner decision 1. No Super Admin, Finance or Support role is inferred. Scope differences in the unavailable V3_1 copy remain unassessed.

@@ -83,3 +83,8 @@ Part 1 relocated the frontend on phase-2/monorepo-move and reproduced its origin
 **2.2a delivered locally at `6ab99d8`.** Reader registration, verified-email login, PostgreSQL sessions and challenges, Argon2id, test mail and durable auth audit passed the local verification. Audit history started in 2.2a. The rollback regression is a continuing exit check. [Evidence](26-pr-2-2a-verification.md)
 
 **2.2b started locally.** The first increment added organisation and membership tables and a session-scoped membership list. The next increment adds a single-use local command to bootstrap one Administrator pending MFA. Staff MFA, invitations, membership writes and privileged actions remain future increments. Resolve outstanding recovery and grant decisions before enabling the corresponding flows. PR 2.3 retains releases, private reader records and domain-specific audit coverage. [Scope and acceptance](28-pr-2-2b-scope-and-decisions.md)
+
+
+## PR 2.2b continuation from 74ba308 · 9 December 2026
+
+The owner accepted the existing tip, including its historical bootstrap. Continue backend-only with permission catalogue/guards, pending publisher creation/verification, and Contributor team control. Add no bootstrap, staff invitation/grant/revocation or factor recovery. Four owner decisions remain open in docs/28. Task 4 stops because the selected thin NestJS identity layer has no TOTP/backup-code support; the rejected library spike cannot supply it. Invitation lifetime and verification evidence policy remain open. No PR 2.3 work is started. [Evidence](29-pr-2-2b-verification.md)

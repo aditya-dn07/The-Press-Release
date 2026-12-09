@@ -48,3 +48,8 @@ Test direct API access, tenant and reader isolation, concurrent writes, stale tr
 | Session | POST /auth/password/change | Current password and a new password. Success returns 204 and invalidates sessions. |
 
 Registration, change and reset confirmation enforce the approved 12–256 inclusive length on the new password. Writes require the configured Origin. Session-authenticated writes also require a matching session-bound CSRF token. The Nest error response uses code, message and requestId. Auth and protected responses use no-store. [Controller](../backend/src/auth/auth.controller.ts) · [Rollback proof](26-pr-2-2a-verification.md)
+
+
+## PR 2.2b increment 2 · permission boundary
+
+Global SessionGuard followed by PermissionGuard retains default-deny authentication, exact Origin/CSRF checks and no-store. @RequirePermission resolves current PostgreSQL status, memberships/staff assignments; organisation checks bind the exact route ID and are repeated by services. Non-member and missing tenant return the same safe 404 model. Unknown staff-grant/recovery keys deny. No new write endpoint exists in increment 2. Staff permissions deny without MFA assurance; no endpoint can create that assurance while Task 4 is blocked. GET /me/organisations remains session-scoped regardless of query IDs.

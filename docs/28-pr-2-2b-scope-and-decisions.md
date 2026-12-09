@@ -1,6 +1,23 @@
 # PR 2.2b · staff access and organisation membership
 
-**Status · Recommended defaults approved. Local implementation started from `3198029`.** The Reader authentication baseline is `6ab99d8`. Local increments cover membership storage and reads, then the first Administrator bootstrap. The table below retains the exit checks for the full PR. [Decision log](02-decision-log.md) · [Recorded authentication baseline](26-pr-2-2a-verification.md)
+## Current continuation · 9 December 2026
+
+**This section supersedes broader historical proposals below.** Owner accepted `74ba308` without reset. Backend and docs only; “PR” labels local work, not a platform action. Thin NestJS identity remains. No new bootstrap, staff invite issuance, staff-role grant/revoke endpoint, MFA reset or recovery workflow is authorised. The bootstrap already present at the accepted tip remains unchanged.
+
+Four owner decisions remain **open**:
+
+1. Staff role/exception grant and revocation authority, including Super Admin/Admin (§11B p. 18) versus Administrator (§8 p. 12, §14 p. 23).
+2. Single-operator approvals.
+3. Staff recovery proof and reviewers.
+4. Fresh-MFA actions and time window.
+
+**Policies proposed by the assistant, not approved:** historical grantor/reviewer names, single-operator contingencies, recovery procedure and assurance lifetime below remain proposals. None of these four decisions is approved by this continuation.
+
+Increment 2 implements the code catalogue mirrored in docs/13, current-database guards, staff assignment revocation metadata and tenant helper; verified locally: typecheck/lint/build passed, 42 unit and 20 e2e tests passed. Increment 3 adds pending organisation activation and verification. Increment 4 plans Contributor invitations/team control; invitation lifetime remains open and is not borrowed from auth token expiry. Verification evidence policy also remains open.
+
+Increment 5 is **blocked by its explicit stop condition**: the selected thin NestJS identity layer has no TOTP/backup-code support. Better Auth's documented plugin belonged to the rejected spike, not the landed layer. No replacement identity or custom factor flow is built. Staff permissions deny without session assurance, which no endpoint can mint. Reader sessions retain the existing Reader boundary; enrolment-only sessions, real factor checks and until-MFA elevation are not delivered. No recent-MFA window is set or applied. [Verification](29-pr-2-2b-verification.md)
+
+**Historical status · Recommended defaults approved. Local implementation started from `3198029`.** The Reader authentication baseline is `6ab99d8`. Local increments cover membership storage and reads, then the first Administrator bootstrap. The table below retains the exit checks for the full PR. [Decision log](02-decision-log.md) · [Recorded authentication baseline](26-pr-2-2a-verification.md)
 
 ## Decisions for the owner, in priority order
 

@@ -39,7 +39,8 @@ model AuthUser {
   sessions        AuthSession[]
   challenges      AuthChallenge[]
   memberships     OrganisationMembership[]
-  staffAssignment StaffAssignment?
+  staffAssignments StaffAssignment[] @relation("StaffSubject")
+  staffAssignmentsGranted StaffAssignment[] @relation("StaffGrantor")
 
   @@map("auth_user")
 }
@@ -59,6 +60,7 @@ model AuthSession {
   digest    String   @unique @db.Char(64)
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   expiresAt DateTime @db.Timestamptz(6)
+  mfaVerifiedAt DateTime? @map("mfa_verified_at") @db.Timestamptz(6)
 
   @@index([userId])
   @@map("auth_session")
@@ -123,11 +125,17 @@ model OrganisationMembership {
 }
 
 model StaffAssignment {
-  userId    String   @id @db.Uuid
-  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId    String   @db.Uuid
+  user      AuthUser @relation("StaffSubject", fields: [userId], references: [id], onDelete: Restrict)
   role      String
   state     String   @default("pending_mfa")
   createdAt DateTime @default(now()) @db.Timestamptz(6)
+  grantedBy String? @map("granted_by") @db.Uuid
+  grantor AuthUser? @relation("StaffGrantor", fields: [grantedBy], references: [id], onDelete: Restrict)
+  grantedAt DateTime @default(now()) @map("granted_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  @@id([userId, role])
 
   @@map("staff_assignment")
 }

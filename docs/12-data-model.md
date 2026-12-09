@@ -114,3 +114,10 @@ Edits after approval cannot silently replace an approved snapshot. Post-approval
 The team moved the audit base forward from 2.3 so registration, session and credential changes could share a transaction with the audit record. Prisma declares primary keys, user relations, digest and email uniqueness, and UTC-capable `timestamptz` fields. Reviewed SQL combines ordinary email uniqueness with a CHECK requiring lowercase, trimmed storage. Other CHECKs restrict account status and challenge purpose. An append-only trigger protects audit events. Session revocation deletes the row. A conditional challenge update checks purpose, expiry and consumption under an account lock within the action transaction.
 
 The Better Auth after-hook failure belongs to the archived spike. The fallback regression now demonstrates rollback of the inserted session on audit failure. [Prisma schema](../backend/prisma/schema.prisma) · [Reviewed migration](../backend/prisma/migrations/202612090002_auth_core/migration.sql) · [Verification](26-pr-2-2a-verification.md)
+
+
+## PR 2.2b increment 2 · physical changes
+
+Forward migration `202612090005_permission_boundary` preserves accepted bootstrap records. `staff_assignment` gains composite `(userId,role)` primary key, nullable `granted_by` (legacy out-of-band bootstrap has no user actor), UTC `granted_at` backfilled from creation, and nullable UTC `revoked_at`. Prisma declares the composite key, subject/grantor FKs and timestamp types. Reviewed SQL permits Administrator/Editor only, bounds revocation after grant and preserves the pending_mfa CHECK and permanent bootstrap audit index. No role mutation endpoint is added.
+
+`auth_session.mfa_verified_at` is nullable UTC assurance metadata. Prisma declares its type; reviewed SQL bounds a non-null value to session creation/expiry. Staff grants newer than assurance cannot use it. No endpoint writes assurance. Factor secrets/backup codes have no table because Task 4 is blocked. Org roles remain on membership. [Migration](../backend/prisma/migrations/202612090005_permission_boundary/migration.sql)

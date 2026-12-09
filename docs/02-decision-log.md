@@ -1,5 +1,11 @@
 # Decision log
 
+## PR 2.2b continuation · 9 December 2026
+
+Owner accepted `74ba308` without reset and authorised local backend continuation. The standing local-only rule prohibits remotes, cloud services, platform pull requests and merges. Current instructions supersede earlier broad defaults: staff-role/exception grantors/revokers and Super Admin/Admin vs Administrator; single-operator approvals; staff recovery proof/reviewers; and fresh-MFA actions/window all remain **open**. No new bootstrap, staff invites/grant/revoke endpoint or recovery workflow is authorised. Existing bootstrap is historical, not expanded.
+
+Permissions live in reviewed code mirrored by docs/13, with no enabled staff grant/recovery permission while authority is open. Pending drafting and per-member Contributor submit are authorised by the current task; submission requires verification. Invitation lifetime and verification evidence policy stay open. Task 4 stops because thin NestJS has no TOTP/backup-code support. [Current scope](28-pr-2-2b-scope-and-decisions.md)
+
 ## PR 2.2b owner approval · 9 December 2026
 
 The owner approved the recommended defaults in the [2.2b decision pack](28-pr-2-2b-scope-and-decisions.md) and authorised local backend work from `3198029`. Product Owner remains accountable until reassigned. The following open choices require a further owner decision.

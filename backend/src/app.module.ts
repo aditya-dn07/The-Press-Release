@@ -8,10 +8,13 @@ import { AuthSettings } from './auth/settings.js';
 import { HealthController } from './health.controller.js';
 import { MembershipController } from './organisations/membership.controller.js';
 import { PrismaService } from './prisma.service.js';
+import { PermissionGuard } from './permissions/permission.guard.js';
+import { PermissionService } from './permissions/permission.service.js';
 
 @Module({
   controllers: [HealthController, AuthController, MembershipController],
-  providers: [PrismaService, IdentityService, AuthSettings, { provide: MailPort, useClass: TestMailbox },
-    { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_FILTER, useClass: SafeErrorFilter }],
+  providers: [PrismaService, IdentityService, AuthSettings, PermissionService, { provide: MailPort, useClass: TestMailbox },
+    { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_GUARD, useClass: PermissionGuard },
+    { provide: APP_FILTER, useClass: SafeErrorFilter }],
 })
 export class AppModule {}

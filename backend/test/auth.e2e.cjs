@@ -411,3 +411,41 @@ it('reloads account status even when an existing session row is still present', 
   expect(await count('auth_session', 'WHERE "userId"=$1', [reader.id])).toBe(1);
   expect(await statusOf(api('/me', undefined, session))).toBe(401);
 });
+
+it('scopes client reads and writes to current membership and loses revoked access immediately', async () => {
+  const { PermissionService } = await import('../dist/permissions/permission.service.js');
+  const permissions = app.get(PermissionService);
+  const owner = await verified(), other = await verified();
+  const a = await login(owner), b = await login(other);
+  const subject = await identity.resolve(a.cookie.split('=')[1]);
+  const otherSubject = await identity.resolve(b.cookie.split('=')[1]);
+  const org = (await sql.query('INSERT INTO organisation (name) VALUES ($1) RETURNING id', ['Boundary fixture'])).rows[0].id;
+  await sql.query('INSERT INTO organisation_membership ("organisationId", "userId", role) VALUES ($1,$2,$3)', [org, owner.id, 'client_owner']);
+  expect((await permissions.organisation(subject, org, 'release.edit')).organisationId).toBe(org);
+  for (const action of ['org.profile','release.edit']) {
+    await expect(permissions.organisation(otherSubject, org, action)).rejects.toMatchObject({status:404});
+  }
+  await expect(permissions.organisation(subject, randomUUID(), 'release.edit')).rejects.toMatchObject({status:404});
+  await sql.query('UPDATE organisation_membership SET "revokedAt"=now() WHERE "organisationId"=$1', [org]);
+  await expect(permissions.organisation(subject, org, 'release.edit')).rejects.toMatchObject({status:404});
+  expect(await (await api('/me/organisations?userId='+owner.id+'&organisationId='+org, undefined, b)).json()).toEqual([]);
+});
+
+it('denies unassured staff and reloads revoked roles instead of trusting the session or caller', async () => {
+  const { PermissionService } = await import('../dist/permissions/permission.service.js');
+  const permissions = app.get(PermissionService), staff = await verified(), session = await login(staff);
+  const subject = await identity.resolve(session.cookie.split('=')[1]);
+  // Staff roles and assurance are test fixtures only; no HTTP workflow can write them.
+  await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [staff.id,'administrator']);
+  await expect(permissions.require(subject, 'org.verify')).rejects.toMatchObject({status:403});
+  await sql.query('UPDATE auth_session SET mfa_verified_at=clock_timestamp() WHERE "userId"=$1',[staff.id]);
+  await permissions.require(subject, 'org.verify');
+  for (const permission of ['bookmark.read','history.read','staff.grant','staff.revoke']) {
+    await expect(permissions.require(subject, permission)).rejects.toMatchObject({status:403});
+  }
+  await expect(permissions.require({...subject,userId:randomUUID()}, 'org.verify')).rejects.toMatchObject({status:401});
+  await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1',[staff.id]);
+  await expect(permissions.require(subject, 'org.verify')).rejects.toMatchObject({status:403});
+  await sql.query("UPDATE auth_user SET status='suspended' WHERE id=$1",[staff.id]);
+  expect(await statusOf(api('/me/organisations',undefined,session))).toBe(401);
+});
