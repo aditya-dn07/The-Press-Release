@@ -163,8 +163,10 @@ async function checkUnusedBootstrapPreconditions() {
 
 it('rolls bootstrap back on audit failure and commits exactly once across concurrent operator processes', async () => {
   await checkUnusedBootstrapPreconditions();
-  const candidates = [await verified(), await verified()];
-  const sessions = [await login(candidates[0]), await login(candidates[1])];
+  const candidates = [];
+  for (let i = 0; i < 10; i++) candidates.push(await verified());
+  const sessions = [];
+  for (const candidate of candidates) sessions.push(await login(candidate));
   const action = 'first_admin_bootstrapped';
   const auditCount = () => count('audit_event', 'WHERE action=$1', [action]);
   await auditFailure(action, async () => {
@@ -174,28 +176,28 @@ it('rolls bootstrap back on audit failure and commits exactly once across concur
     expect(await statusOf(api('/me', undefined, sessions[0]))).toBe(200);
   });
 
-  // Hold both CLI connections at the contested lock so a sequential run cannot pass.
+  // Hold all ten CLI connections at the contested lock so a sequential run cannot pass.
   await sql.query('BEGIN');
   let attempts;
   try {
     await sql.query('LOCK TABLE staff_assignment IN SHARE MODE');
     attempts = Promise.all(candidates.map(user => bootstrap(user.id)));
     let waiting = 0;
-    for (let poll = 0; poll < 100 && waiting < 2; poll++) {
+    for (let poll = 0; poll < 300 && waiting < 10; poll++) {
       const locks = await sql.query(`SELECT count(*)::int AS n FROM pg_locks
         WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
           AND relation = 'staff_assignment'::regclass AND mode = 'ShareRowExclusiveLock' AND NOT granted`);
       waiting = locks.rows[0].n;
-      if (waiting < 2) await delay(20);
+      if (waiting < 10) await delay(20);
     }
-    expect(waiting).toBe(2);
+    expect(waiting).toBe(10);
   } finally {
     await sql.query('ROLLBACK');
   }
   const results = await attempts;
-  expect(results.map(result => result.code).sort()).toEqual([0, 1]);
+  expect(results.map(result => result.code).sort()).toEqual([0, ...Array(9).fill(1)]);
   const winner = results.findIndex(result => result.code === 0);
-  const loser = 1 - winner;
+  const loser = winner === 0 ? 1 : 0;
   expect(results[loser].stderr).toContain('closed');
   const id = candidates[winner].id;
   expect((await sql.query('SELECT "userId", role, state FROM staff_assignment')).rows)
@@ -207,12 +209,17 @@ it('rolls bootstrap back on audit failure and commits exactly once across concur
   const readerSession = await login(candidates[winner]);
   expect((await (await api('/me', undefined, readerSession)).json()).role).toBe('Reader');
 
+  await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1', [id]);
+  expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
+  await sql.query("UPDATE auth_user SET status='suspended' WHERE id=$1", [id]);
+  expect(await bootstrap(candidates[loser].id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
+
   // Even losing the last assignment must not turn bootstrap into account recovery.
   await sql.query('DELETE FROM staff_assignment WHERE "userId"=$1', [id]);
   expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
   expect(await count('staff_assignment')).toBe(0);
   expect(await auditCount()).toBe(1);
-  console.info('Bootstrap audit fault: 0 assignments, 0 events, original session 200. Concurrent CLI: 2 waiting, 1 winner, 1 refusal, 1 Administrator pending MFA, 1 audit event.');
+  console.info('Bootstrap audit fault: 0 assignments, 0 events, original session 200. Concurrent CLI: 10 waiting, 1 winner, 9 refusals, 1 Administrator pending MFA, 1 audit event. Retry after revocation, suspension and assignment deletion: refused.');
 });
 
 it('preserves a verified 2.2a Reader and gives them an empty organisation list after upgrade', async () => {

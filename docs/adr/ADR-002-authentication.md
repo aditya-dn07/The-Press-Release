@@ -1,6 +1,6 @@
 # ADR-002 · Authentication, RBAC and staff MFA
 
-**Status** · Owner approved the thin NestJS fallback for PR 2.2a. Implemented locally in `6ab99d8`. Staff MFA and role policy are open for PR 2.2b.
+**Status** · Thin custom NestJS identity (not a third-party auth library), owner-selected and implemented locally in `6ab99d8`. At b3a15d2 no real MFA flow exists. Current closeout provisionally authorises TOTP/backup codes on that layer; staff authority, recovery and fresh-MFA policy remain open. Later Better Auth status paragraphs are historical failed conditions, not active approval. [Review](../30-identity-and-bootstrap-review.md)
 
 ## Context
 

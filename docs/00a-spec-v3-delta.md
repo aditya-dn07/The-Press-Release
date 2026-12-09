@@ -46,3 +46,7 @@ Only the V3 PDF is available locally: `C:\Users\Aditya\Downloads\The_Press_Relea
 Extracted locally with pypdf and cross-checked with PyMuPDF. The cover (p. 1) prints **Version 3.0**; all footers on pp. 2–25 print **Version 3.0 | 7 December 2026**. pypdf warned about malformed font mappings; PyMuPDF confirmed version labels and relevant role text. No PDF was modified.
 
 Conflict 7 and the §8 row already partly recorded the naming issue. Explicit open conflict: **§11B p. 18 names Super Admin and Admin; §8 p. 12 and §14 p. 23 name Administrator.** Their relationship and staff role/exception grant and revocation authority are owner decision 1. No Super Admin, Finance or Support role is inferred. Scope differences in the unavailable V3_1 copy remain unassessed.
+
+## V3_1 check — closeout 2026-12-09 UTC
+
+**not run: files not available**. Decision C supplies `<PATH-TO-V3-PDF>` and `<PATH-TO-V3_1-PDF>`, not two existing paths. The required two-file precondition is absent. No new extraction, page diff, printed-label comparison or equality claim was made. The earlier single-V3 observations above remain historical evidence only. This does not block independent backend work.

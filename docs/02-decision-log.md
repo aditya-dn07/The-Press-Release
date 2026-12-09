@@ -209,3 +209,15 @@ Organisation status uses the task's pending_verification spelling through a forw
 ## Increment 4 partial scope
 
 Invitation lifetime remains open; no issuance/reissue or delivery endpoint is enabled and no value is borrowed from auth challenges. Acceptance tests use explicit fixture expiries. Owner can grant/revoke Contributor submit and revoke scoped memberships under the current task's authority. Last Owner removal is prevented, including concurrent attempts; ownership transfer and role demotion remain out of scope. The four named staff decisions stay open. Selected identity has no TOTP/backup codes, so Task 4 remains blocked rather than replaced with custom MFA.
+
+## Phase 2E-c owner decisions — 2026-12-09 UTC
+
+This continuation supersedes old increment-4/5 stop reasons; historical results remain historical.
+
+| Decision | Scope | Status |
+|---|---|---|
+| A | Invitation lifetime 7 days; configurable startup-validated TTL, at most one active organisation/email invite; atomic reissue invalidation. Proposed technical validation bounds: 60–2,592,000 seconds (1 minute–30 days), not new policy. | Provisionally approved - pending owner confirmation |
+| B | TOTP RFC 6238 on existing thin NestJS layer, evaluated maintained library, separate encryption key, hashed single-use backup codes. No disable/reset/recovery endpoint or applied recent-MFA window. | Provisionally approved - pending owner confirmation |
+| C | Supplied V3 and V3_1 paths are literal placeholders; neither identifies two available files. PDF diff not run: files not available. | Unverified; no inferred specification equality |
+
+Still open: (1) staff role/exception grant/revoke authority and Super Admin/Administrator mapping; (2) single-operator approvals; (3) staff recovery proof/reviewers; (4) fresh-MFA actions/window; (5) organisation verification evidence/reopening. No staff-invite, staff-role mutation or recovery workflow is authorised. MFA technical proposals and key custody remain subject to owner review, not invented operating policy. Bootstrap findings and mixed historical approval wording are in docs/30; no bootstrap fix is made.
