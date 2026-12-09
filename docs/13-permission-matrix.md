@@ -1,5 +1,7 @@
 # Proposed server permissions
 
+The matrix below describes target grants. At `6ab99d8` only the Reader authentication boundary described at the end is implemented. [PR 2.2b proposal](28-pr-2-2b-scope-and-decisions.md)
+
 G = Guest, R = Registered Reader, O = Client Owner, C = Client Contributor, E = Editor/Reviewer, A = Administrator. ✓ is a default grant in scope; * is an explicit per-member or named grant. A dash denies. Client roles share their personal Reader identity. Staff can use their own reader account if entitled; staff privileges never grant access to someone else's bookmarks, follows or history.
 
 | Permission | G | R | O | C | E | A | Scope and sensitive audit event |
@@ -26,8 +28,6 @@ G = Guest, R = Registered Reader, O = Client Owner, C = Client Contributor, E = 
 
 Suspension, grant changes, owner transfer and revocation take effect on subsequent protected operations. Use transactions for ownership invariants and audit. Tests in later PRs must cover two organisations, expired sessions, revoked grants, unverified submit, stale revisions and default-denied staff access to private reading data. Product Owner until reassigned oversees grants and recovery, using the corresponding named role.
 
-## PR 2.2a boundary
+## Implemented Reader boundary at `6ab99d8`
 
-Currently the two health endpoints are public. Reader session and account checks are proposed. The target Nest default-deny guard resolves the session, reads the current user status on every protected request, rejects suspended or unverified identities, and supplies the verified Reader subject. No posted identity or role is authoritative. A mounted Express auth router can bypass Nest guards: expose only the approved contracted operations and perform required Nest/service checks there. Staff MFA, grants, organisation-scoped membership, staff invitations and first-admin provisioning remain 2.2b.
-
-**V2 evidence:** the throwaway Nest guard resolved the session and loaded the current user from PostgreSQL on /me. Persisted suspension denied the next request. Session creation did not roll back on an audit-hook failure. Gate J stopped the implementation; permissions in the shipped scaffold remain as previously recorded.
+Nest's global guard requires a current database session for unannotated routes and resolves an active, verified subject on each protected request. Public entry points cover health and the registration, verification, sign-in and reset flows. The owner of a session can inspect or revoke their own sessions. The service scopes mutations to that subject. An internal suspension action revokes sessions and outstanding challenges. Staff-facing suspension, staff MFA, role grants and tenant permissions remain future work. A Reader's private data stays scoped to that Reader when roles are added. [Auth tests](../backend/test/auth.e2e.cjs)

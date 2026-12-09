@@ -1,12 +1,13 @@
 # Data model and release transitions
 
-Design for specification §10 and §§3A–3C. PR 2.1 implements the local NestJS backend and a reference-only Prisma migration for Region and Industry on the scaffold branch. Later records below are proposals. The shared reader/client identity remains a target. Stage 1 covers owned-site publication.
+Target model for §10 and §§3A–3C, with local implementation status by PR. Region and Industry arrived in 2.1. The physical Reader authentication schema arrived in `6ab99d8`. The ERD includes future organisation, staff, release and reader features.
 
 ## Relationships
 
 ```mermaid
 erDiagram
-    USER ||--o{ IDENTITY : authenticates
+    USER ||--o| CREDENTIAL : authenticates
+    USER ||--o{ AUTH_CHALLENGE : receives
     USER ||--o{ SESSION : holds
     USER ||--o{ STAFF_GRANT : receives
     USER ||--o{ MEMBERSHIP : joins
@@ -50,10 +51,10 @@ Use UUID PKs, explicit FKs and `timestamptz` for every instant. Keep DB sessions
 |---|---|
 | 2.1 Region · implemented | Database-generated UUID, two-character country, slug, name, createdAt and updatedAt (timestamptz). Unique country/slug. Seed 16 NZ values. |
 | 2.1 Industry · implemented | Database-generated UUID, unique slug, name, createdAt and updatedAt (timestamptz). The two fixtures use placeholder- slugs and [Placeholder] names. The earlier proposed is_placeholder field is outside this PR's model. |
-| 2.2 user / identity | User UUID, name, verified email and verification time, account state, registration and last activity. Identity FK user, unique issuer/subject. New organisation access retains the user ID. |
-| 2.2 organisation | UUID, stable slug, display/legal name, business details as approved, website/social links, address, region, industry, verification status/decision actor/time, closure state. Active newsroom fields are publicly allowlisted. |
-| 2.2 membership / staff_grant | Unique organisation/user; role, membership state, can_submit, grantor and grant time. Staff role and named publish exception independently keyed to user. Last-owner transfer/closure uses a transaction with an organisation lock. |
-| 2.2 session | Opaque session reference/hash or provider handle, user, MFA assurance, issued/expiry/revoked instants. Never store raw recovery tokens in logs. Record sensitive grants from 2.2 through an audit boundary; introduce minimal durable security event storage in 2.2 if grants are enabled before the full 2.3 audit table. |
+| 2.2a auth_user / credential · implemented | UUID, canonical unique email, name, status, emailVerifiedAt and createdAt. One password verifier per user keyed by userId. |
+| 2.2b organisation · proposed | UUID, stable slug, display/legal name, business details as approved, website/social links, address, region, industry, verification status/decision actor/time, closure state. Active newsroom fields are publicly allowlisted. |
+| 2.2b membership / staff_grant · proposed | Unique organisation/user; role, membership state, can_submit, grantor and grant time. Staff role and named publish exception independently keyed to user. Last-owner transfer/closure uses a transaction with an organisation lock. |
+| 2.2a auth_session / auth_challenge · implemented | Unique keyed digests, user FK and expiry. Sessions store creation time and are deleted on revocation. Each challenge has a purpose and nullable consumedAt. Session MFA assurance is proposed for 2.2b. |
 | 2.3 release | Organisation, creator, slug unique in public namespace, status, private editable content, revision counter, current approved/public version references, created/updated, withdrawn_reason, withdrawn_by, withdrawn_at, public removal mode. Withdrawal fields required together. One stable article ID is the release PK. |
 | 2.3 release_version | Organisation/release, immutable snapshot of submitted headline, summary, body, language/type, byline, contact, boilerplate, categories, media, SEO, declarations and proposed date. Unique release/version number. Insert on submit/resubmit in same transaction as state change. DB grants/trigger prevent UPDATE/DELETE of submitted snapshots through application roles. |
 | 2.3 review_record | Organisation, reviewed version FK, reviewer, assignment, checklist, action, reason/comments, client response link, UTC event time. Append subsequent comments/responses; reject/request-changes requires a reason. |
@@ -61,7 +62,8 @@ Use UUID PKs, explicit FKs and `timestamptz` for every instant. Keep DB sessions
 | 2.3 release_taxonomy | Organisation/version plus industry, region or future topic/tag/place reference. Unique version/target, valid FK for target type. Country/region/city hierarchy, topic and tag catalogues are managed references; city belongs to region. |
 | 2.3 reader_profile / reader_preference | One per user. Optional avatar/location, visibility controls; topic choices and alert frequency. Newsletter consent is tracked separately. No required phone or business fields. |
 | 2.3 bookmark / follow | Private bookmark unique (user_id, article_id), saved_at. Follow unique (user_id, target_type, target_id), created_at. Target types company, industry and place; enforce a real target via typed FKs or target registry. Retain withdrawn bookmark tombstone with no story body. |
-| 2.3 consent_event / audit_event | Immutable consent purpose, notice version, grant/withdraw, subject and time. Append-only audit records store actor or service identity, scope, action/object/revision, safe old/new values, reason, time and correlation ID. Deny update/delete to application roles. Adviser to decide handling of identifiers on erasure. |
+| 2.2a audit_event · implemented | UUID, nullable actor and object UUIDs, action and createdAt. The PostgreSQL trigger rejects UPDATE, DELETE and TRUNCATE. |
+| 2.3 consent_event / expanded audit coverage · proposed | Immutable consent purpose, notice version, choice, subject and time. Extend audit coverage to later domain actions as they arrive. Adviser to decide attribution on erasure. |
 | 2.4 integration fixtures | Repeat 2.1 reference seed and add synthetic multi-organisation, permission, lifecycle and reader test scenarios; validate isolation, integrity and health. No live reader data. |
 | P6 publish_job / publication | Organisation, approved revision, UTC due time, entered timezone, job key unique, lock/attempt/error/cancellation fields. At most one live job per release. Publication records one outcome per idempotency key and one current public revision per release, permalink, time and status. |
 | P4–6 notification | Recipient, organisation for client events, triggering event, channel/template, send state, attempts/error/sent_at. Unique logical recipient/event/channel. Reader-only notices are user-scoped. |
@@ -76,14 +78,14 @@ Use UUID PKs, explicit FKs and `timestamptz` for every instant. Keep DB sessions
 
 | Location | Constraints and responsibility | Verification in the relevant PR |
 |---|---|---|
-| `backend/prisma/schema.prisma` | UUID primary keys, nullability, enums, `@db.Timestamptz(6)`, ordinary indexes, composite unique keys, FKs and explicit deletion behaviour. Declare unique country/slug, organisation/member, release/version, issuer/subject and bookmark user/article. Use composite (organisation_id,parent_id) relations to matching tenant-qualified parent keys. Review records reference the exact submission version. | Migrate from empty and inspect the resulting constraints. Reject duplicates and cross-organisation/version mismatches using DB writes. |
+| `backend/prisma/schema.prisma` | UUID primary keys, nullability, enums, `@db.Timestamptz(6)`, ordinary indexes, composite unique keys, FKs and explicit deletion behaviour. Declare unique country/slug, organisation/member, release/version and bookmark user/article. Use composite (organisation_id,parent_id) relations to matching tenant-qualified parent keys. Review records reference the exact submission version. | Migrate from empty and inspect the resulting constraints. Reject duplicates and cross-organisation/version mismatches using DB writes. |
 | Schema plus reviewed SQL | For polymorphic follows use three nullable typed FKs (company/industry/location), a discriminator and a SQL CHECK enforcing exactly the matching FK. Use one partial unique (user, typed target) index for each type. Together they enforce uniqueness of (user, type, target) without orphan targets. Use the same discipline on typed taxonomy links. | Reject duplicate follows under concurrency, dangling targets and invalid combinations. |
 | Hand-edited migration SQL | CHECK withdrawal reason/actor/time as a unit and required in withdrawn state. Partial unique indexes for one active schedule/current publication. Guard immutable submission versions and append-only audits with privileges and database triggers; separate runtime and migration roles. Commit SQL with generated migrations and review drift against a recreated database. | Attempt UPDATE/DELETE with runtime role; reject invalid withdrawal, duplicate live schedule and a second current publication. |
 | NestJS service transaction | Resolve actor and tenant, lock release/expected revision, verify entitlement and state, snapshot content on submit/resubmit and append a versioned review/audit/outbox event in the appropriate transaction. Enforce last-owner transfer, published-only public access, personal reader scope and chosen schedule at execution. | Exercise simultaneous transitions, rollback and retries across two organisations. Verify unapproved bytes never reach public endpoints. |
 
 ### Delivery order
 
-PR 2.1 creates the backend scaffold and reference schema after the frontend move. PR 2.2 adds identity, organisations, memberships and sessions with minimal security audit evidence for enabled grants. PR 2.3 adds releases, immutable versions, reviews, media, full audit and private reader data. PR 2.4 adds repeatable reference and synthetic integration seeds, health checks, CI and first isolated staging deployments. The §11D worker milestone is discussed in [the plan](05-implementation-plan.md).
+PR 2.1 delivered the local scaffold and reference schema. PR 2.2a delivered identity, credentials, sessions, challenges and the audit base. PR 2.2b proposes organisations, memberships and named staff permissions. PR 2.3 adds release versions, reviews, media, private reader data and their audit coverage. PR 2.4 owns wider integration fixtures, CI and first isolated staging deployments. [Implementation plan](05-implementation-plan.md)
 
 ## State machine
 
@@ -106,10 +108,8 @@ The service verifies the current session, organisation, role, verification and e
 
 Edits after approval cannot silently replace an approved snapshot. Post-approval revision/re-review policy needs owner approval before introducing additional transitions. Withdrawn and Rejected have no outgoing transition here.
 
-## PR 2.2a sequence amendment
+## Physical schema at `6ab99d8`
 
-**Flagged deviation:** the earlier PR table assigns audit_event to 2.3. Its first migration now belongs to 2.2a alongside user, credential, session and verification/reset state, so sensitive auth actions have durable evidence from day one. Consent and release audit coverage still arrive with their features. The following is design only. Map relations, IDs, unique token digests and UTC timestamptz with Prisma. Enforce case-independent unique email through reviewed SQL and forbid UPDATE, DELETE and TRUNCATE of audit_event with database triggers and restricted grants. Store suspension state and emailVerifiedAt explicitly. Where an adapter requires a verified boolean, define atomic synchronisation with the timestamp. Store no password, token, email or raw request in audit metadata. Organisations and membership belong to 2.2b.
+The team moved the audit base forward from 2.3 so registration, session and credential changes could share a transaction with the audit record. Prisma declares primary keys, user relations, digest and email uniqueness, and UTC-capable `timestamptz` fields. Reviewed SQL combines ordinary email uniqueness with a CHECK requiring lowercase, trimmed storage. Other CHECKs restrict account status and challenge purpose. An append-only trigger protects audit events. Session revocation deletes the row. A conditional challenge update checks purpose, expiry and consumption under an account lock within the action transaction.
 
-### V2 challenge and audit findings (design only)
-
-Proposed verification_challenge belongs to the user and stores unique token hash, purpose (verify_email or reset_password), expires_at and nullable consumed_at (UTC timestamptz). Prisma expresses relations, digest uniqueness and temporal fields. Reviewed SQL covers purpose/status CHECKs, the lower(email) unique index and append-only audit triggers for UPDATE/DELETE/TRUNCATE. Consume with a conditional UPDATE and recheck active status under a user-row lock; commit credential/session change, consumption and audit atomically. The throwaway SQL verified these challenge guarantees. The separate Better Auth session after-hook failed atomicity; the owning service must prove rollback before implementation.
+The Better Auth after-hook failure belongs to the archived spike. The fallback regression now demonstrates rollback of the inserted session on audit failure. [Prisma schema](../backend/prisma/schema.prisma) · [Reviewed migration](../backend/prisma/migrations/202612090002_auth_core/migration.sql) · [Verification](26-pr-2-2a-verification.md)

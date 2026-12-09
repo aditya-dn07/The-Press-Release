@@ -1,6 +1,6 @@
-# Proposed NestJS REST API conventions
+# NestJS REST API conventions
 
-Recommendations for §§11A–D. The two health endpoints below were verified locally in Phase 2B. Domain endpoints remain proposals. The target frontend renders pages and calls the API. The backend owns persistence, sessions, authorisation, business transitions and health.
+Recommendations for §§11A–D. The health and Reader authentication routes are implemented locally. Other module and domain contracts below remain proposals.
 
 ## Module ownership
 
@@ -32,10 +32,15 @@ Propose a versioned `/v1` API prefix for domain resources, with `GET /health` un
 
 Test direct API access, tenant and reader isolation, concurrent writes, stale transitions, pagination ties and withdrawal between pages. Run browser tests for cookie delivery and a resumed guest save after the origin design is approved. [Permission matrix](13-permission-matrix.md) · [Session topology](adr/ADR-006-cross-origin-sessions-and-domains.md) · [NestJS validation](https://docs.nestjs.com/techniques/validation)
 
-## Proposed 2.2a contracts · pending gate
+## Implemented authentication endpoints at `6ab99d8`
 
-Public POST /auth/register, /auth/verification/resend, /auth/password-reset/request return generic acknowledgements independent of account existence. POST /auth/verify, /auth/login and /auth/password-reset/confirm validate opaque secrets and expiry; verification must precede issuing a session. Session-required POST /auth/logout, /auth/logout-everywhere, /auth/password/change, GET /auth/sessions, DELETE /auth/sessions/:id and GET /me operate on the server-derived subject. Validate every body and ensure ownership before session revocation. Apply Origin/CSRF checks to cookie mutations and uniform throttling to public auth endpoints. Use the error envelope above; do not pass through arbitrary library errors or expose its router as an unguarded alternate API. Only /health and /health/ready currently exist in this backend.
+| Access | Method and path | Result |
+|---|---|---|
+| Public | POST /auth/register, /auth/verification/resend, /auth/password-reset/request | Valid requests return a generic 202 regardless of whether the address exists. |
+| Public | POST /auth/verify-email, /auth/password-reset/confirm | One-use, purpose-bound token. Success returns 204. Reuse, expiry or ineligible account returns 400. GET never consumes the challenge. |
+| Public | POST /auth/login | Verified active credentials return 200, a cookie after commit and a CSRF token. Invalid or ineligible credentials return 401. |
+| Session | GET /me, GET /auth/sessions | Own Reader identity and CSRF token, or own active-session summaries. |
+| Session | DELETE /auth/sessions/:id, POST /auth/logout, POST /auth/logout-everywhere | Successful revocation returns 204. The browser cookie is cleared when its session is revoked. |
+| Session | POST /auth/password/change | Current password and a new password. Success returns 204 and invalidates sessions. |
 
-## Amended identity contract after v2
-
-Proposed POST /auth/verify-email consumes an application-owned, purpose-bound challenge. A web GET may display a page; the backend must not expose a native GET that consumes a token. Apply the same single-use database rule to reset confirmation. Require current active status, expiry and atomic consumption together with the mutation and audit event. Return a uniform invalid-challenge error on consumed, expired or ineligible tokens. The throwaway Nest facade verified these exchanges; the shipped scaffold has no auth routes.
+Registration, change and reset confirmation enforce the approved 12–256 inclusive length on the new password. Writes require the configured Origin. Session-authenticated writes also require a matching session-bound CSRF token. The Nest error response uses code, message and requestId. Auth and protected responses use no-store. [Controller](../backend/src/auth/auth.controller.ts) · [Rollback proof](26-pr-2-2a-verification.md)

@@ -1,12 +1,12 @@
 # ADR-002 · Authentication, RBAC and staff MFA
 
-**Status** · Provisionally approved – pending owner confirmation, subject to spike result
+**Status** · Owner approved the thin NestJS fallback for PR 2.2a. Implemented locally in `6ab99d8`. Staff MFA and role policy are open for PR 2.2b.
 
 ## Context
 
 One person can read and publish under the same user ID. NestJS owns the session and evaluates permissions. **Superseded by V3:** the framework-neutral authentication shortlist for an undivided application.
 
-## Options
+## Historical candidates
 
 | Candidate | Fit | Dependency or trade-off |
 |---|---|---|
@@ -15,7 +15,7 @@ One person can read and publish under the same user ID. NestJS owns the session 
 
 ## Decision
 
-Owner selects after comparing recovery operations, privacy, cost and integration evidence. Backend sets Secure, HttpOnly opaque session cookies with the domain/SameSite policy in ADR-006. Rotate on login or privilege change, revoke on logout, suspension and recovery. Use expiring, single-use verification links and rate-limited recovery, and deny privileged access before verification. Provision staff individually by invitation, require staff MFA, and invalidate affected sessions after a password reset. Use Nest guards for authentication and coarse permissions; services recheck current org/member grants and MFA on sensitive actions.
+Nest issues opaque sessions only to verified, active Readers. Argon2id uses 19,456 KiB, two iterations and parallelism one. New passwords must be 12–256 characters inclusive. Each sensitive action and its audit event commit in one PostgreSQL transaction. Login sets the cookie after commit. The local fault-injection test also checked the success path after restoring audit writes. [Verification](../26-pr-2-2a-verification.md) · [Proposed staff controls](../28-pr-2-2b-scope-and-decisions.md)
 
 ## Consequences
 
@@ -29,10 +29,10 @@ Before acceptance test email verification, recovery and factor reset, session fi
 
 Checked 7 December 2026. [Nest authorisation](https://docs.nestjs.com/security/authorization) · [Better Auth Nest integration](https://better-auth.com/docs/integrations/nestjs) · [Email/password](https://better-auth.com/docs/authentication/email-password) · [Two-factor authentication](https://better-auth.com/docs/plugins/2fa) · [Auth0 MFA](https://auth0.com/docs/secure/multi-factor-authentication)
 
-## 2.2a gate · STOP
+## Historical first Better Auth gate · STOP
 
 Better Auth is a conditional preference only. Verification replay returned success, and PostgreSQL persistence and account-status enforcement remain blocked. See the [spike evidence](../25-auth-spike-report.md). Owner must explicitly select hashing and approve any change to the single-use contract or fallback before implementation.
 
 ## Single authorized retest · 9 December 2026
 
-**Status: Provisionally approved - pending owner confirmation** applies to the conditional owner preference. The condition failed. Gate J left a database session row when a login audit insert failed. Strict application-owned POST challenge consumption passed on PostgreSQL. The installed scrypt profile did not match the reviewed OWASP profiles; the spike used benchmarked Argon2id. No production library was approved. Owner decision required on the [fallback brief](../27-auth-fallback-brief.md).
+**Status: Provisionally approved - pending owner confirmation** applies to the conditional owner preference. The condition failed. Gate J left a database session row when a login audit insert failed. Strict application-owned POST challenge consumption passed on PostgreSQL. The installed scrypt profile did not match the reviewed OWASP profiles; the spike used benchmarked Argon2id. No production library was approved. The owner subsequently chose the thin NestJS fallback in the [decision brief](../27-auth-fallback-brief.md).

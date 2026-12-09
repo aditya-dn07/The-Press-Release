@@ -246,3 +246,7 @@ Both installs printed the same npm allow-scripts notice for sharp and unrs-resol
 On 7 December 2026, clean installs at 77a45f4 reproduced the Phase 2B audit. After the four dependency commits through ce708ae, the frontend production audit returned zero findings. The full frontend audit returned one low finding. The full backend audit returned one low, 18 moderate and three high findings. Its production-only audit returned the same three high package findings as before, all attributed to a single advisory on the Effect version pinned through Prisma. Runtime reachability at the current API endpoints is unknown.
 
 Frontend typecheck and production build passed. The build prerendered 17 entries covering 14 authored pages. Frontend ESLint retained its 35 errors and 25 warnings. Backend typecheck, lint, build, 17 unit tests and two end-to-end tests passed. The scoped manifest changes, initial advisory inventory, remaining chains, fresh-worktree verification and decision on the separate main hotfix are recorded in the [Phase 2C triage](20-dependency-triage.md).
+
+## Reader identity baseline · local commit `6ab99d8`
+
+The root prototype observations above are historical. The Nest backend now contains a verified Reader auth core, PostgreSQL sessions and a transactional audit trail. The recorded local build and typecheck passed, lint exited 0, and Jest passed 27 unit and 15 end-to-end tests. Staff MFA and organisation-level access are proposed for 2.2b. [Rollback proof and original run](26-pr-2-2a-verification.md)

@@ -1,6 +1,10 @@
 # PR 2.2a fallback decision
 
-**Recommendation for owner approval: a thin Nest authentication layer using established primitives and application-owned PostgreSQL transactions.** The project requires the credential or session mutation and its audit event to commit or roll back together. Spike v2 demonstrated this for our challenge transaction and found a surviving session when the library after-hook failed. A hosted provider introduces a second transaction boundary for recovery. No fallback has been selected or installed.
+**Decision recorded.** The owner approved the thin NestJS fallback, Argon2id and transactional audit. Local commit `6ab99d8` implemented it and proved the login rollback criterion. The comparison below records the basis for selection. [Rollback evidence](26-pr-2-2a-verification.md) · [ADR-002](adr/ADR-002-authentication.md)
+
+## Original evaluation before the owner's decision
+
+The brief recommended a thin Nest authentication layer using established primitives and application-owned PostgreSQL transactions. Spike v2 demonstrated atomic challenge consumption and found a surviving session when the library after-hook failed. Hosted recovery would introduce a second transaction boundary.
 
 | Owner decision | Hosted Auth0 plus Nest session | Thin Nest layer on established primitives |
 |---|---|---|

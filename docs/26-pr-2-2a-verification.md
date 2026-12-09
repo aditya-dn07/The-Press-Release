@@ -1,6 +1,34 @@
 # PR 2.2a · local verification, 9 December 2026
 
-**STOP.** The transcripts cover the throwaway compatibility experiment and existing scaffold. No application auth implementation or new migration exists on the identity-core branch.
+## PR 2.2a fallback verification at `6ab99d8`
+
+The owner selected the thin NestJS implementation after the second Better Auth spike. The results here come from the local run recorded with the implementation. This documentation review checked the committed code and assertions. [Backend verification record](../backend/README.md) · [Database and HTTP tests](../backend/test/auth.e2e.cjs)
+
+### Login audit rollback
+
+The test registered and verified a fresh Reader, then added a disposable PostgreSQL CHECK constraint that rejects `login_success`. The login transaction inserted the session before attempting the audit insert. The controller writes the cookie only after that transaction commits. An independent SQL connection counted records for the same Reader after the HTTP response. [Transaction](../backend/src/auth/identity.service.ts) · [Controller](../backend/src/auth/auth.controller.ts)
+
+| Observed case | Login HTTP | Set-Cookie headers | Persisted sessions | Committed login_success events |
+|---|---:|---:|---:|---:|
+| Database rejected audit insert | 500 | 0 | 0 | 0 |
+| Constraint removed, same credentials retried | 200 | 1 | 1 | 1 |
+
+The control cookie also returned 200 from `GET /me`. Separate tests injected audit failures during registration, reset, password change and logout. PostgreSQL rejected UPDATE, DELETE and TRUNCATE against audit history.
+
+### Other recorded results
+
+| Check | Result at the implementation commit |
+|---|---|
+| Clean install, typecheck, lint, build | Exit 0 for each. Jest passed 27 unit and 15 end-to-end tests. |
+| Verify and reset replay, tested separately | Ten simultaneous POSTs produced one 204 and nine 400 responses per purpose. Each subsequent replay returned 400. Each challenge produced one success audit event and zero cookies. |
+| Session lifecycle | Register 202 → verify 204 → login 200 → /me 200 → logout 204 → /me 401. |
+| Migrations | Empty database and seeded 2.1 upgrade passed. A repeat deploy applied nothing. The upgrade preserved 16 regions and two placeholder industries. |
+| Health | With PostgreSQL up, both probes returned 200. With it down, liveness returned 200 and readiness 503. All used no-store. |
+| Backend audit, before and after | Full dependency tree had 1 low, 18 moderate, 3 high and 0 critical. Production dependencies had 3 high and 0 at other severities. These are historical counts from the recorded run. |
+
+## Historical compatibility and scaffold transcripts
+
+The following STOP results belong to the earlier candidate experiments.
 
 ## Preconditions
 

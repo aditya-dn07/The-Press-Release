@@ -16,7 +16,7 @@ Vercel renders public and private pages. NestJS authenticates the user. The defa
 
 ## Decision
 
-Prefer same-site custom domains if ownership is confirmed and private rendering can use the agreed cookie path. Prefer testing the same-origin proxy when authenticated SSR is required. Approve the topology before PR 2.2. Keep tokens outside browser storage. Frontend rendering forwards only a cookie it actually receives; a server-side fetch does not automatically inherit browser cookies.
+Prefer same-site custom domains if ownership is confirmed and private rendering can use the agreed cookie path. Prefer testing the same-origin proxy when authenticated SSR is required. Approve the hosted topology before staging browser or SSR integration. Keep tokens outside browser storage. Frontend rendering forwards only a cookie it actually receives; a server-side fetch does not automatically inherit browser cookies.
 
 ## Consequences
 
@@ -35,3 +35,5 @@ Checked 7 December 2026. [MDN CORS](https://developer.mozilla.org/en-US/docs/Web
 Local development topology verified for HTTP requests in the throwaway spike: API bound to loopback on an ephemeral port, allowed Origin http://localhost:31337, credentials enabled. The allowed Origin was reflected; a different localhost port received no allow-origin header and a foreign-Origin cookie write returned 403. A Node client manually forwarded cookies. Browser storage, Secure delivery over HTTPS, and proxy/SSR forwarding remain unverified. Staging and production topology still open pending domain ownership. No proxy implemented.
 
 **V2:** verified local Nest facade with separate web Origin and API port. Origin check rejected a foreign write, CORS omitted allow-origin for the denied port. The proposed frontend link→POST exchange did not require a proxy. Hosted topology and browser delivery remain open.
+
+**Implemented local boundary · `6ab99d8`.** Compiled Nest HTTP tests exercised separate localhost ports with explicit Origin, credentialed CORS and session-bound CSRF. The tests manually sent cookies. Domain ownership, hosted browser cookie delivery and private SSR remain open. [Verification](../26-pr-2-2a-verification.md)

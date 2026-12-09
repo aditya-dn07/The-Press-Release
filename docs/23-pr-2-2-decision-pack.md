@@ -1,5 +1,7 @@
 # PR 2.2 identity decisions
 
+**Historical pre-implementation decision pack.** For the selected Reader auth implementation see [ADR-002](adr/ADR-002-authentication.md). The [PR 2.2b scope and owner decisions](28-pr-2-2b-scope-and-decisions.md) carry forward the outstanding staff and organisation questions.
+
 **Proposed for owner decision • 9 December 2026.** ADR-002 and ADR-006 are open. This pack defines choices and acceptance tests. Identity has no implementation in this PR.
 
 ## ADR-002 · proposed authentication choice

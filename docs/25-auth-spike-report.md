@@ -1,5 +1,7 @@
 # Better Auth spike · STOP
 
+**Historical candidate evidence.** Both Better Auth spike outcomes are closed. The owner selected the thin NestJS fallback. Its separate implementation and PostgreSQL rollback proof are recorded in [PR 2.2a verification](26-pr-2-2a-verification.md).
+
 9 December 2026. Mandatory gate E failed for email verification. B, F and K also lack the required PostgreSQL evidence. No production auth dependencies, endpoint, schema, migration or guard were added. A fresh checkout used Node 24.18.0, Nest 12.4.0, Prisma client/CLI 7.10.1 and better-auth 1.7.28. The only database used for identity in the experiment was the library's memory adapter. Nest ran the compiled existing AppModule; a throwaway /me controller exercised the guard. Requests used a synthetic account, random process-local secrets and in-process MailPort capture. See [command transcripts](26-pr-2-2a-verification.md).
 
 | Gate | Result | Evidence and limit |

@@ -1,4 +1,14 @@
-# Decision log · Phase 2A-R
+# Decision log
+
+## Current owner decisions · PR 2.2a
+
+| Decision | Status and effect |
+|---|---|
+| Thin NestJS auth, Argon2id and one PostgreSQL transaction per sensitive action and audit event | Owner approved. Implemented locally in `6ab99d8`. The two Better Auth evaluations are closed. |
+| Length for new passwords | **Owner approved, 12–256 inclusive** for registration, password change and reset confirmation. Existing-password checks at login and change use a separate input validator. This approval supersedes the proposed status in the backend README at `6ab99d8`. |
+| Staff and organisation controls | PR 2.2b remains proposed. Product Owner holds recovery, grants and operations until reassigned. Individual staff authorisation and MFA policy decisions remain open. |
+
+[Rollback evidence](26-pr-2-2a-verification.md) · [Ranked owner decisions](28-pr-2-2b-scope-and-decisions.md)
 
 ## PR 2.1 provisional decisions
 
@@ -31,10 +41,10 @@ A1–A6 and C above remain provisionally approved. C assigns accountability whil
 
 | Open decision | Options and recommended starting point | Blocks | Status |
 |---|---|---|---|
-| Domain control | Confirm registrant, DNS operator, production/staging hosts. Prefer same-site custom hosts if controlled; otherwise test a same-origin proxy. | Session topology and PR 2.2 | Needs business approval |
+| Domain control | Confirm registrant, DNS operator, production/staging hosts. Prefer same-site custom hosts if controlled; otherwise test a same-origin proxy. | Hosted session topology | Needs business approval |
 | Plans and cost | Price separate Vercel and Render environments. Compare an eligible paid Render service with a single controlled migration job. Approve backup/restore capability and budget before provisioning. | Staging, pre-deploy and recovery | Needs business approval |
 | Acceptable data regions | Adviser to review actual available regions, subprocessors, support, backups and latency. Approve a service-by-service location or reopen hosting. | Hosting and live personal data | Needs business approval |
-| Auth library | Compare a Nest-integrated library and hosted identity. Choose after verifying staff MFA, recovery, email, cookie/CSRF and revocation. | PR 2.2 | Needs business approval |
+| Reader authentication | Owner selected the thin NestJS fallback. Staff controls are scoped separately. | PR 2.2a implemented locally | Approved |
 | Timing of frontend move | Rehearse isolated staging first; approve merge and, if live, a separate production cutover window with rollback owner. | Move and backend scaffold | Needs business approval |
 | Dependency remediation order | Separate PR before relocation (recommended to isolate verification); or move first and set a remediation gate before exposure. | Order of next PRs | Needs business approval |
 
@@ -144,7 +154,7 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 
 [Promotion plan and hotfix checks](21-promotion-plan.md) · [Prisma evidence](22-prisma-advisory-analysis.md) · [Proposed PR 2.2 decisions and tests](23-pr-2-2-decision-pack.md).
 
-## PR 2.2a · provisional owner defaults
+## Historical PR 2.2a library evaluation · provisional owner defaults
 
 | Decision | Status |
 |---|---|
@@ -158,7 +168,7 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 
 **Spike outcome · STOP.** The conditional approval has not taken effect. Require PostgreSQL-backed evidence for B/F/K and a reviewed verification-token consumption design for E. The existing reset behaviour and audit delta alone do not clear the gate.
 
-## PR 2.2a retry · owner defaults
+## Historical PR 2.2a library retest · owner defaults
 
 | Decision | Status |
 |---|---|
@@ -169,4 +179,4 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 | Use distinct localhost ports. Staging/production topology remains open under ADR-006. | Provisionally approved - pending owner confirmation |
 | Verified email and active status are mandatory before issuing any session. | Provisionally approved - pending owner confirmation |
 
-**Decision after the authorized retest: STOP.** Real PostgreSQL challenge consumption passed, including 10-way replay for each purpose. The session audit hook failed the mandatory rollback requirement; no auth engine selected or implemented. Owner to choose a fallback and operational/security reviewer. [Fallback brief](27-auth-fallback-brief.md).
+**Historical Better Auth decision · STOP.** The PostgreSQL challenge tests passed, but the failed audit insert left a session. This closed the candidate. The subsequent owner selection and fallback result appear above.

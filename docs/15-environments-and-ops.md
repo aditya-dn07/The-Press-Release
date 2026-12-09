@@ -48,12 +48,8 @@ Use the named Compose project tpr_phase2b to keep the volume and service isolate
 
 The local verification covered an empty database, seed replay, live probes with Postgres up/down and two browser origins. Hosted monitoring, backup restores and first staging deployment remain pending. [Local verification](19-phase-2b-verification.md)
 
-## Proposed authentication configuration · gated by spike
+## Local authentication at `6ab99d8`
 
-Current backend startup continues to use the four Phase 2B variables above. For the proposed core, validate an auth secret at startup, require adequate entropy and a minimum length, and validate COOKIE_SECURE, COOKIE_SAMESITE, optional COOKIE_DOMAIN and MAIL_TRANSPORT. Allow configuration of cookie name/prefix, HttpOnly, Path and expiry within safe bounds; reject insecure production combinations (including disabled HttpOnly). SameSite=None requires Secure. Never start production with test mail. A production sender requires separate approval. Local-only development would use different localhost ports, FRONTEND_URL set to the exact web origin, credentialed requests, a host-only cookie and process-local test mail. Follow the README run steps for the existing scaffold; no auth command or environment setting is active yet.
+In addition to NODE_ENV, PORT, DATABASE_URL and FRONTEND_URL, the API validates AUTH_SECRET, COOKIE_SECURE and MAIL_TRANSPORT at startup. Generate an independent random secret locally. Set MAIL_TRANSPORT=test for the in-memory mailbox. AuthSettings also accepts COOKIE_NAME, COOKIE_PATH, COOKIE_SAMESITE, COOKIE_HTTP_ONLY, COOKIE_DOMAIN and COOKIE_LIFETIME_SECONDS. HttpOnly is required. SameSite=None requires Secure. Local HTTP uses distinct web/API ports, one exact frontend origin, a host-only cookie and SameSite=Lax by default. Test mail prevents production startup, even with Secure cookies.
 
-An in-process limiter loses state on restart and each process has an independent budget. Before scaling, approve a shared store, atomic counters and trusted client-address handling; Redis is deferred. Treat auth logs, captured mail and verification URLs as sensitive. No payload or cookie logging.
-
-## Spike v2 operations
-
-Used Docker Desktop Linux, disposable Compose PostgreSQL, tmpfs storage, loopback-only port and a generated local credential. Docker remained running after removal of the spike container. Published service settings are unchanged. The after-hook experiment left an extra session when audit insertion failed; require monitoring and transactional rollback tests before any auth rollout. A process-local limiter remains unsuitable for multiple instances.
+Follow the [backend runbook](../backend/README.md) and [example environment](../backend/.env.example). The 120-request-per-minute socket-peer limiter is process-local, resets on restart and can group users behind a proxy. Shared throttling, trusted proxy configuration, production mail, restore validation and deployed browser checks remain promotion decisions. Exclude mail bodies, URLs with tokens, cookies and personal data from logs. See the [local rollback and health evidence](26-pr-2-2a-verification.md).

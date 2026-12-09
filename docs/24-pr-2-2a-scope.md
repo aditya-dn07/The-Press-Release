@@ -1,5 +1,7 @@
 # PR 2.2a · authentication core acceptance contract
 
+**Delivered locally in `6ab99d8` using the owner-approved thin NestJS fallback.** The gates below document the earlier library evaluation. The owner subsequently approved 12–256 characters for new passwords. [Implementation evidence](26-pr-2-2a-verification.md) · [Staff and organisation scope](28-pr-2-2b-scope-and-decisions.md)
+
 Design and gate first. Build only after the Nest, Prisma, cookies, token, session, authority and security-audit gates have reproducible passing evidence. A missing Docker daemon blocks every PostgreSQL-dependent check. An in-memory experiment cannot certify production persistence.
 
 | Area | Required acceptance for implementation |
@@ -12,4 +14,4 @@ Design and gate first. Build only after the Nest, Prisma, cookies, token, sessio
 | Privacy and evidence | Record registration, verification, login success/failure, logout, reset request/completion, password change, session revocation and suspension as append-only audit events with actor if known, action/object, UTC time and safe metadata. Database must reject UPDATE, DELETE and TRUNCATE. Capture logs across registration/login/reset and assert no email, password or token. |
 | Storage and delivery | One reviewed forward-only migration after reference data, FK/uniqueness checks and UTC timestamptz. Apply from empty and from populated 2.1 state; second deploy does nothing. Require clean backend typecheck, lint, build, unit/e2e and live register→verify→login→me→logout→401, cookie attributes with values masked, CORS/CSRF and both health states. |
 
-V3 §§8, 11B, 13 span a larger delivery. Staff TOTP, invites, first-admin bootstrap, roles, organisations, membership and grants belong to 2.2b. The publisher/save flows will use the same identity later. Staging and production domains, a proxy and a real email provider are outside 2.2a. Target display is Pacific/Auckland. Password policy and retention remain owner/adviser decisions.
+V3 §§8, 11B, 13 span a larger delivery. Staff TOTP, invites, first-admin bootstrap, roles, organisations, membership and grants belong to 2.2b. The publisher/save flows will use the same identity later. Staging and production domains, a proxy and a real email provider are outside 2.2a. Target display is Pacific/Auckland. The new-password length decision is recorded above. Retention remains with the adviser.
