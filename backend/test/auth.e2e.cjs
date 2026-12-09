@@ -1,0 +1,280 @@
+const { beforeEach, afterEach, jest: jestApi } = require('@jest/globals');
+const console = require('node:console');
+const { Client } = require('pg');
+const { randomUUID, randomBytes } = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+require('dotenv').config({ quiet: true });
+const origin = 'http://localhost:31337';
+const database = 'test_auth_' + randomUUID().replaceAll('-', '');
+let admin, sql, app, base, mailbox, identity, createApplication, MailPort, IdentityService;
+const originalUrl = process.env.DATABASE_URL;
+const pass = () => randomBytes(24).toString('base64url');
+const tokenOf = msg => new URL(msg.url).hash.slice(1);
+const count = async (table, suffix = '', args = []) => Number((await sql.query('SELECT count(*) FROM '+table+' '+suffix, args)).rows[0].count);
+const migrate = args => execFileSync(process.execPath, ['node_modules/prisma/build/index.js','migrate','deploy',...args], {
+  env: process.env, encoding: 'utf8', stdio: ['ignore','pipe','pipe'],
+});
+
+beforeAll(async () => {
+  const u = new URL(originalUrl);
+  if (!['postgres:', 'postgresql:'].includes(u.protocol) || u.search || u.hash ||
+      u.hostname !== '127.0.0.1' || !u.port || !['/identity_core_test','/press_release'].includes(u.pathname)
+      || (u.pathname === '/press_release' && u.port !== '55432')) throw Error('Local Compose database required');
+  admin = new Client({ connectionString: u.href, connectionTimeoutMillis: 2000 });
+  await admin.connect();
+  await admin.query('CREATE DATABASE ' + database);
+  u.pathname = '/' + database;
+  Object.assign(process.env, { DATABASE_URL: u.href, NODE_ENV: 'test', PORT: '3100', FRONTEND_URL: origin,
+    AUTH_SECRET: pass()+pass(), COOKIE_SECURE: 'false', MAIL_TRANSPORT: 'test' });
+  sql = new Client({ connectionString: u.href });
+  await sql.connect();
+  // Exercise the real migration engine on previously seeded 2.1 data.
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'press-auth-upgrade-'));
+  try {
+    const initial = '202612070001_reference_data';
+    fs.cpSync(path.resolve('prisma/migrations',initial),path.join(scratch,'migrations',initial),{ recursive:true });
+    fs.copyFileSync(path.resolve('prisma/migrations/migration_lock.toml'),path.join(scratch,'migrations/migration_lock.toml'));
+    const configFile = path.join(scratch,'baseline.config.mjs');
+    fs.writeFileSync(configFile,'export default { schema: '+JSON.stringify(path.resolve('prisma/schema.prisma'))+
+      ', migrations: { path: '+JSON.stringify(path.join(scratch,'migrations'))+' }, datasource: { url: process.env.DATABASE_URL } };');
+    expect(migrate(['--config',configFile])).toContain(initial);
+    execFileSync(process.execPath, ['dist/seed.js'], { env:process.env });
+    expect(migrate([])).toContain('202612090002_auth_core');
+    expect(migrate([])).toMatch(/no pending migrations/i);
+    expect(await count('"Region"')).toBe(16);
+    expect(await count('"Industry"')).toBe(2);
+  } finally { fs.rmSync(scratch,{recursive:true,force:true}); }
+  ({createApplication} = await import('../dist/application.js'));
+  ({MailPort} = await import('../dist/auth/mail.js'));
+  ({IdentityService} = await import('../dist/auth/identity.service.js'));
+});
+
+beforeEach(async () => {
+  app = await createApplication();
+  await app.listen(0,'127.0.0.1');
+  base='http://127.0.0.1:'+app.getHttpServer().address().port;
+  mailbox=app.get(MailPort);
+  identity=app.get(IdentityService);
+});
+afterEach(async () => { if(app) await app.close(); app=undefined; });
+afterAll(async () => {
+  if(sql) await sql.end();
+  if(admin) { try {await admin.query('DROP DATABASE IF EXISTS '+database)} finally {await admin.end()} }
+  process.env.DATABASE_URL=originalUrl;
+});
+
+function api(route, body, session, options={}) {
+  return fetch(base+route,{method: options.method ?? (body===undefined?'GET':'POST'),
+    headers:{Origin:origin, ...(body===undefined?{}:{'Content-Type':'application/json'}),
+      ...(session?{Cookie:session.cookie,'X-CSRF-Token':session.csrf}:{}),...options.headers},
+    body:body===undefined?undefined:JSON.stringify(body),redirect:'manual'});
+}
+
+async function signup(){
+  const email=randomUUID()+'@example.invalid',password=pass(),name='Test Reader';
+  expect((await api('/auth/register',{name,email,password})).status).toBe(202);
+  const challenge=tokenOf(mailbox.take(email,'verify_email'));
+  const id=(await sql.query('SELECT id FROM auth_user WHERE email=$1',[email])).rows[0].id;
+  return {email,password,id,name,challenge};
+}
+async function verified(){
+  const u=await signup();
+  expect((await api('/auth/verify-email',{token:u.challenge})).status).toBe(204);
+  return u;
+}
+async function login(u){
+  const res=await api('/auth/login',{email:u.email,password:u.password});
+  expect(res.status).toBe(200);
+  const header=res.headers.get('set-cookie');
+  expect(header).toMatch(/; Path=\/; HttpOnly; SameSite=Lax; Max-Age=/);
+  return {cookie:header.split(';')[0],csrf:(await res.json()).csrfToken,
+    maskedHeader:header.replace(/=[^;]+;/,'=[MASKED];')};
+}
+async function resetToken(u){
+  expect((await api('/auth/password-reset/request',{email:u.email})).status).toBe(202);
+  return tokenOf(mailbox.take(u.email,'reset_password'));
+}
+async function auditFailure(action,run){
+  await sql.query('ALTER TABLE audit_event ADD CONSTRAINT test_reject_event CHECK (action <> '+ "'" + action + "') NOT VALID");
+  try{await run()}finally{await sql.query('ALTER TABLE audit_event DROP CONSTRAINT test_reject_event')}
+}
+const loginBody=u=>({email:u.email,password:u.password});
+const statusOf=async response=>(await response).status;
+
+it('requires verified email, derives /me from the session, and returns 401 after logout',async()=>{
+  const u=await signup();
+  expect(await statusOf(api('/auth/login',loginBody(u)))).toBe(401);
+  expect(await statusOf(api('/me'))).toBe(401);
+  expect(await statusOf(api('/auth/verify-email?token='+u.challenge))).toBe(404);
+  expect(await statusOf(api('/auth/verify-email',{token:u.challenge}))).toBe(204);
+  const session=await login(u);
+  const me=await api('/me?userId='+randomUUID(),undefined,session);
+  expect((await me.json()).id).toBe(u.id);
+  const logout=await api('/auth/logout',{},session);
+  expect(logout.status).toBe(204);
+  expect(logout.headers.get('set-cookie')).toContain('Max-Age=0');
+  expect(await statusOf(api('/me',undefined,session))).toBe(401);
+  console.info('Auth flow: register 202, verify 204, login 200, me 200, logout 204, me 401.');
+  console.info('Set-Cookie '+session.maskedHeader);
+  console.info('Set-Cookie '+logout.headers.get('set-cookie'));
+});
+
+it('rolls back the session INSERT and sends no cookie when the login audit INSERT fails',async()=>{
+  const u=await verified();
+  await auditFailure('login_success',async()=>{
+    const res=await api('/auth/login',loginBody(u));
+    const sessions=await count('auth_session','WHERE "userId"=$1',[u.id]);
+    const events=await count('audit_event',"WHERE action='login_success' AND actor=$1",[u.id]);
+    expect([res.status,res.headers.getSetCookie().length,sessions,events]).toEqual([500,0,0,0]);
+    console.info('Audit fault: HTTP 500, Set-Cookie headers 0, persisted sessions 0, login_success events 0.');
+  });
+  const session=await login(u);
+  expect(await count('auth_session','WHERE "userId"=$1',[u.id])).toBe(1);
+  expect(await count('audit_event',"WHERE action='login_success' AND actor=$1",[u.id])).toBe(1);
+  expect(await statusOf(api('/me',undefined,session))).toBe(200);
+});
+
+it.each(['verify_email','reset_password'])('consumes %s once under ten concurrent requests',async purpose=>{
+  const verify=purpose==='verify_email';
+  const u=verify?await signup():await verified();
+  const token=verify?u.challenge:await resetToken(u);
+  const route=verify?'/auth/verify-email':'/auth/password-reset/confirm';
+  const body=verify?{token}:{token,newPassword:pass()};
+  const responses=await Promise.all(Array.from({length:10},()=>api(route,body)));
+  const codes=responses.map(r=>r.status).sort();
+  expect(codes).toEqual([204,...Array(9).fill(400)]);
+  expect(responses.flatMap(r=>r.headers.getSetCookie())).toHaveLength(0);
+  expect(await statusOf(api(route,body))).toBe(400);
+  expect(await count('audit_event','WHERE actor=$1 AND action=$2',[u.id,verify?'email_verified':'password_reset_completed'])).toBe(1);
+  console.info(purpose+' concurrent: '+codes.join(',')+'; sequential replay 400; cookies 0; success audit events 1');
+});
+
+it.each(['verify_email','reset_password'])('rejects expired and suspended %s challenges without consuming them',async purpose=>{
+  const verify=purpose==='verify_email',u=verify?await signup():await verified();
+  const token=verify?u.challenge:await resetToken(u);
+  const route=verify?'/auth/verify-email':'/auth/password-reset/confirm';
+  const body=verify?{token}:{token,newPassword:pass()};
+  await sql.query('UPDATE auth_challenge SET "expiresAt"=now() WHERE "userId"=$1',[u.id]);
+  expect(await statusOf(api(route,body))).toBe(400);
+  await sql.query("UPDATE auth_challenge SET \"expiresAt\"=now()+interval '1 hour' WHERE \"userId\"=$1",[u.id]);
+  await sql.query("UPDATE auth_user SET status='suspended' WHERE id=$1",[u.id]);
+  expect(await statusOf(api(route,body))).toBe(400);
+  expect(await count('auth_challenge','WHERE "userId"=$1 AND purpose=$2 AND "consumedAt" IS NOT NULL',[u.id,purpose])).toBe(0);
+});
+
+it('returns uniform responses for existing and absent addresses',async()=>{
+  const email= randomUUID()+'@example.invalid', data={email,name:'Fixture',password:pass()};
+  async function ack(res){return [(await res).status, await (await res).text()]}
+  expect(await ack(api('/auth/register',data))).toEqual(await ack(api('/auth/register',{...data,email:email.toUpperCase()})));
+  for(const route of ['/auth/verification/resend','/auth/password-reset/request']){
+    expect(await ack(api(route,{email}))).toEqual(await ack(api(route,{email:randomUUID()+'@example.invalid'})));
+  }
+});
+
+it('isolates own sessions, enforces Origin and CSRF, and revokes reset and expired sessions',async()=>{
+  const u=await verified(), a=await login(u), b=await login(u), other=await login(await verified());
+  const sessions=await (await api('/auth/sessions',undefined,a)).json();
+  expect(sessions).toHaveLength(2);
+  const target=sessions[0].id;
+  expect(await statusOf(api('/auth/sessions/'+target,undefined,other,{method:'DELETE'}))).toBe(404);
+  for(const headers of [{Origin:'http://localhost:9'},{'X-CSRF-Token':'invalid'}]){
+    expect(await statusOf(api('/auth/logout',{},a,{headers}))).toBe(403);
+  }
+  const allowed=await api('/health',undefined,null,{method:'OPTIONS',headers:{'Access-Control-Request-Method':'POST'}});
+  const denied=await api('/health',undefined,null,{method:'OPTIONS',headers:{Origin:'http://localhost:9','Access-Control-Request-Method':'POST'}});
+  expect(allowed.headers.get('access-control-allow-origin')).toBe(origin);
+  expect(denied.headers.get('access-control-allow-origin')).toBeNull();
+  const replacement=pass();
+  expect(await statusOf(api('/auth/password-reset/confirm',{token:await resetToken(u),newPassword:replacement}))).toBe(204);
+  for(const s of [a,b])expect(await statusOf(api('/me',undefined,s))).toBe(401);
+  const fresh=await login({...u,password:replacement});
+  await sql.query('UPDATE auth_session SET "expiresAt"=now() WHERE "userId"=$1',[u.id]);
+  expect(await statusOf(api('/me',undefined,fresh))).toBe(401);
+});
+
+it('rolls back registration, reset, change and revocation on audit failure',async()=>{
+  const email=randomUUID()+'@example.invalid';
+  await auditFailure('register',async()=>{
+    expect(await statusOf(api('/auth/register',{email,name:'Fixture',password:pass()}))).toBe(500);
+    expect(await count('auth_user','WHERE email=$1',[email])).toBe(0);
+    expect(mailbox.take(email,'verify_email')).toBeUndefined();
+  });
+  const u=await verified(), s=await login(u), reset=await resetToken(u);
+  const next=pass(), state=async()=> (await sql.query('SELECT "passwordHash" FROM credential WHERE "userId"=$1',[u.id])).rows[0].passwordHash;
+  const prior=await state();
+  for(const [action,route,body] of [
+    ['password_reset_completed','/auth/password-reset/confirm',{token:reset,newPassword:next}],
+    ['password_changed','/auth/password/change',{currentPassword:u.password,newPassword:next}],
+    ['logout','/auth/logout',{}],
+  ]){
+    await auditFailure(action,async()=>{
+      expect(await statusOf(api(route,body,s))).toBe(500);
+      expect(await statusOf(api('/me',undefined,s))).toBe(200);
+      expect((await state())===prior).toBe(true);
+    });
+  }
+  expect(await statusOf(api('/auth/password-reset/confirm',{token:reset,newPassword:next}))).toBe(204);
+});
+
+it('audits suspension, denies existing sessions on next request, and protects audit rows',async()=>{
+  const u=await verified(),s=await login(u);
+  await identity.suspend(u.id,randomUUID());
+  expect(await statusOf(api('/auth/login',loginBody(u)))).toBe(401);
+  expect(await statusOf(api('/me',undefined,s))).toBe(401);
+  expect(await count('audit_event',"WHERE object=$1 AND action='account_suspended'",[u.id])).toBe(1);
+  for(const stmt of ['UPDATE audit_event SET action=action','DELETE FROM audit_event','TRUNCATE audit_event']){
+    await expect(sql.query(stmt)).rejects.toThrow(/append-only/);
+  }
+});
+
+it('limits auth attempts and omits identity and secret material from logs',async()=>{
+  const logs=[];
+  const spys=[process.stdout,process.stderr].map(stream=>jestApi.spyOn(stream,'write').mockImplementation(s=>{logs.push(String(s));return true}));
+  try {
+    const u=await signup();
+    await api('/auth/verify-email',{token:u.challenge});
+    const s=await login(u),reset=await resetToken(u);
+    await api('/auth/password-reset/confirm',{token:reset,newPassword:pass()});
+    const text=logs.join('');
+    for(const value of [u.email,u.name,u.password,u.challenge,reset,s.csrf,s.cookie.split('=')[1]]){
+      expect(text.includes(value)).toBe(false);
+    }
+  } finally {spys.forEach(spy=>spy.mockRestore())}
+  let last;
+  for(let i=0;i<121;i++) last=await api('/auth/sessions');
+  expect(last.status).toBe(429);
+});
+it('revokes a selected session, logs out all sessions and accepts only the changed password', async () => {
+  const reader = await verified();
+  const first = await login(reader);
+  const second = await login(reader);
+  const sessions = await (await api('/auth/sessions', undefined, first)).json();
+  const revoked = await api('/auth/sessions/' + sessions[0].id, undefined, first, { method: 'DELETE' });
+  expect(revoked.status).toBe(204);
+  expect(await statusOf(api('/me', undefined, second))).toBe(401);
+  expect(await statusOf(api('/me', undefined, first))).toBe(200);
+  const third = await login(reader);
+  expect(await statusOf(api('/auth/logout-everywhere', {}, first))).toBe(204);
+  for (const session of [first, third]) {
+    expect(await statusOf(api('/me', undefined, session))).toBe(401);
+  }
+  const current = await login(reader);
+  const next = pass();
+  expect(await statusOf(api('/auth/password/change', {currentPassword: reader.password, newPassword: next}, current))).toBe(204);
+  expect(await statusOf(api('/me', undefined, current))).toBe(401);
+  expect(await statusOf(api('/auth/login', loginBody(reader)))).toBe(401);
+  await login({...reader, password: next});
+  const hash = (await sql.query('SELECT "passwordHash" FROM credential WHERE "userId"=$1', [reader.id])).rows[0].passwordHash;
+  expect(hash.startsWith('$argon2id$v=19$m=19456,t=2,p=1$')).toBe(true);
+});
+
+it('reloads account status even when an existing session row is still present', async () => {
+  const reader = await verified();
+  const session = await login(reader);
+  await sql.query("UPDATE auth_user SET status='suspended' WHERE id=$1", [reader.id]);
+  expect(await count('auth_session', 'WHERE "userId"=$1', [reader.id])).toBe(1);
+  expect(await statusOf(api('/me', undefined, session))).toBe(401);
+});

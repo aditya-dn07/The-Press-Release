@@ -1,0 +1,182 @@
+import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import * as argon2 from 'argon2';
+import type { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma.service.js';
+import { AuthSettings } from './settings.js';
+import { MailPort, type Purpose } from './mail.js';
+
+type Tx = Prisma.TransactionClient;
+export type Subject = { userId: string; sessionId: string };
+const profile = { id: true, email: true, name: true, emailVerifiedAt: true } as const;
+const passwordOptions = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
+const hashPassword = (password: string) => argon2.hash(password, passwordOptions);
+const randomToken = () => randomBytes(32).toString('base64url');
+
+@Injectable()
+export class IdentityService {
+  private readonly dummy = hashPassword(randomToken());
+
+  constructor(private readonly db: PrismaService, private readonly settings: AuthSettings, private readonly mail: MailPort) {}
+
+  private digest(kind: 'session' | Purpose, raw: string) {
+    return createHmac('sha256', this.settings.values.AUTH_SECRET).update(kind + ':' + raw).digest('hex');
+  }
+
+  private audit(tx: Tx, action: string, actor: string | null, object: string | null) {
+    return tx.auditEvent.create({ data: { action, actor, object } });
+  }
+
+  // All changes for one account acquire this lock first. Status, password and
+  // session checks for a write are repeated after taking the lock.
+  private async lock(tx: Tx, id: string) {
+    await tx.$queryRaw`SELECT id FROM auth_user WHERE id = ${id}::uuid FOR UPDATE`;
+  }
+
+  private async challenge(tx: Tx, userId: string, purpose: Purpose) {
+    await tx.authChallenge.deleteMany({ where: { userId, purpose, consumedAt: null } });
+    const token = randomToken();
+    await tx.authChallenge.create({ data: { userId, purpose, digest: this.digest(purpose, token),
+      expiresAt: new Date(Date.now() + 15 * 60_000) } });
+    return token;
+  }
+
+  private deliver(email: string, purpose: Purpose, token: string) {
+    const page = purpose === 'verify_email' ? 'verify-email' : 'reset-password';
+    this.mail.send({ to: email, purpose, url: process.env.FRONTEND_URL + '/' + page + '#' + token });
+  }
+
+  async register(email: string, name: string, password: string) {
+    const passwordHash = await hashPassword(password);
+    const token = await this.db.$transaction(async tx => {
+      const id = randomUUID();
+      const created = await tx.authUser.createMany({ data: [{ id, email, name }], skipDuplicates: true });
+      if (!created.count) return null;
+      await tx.credential.create({ data: { userId: id, passwordHash } });
+      await this.audit(tx, 'register', id, id);
+      return this.challenge(tx, id, 'verify_email');
+    });
+    if (token) this.deliver(email, 'verify_email', token);
+  }
+
+  async request(email: string, purpose: Purpose) {
+    const token = await this.db.$transaction(async tx => {
+      const found = await tx.authUser.findUnique({ where: { email }, select: { id: true } });
+      if (found) await this.lock(tx, found.id);
+      const user = found && await tx.authUser.findUnique({ where: { id: found.id } });
+      await this.audit(tx, purpose === 'reset_password' ? 'password_reset_requested' : 'verification_requested', null, user?.id ?? null);
+      if (!user || user.status !== 'active') return null;
+      if (purpose === 'verify_email' ? user.emailVerifiedAt : !user.emailVerifiedAt) return null;
+      return this.challenge(tx, user.id, purpose);
+    });
+    if (token) this.deliver(email, purpose, token);
+  }
+
+  async consume(purpose: Purpose, raw: string, password?: string) {
+    const digest = this.digest(purpose, raw);
+    await this.db.$transaction(async tx => {
+      const record = await tx.authChallenge.findUnique({ where: { digest } });
+      if (!record) throw new BadRequestException();
+      await this.lock(tx, record.userId);
+      const user = await tx.authUser.findUnique({ where: { id: record.userId } });
+      if (!user || user.status !== 'active') throw new BadRequestException();
+      const changed = await tx.$executeRaw`UPDATE auth_challenge SET "consumedAt" = clock_timestamp()
+        WHERE id = ${record.id}::uuid AND purpose = ${purpose} AND "consumedAt" IS NULL AND "expiresAt" > clock_timestamp()`;
+      if (changed !== 1) throw new BadRequestException();
+      if (purpose === 'verify_email') {
+        await tx.authUser.update({ where: { id: user.id }, data: { emailVerifiedAt: new Date() } });
+        await this.audit(tx, 'email_verified', user.id, record.id);
+      } else {
+        if (!password) throw new BadRequestException();
+        await this.replacePassword(tx, user.id, password);
+        await this.audit(tx, 'password_reset_completed', user.id, record.id);
+      }
+    });
+  }
+
+  private async replacePassword(tx: Tx, userId: string, password: string) {
+    const passwordHash = await hashPassword(password);
+    await tx.credential.update({ where: { userId }, data: { passwordHash } });
+    await tx.authSession.deleteMany({ where: { userId } });
+    await tx.authChallenge.deleteMany({ where: { userId, purpose: 'reset_password', consumedAt: null } });
+  }
+
+  async login(email: string, password: string, previous?: string) {
+    const result = await this.db.$transaction(async tx => {
+      const found = await tx.authUser.findUnique({ where: { email }, select: { id: true } });
+      if (found) await this.lock(tx, found.id);
+      const user = found && await tx.authUser.findUnique({ where: { id: found.id }, include: { credential: true } });
+      const matches = await argon2.verify(user?.credential?.passwordHash ?? await this.dummy, password);
+      if (!matches || !user?.emailVerifiedAt || user.status !== 'active') {
+        await this.audit(tx, 'login_failure', null, user?.id ?? null);
+        return null;
+      }
+      if (previous) await tx.authSession.deleteMany({ where: { userId: user.id, digest: this.digest('session', previous) } });
+      const raw = randomToken();
+      const session = await tx.authSession.create({ data: { userId: user.id, digest: this.digest('session', raw),
+        expiresAt: new Date(Date.now() + this.settings.values.COOKIE_LIFETIME_SECONDS * 1000) } });
+      await this.audit(tx, 'login_success', user.id, session.id);
+      return raw;
+    });
+    if (!result) throw new UnauthorizedException();
+    return result;
+  }
+
+  private activeSession() {
+    return { expiresAt: { gt: new Date() }, user: { status: 'active', emailVerifiedAt: { not: null } } };
+  }
+
+  async resolve(raw: string | undefined): Promise<Subject> {
+    if (!raw) throw new UnauthorizedException();
+    const session = await this.db.authSession.findFirst({ where: { digest: this.digest('session', raw), ...this.activeSession() },
+      select: { id: true, userId: true } });
+    if (!session) throw new UnauthorizedException();
+    return { userId: session.userId, sessionId: session.id };
+  }
+
+  me(subject: Subject) {
+    return this.db.authUser.findUniqueOrThrow({ where: { id: subject.userId }, select: profile });
+  }
+
+  list(subject: Subject) {
+    return this.db.authSession.findMany({ where: { userId: subject.userId, expiresAt: { gt: new Date() } },
+      select: { id: true, createdAt: true, expiresAt: true }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
+  }
+
+  private async authorized(tx: Tx, subject: Subject) {
+    await this.lock(tx, subject.userId);
+    const session = await tx.authSession.findFirst({ where: { id: subject.sessionId, userId: subject.userId, ...this.activeSession() } });
+    if (!session) throw new UnauthorizedException();
+  }
+
+  async revoke(subject: Subject, action: 'logout' | 'logout_everywhere' | 'session_revoked', id?: string) {
+    await this.db.$transaction(async tx => {
+      await this.authorized(tx, subject);
+      const target = action === 'logout_everywhere' ? undefined : id ?? subject.sessionId;
+      const deleted = await tx.authSession.deleteMany({ where: { userId: subject.userId, id: target } });
+      if (!deleted.count) throw new NotFoundException();
+      await this.audit(tx, action, subject.userId, target ?? subject.userId);
+    });
+  }
+
+  async change(subject: Subject, current: string, replacement: string) {
+    await this.db.$transaction(async tx => {
+      await this.authorized(tx, subject);
+      const cred = await tx.credential.findUniqueOrThrow({ where: { userId: subject.userId } });
+      if (!await argon2.verify(cred.passwordHash, current)) throw new UnauthorizedException();
+      await this.replacePassword(tx, subject.userId, replacement);
+      await this.audit(tx, 'password_changed', subject.userId, subject.userId);
+    });
+  }
+
+  // Internal capability only. Staff authorization and its HTTP endpoint belong to 2.2b.
+  async suspend(userId: string, actor: string) {
+    await this.db.$transaction(async tx => {
+      await this.lock(tx, userId);
+      await tx.authUser.update({ where: { id: userId }, data: { status: 'suspended' } });
+      await tx.authSession.deleteMany({ where: { userId } });
+      await tx.authChallenge.deleteMany({ where: { userId, consumedAt: null } });
+      await this.audit(tx, 'account_suspended', actor, userId);
+    });
+  }
+}

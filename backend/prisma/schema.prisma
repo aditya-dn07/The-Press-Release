@@ -27,3 +27,60 @@ model Industry {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 }
+
+model AuthUser {
+  id              String    @id @default(uuid()) @db.Uuid
+  email           String    @unique
+  name            String
+  status          String    @default("active")
+  emailVerifiedAt DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  credential      Credential?
+  sessions        AuthSession[]
+  challenges      AuthChallenge[]
+
+  @@map("auth_user")
+}
+
+model Credential {
+  userId       String   @id @db.Uuid
+  user         AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordHash String
+
+  @@map("credential")
+}
+
+model AuthSession {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest    String   @unique @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("auth_session")
+}
+
+model AuthChallenge {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose    String
+  digest     String    @unique @db.Char(64)
+  expiresAt  DateTime  @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+
+  @@index([userId, purpose])
+  @@map("auth_challenge")
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid()) @db.Uuid
+  actor     String?  @db.Uuid
+  action    String
+  object    String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("audit_event")
+}

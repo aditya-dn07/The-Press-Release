@@ -1,0 +1,94 @@
+import {
+  ArgumentsHost, Catch, type CanActivate, type ExceptionFilter, ExecutionContext,
+  ForbiddenException, HttpException, Injectable, SetMetadata,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { IdentityService, type Subject } from './identity.service.js';
+import { AuthSettings } from './settings.js';
+
+export const PUBLIC = Symbol('public-route');
+export const Public = () => SetMetadata(PUBLIC, true);
+export type AuthRequest = IncomingMessage & { path: string; subject: Subject };
+
+export function cookieValue(req: IncomingMessage, name: string) {
+  const values = (req.headers.cookie ?? '').split(';').map(s => s.trim()).filter(s => s.startsWith(name + '='));
+  if (values.length !== 1) return;
+  const raw = values[0].slice(name.length + 1);
+  return /^[\w-]{43}$/.test(raw) ? raw : undefined;
+}
+
+export function csrf(secret: string, cookie: string) {
+  return createHmac('sha256', secret).update('csrf:' + cookie).digest('base64url');
+}
+
+@Injectable()
+export class SessionGuard implements CanActivate {
+  private readonly buckets = new Map<string, { until: number; count: number }>();
+  private sweepAt = 0;
+
+  constructor(private readonly reflector: Reflector, private readonly identity: IdentityService,
+    private readonly config: AuthSettings) {}
+
+  private limit(req: AuthRequest) {
+    const now = Date.now();
+    if (now >= this.sweepAt) {
+      for (const [key, b] of this.buckets) if (b.until <= now) this.buckets.delete(key);
+      this.sweepAt = now + 60000;
+    }
+    // Use the socket peer, never caller-supplied forwarding headers.
+    const key = req.socket.remoteAddress ?? 'unknown';
+    let b = this.buckets.get(key);
+    if (!b || b.until <= now) {
+      if (!b && this.buckets.size >= 10000) throw new HttpException('Rate limited', 429);
+      b = { until: now + 60000, count: 0 };
+      this.buckets.set(key, b);
+    }
+    if (++b.count > 120) throw new HttpException('Rate limited', 429);
+  }
+
+  async canActivate(ctx: ExecutionContext) {
+    const req = ctx.switchToHttp().getRequest<AuthRequest>();
+    const res = ctx.switchToHttp().getResponse<ServerResponse>();
+    const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC, [ctx.getHandler(), ctx.getClass()]);
+    const write = !['GET','HEAD','OPTIONS'].includes(req.method ?? '');
+    if (!isPublic || !['/health', '/health/ready'].includes(req.path)) {
+      res.setHeader('Cache-Control', 'no-store');
+      this.limit(req);
+    }
+    if (write && req.headers.origin !== process.env.FRONTEND_URL) throw new ForbiddenException();
+    if (isPublic) return true;
+    const cookie = cookieValue(req, this.config.values.COOKIE_NAME);
+    req.subject = await this.identity.resolve(cookie);
+    if (write) {
+      const expected = Buffer.from(csrf(this.config.values.AUTH_SECRET, cookie!));
+      const supplied = req.headers['x-csrf-token'];
+      if (typeof supplied !== 'string' || Buffer.byteLength(supplied) !== expected.length ||
+          !timingSafeEqual(expected, Buffer.from(supplied))) throw new ForbiddenException();
+    }
+    return true;
+  }
+}
+
+@Catch()
+export class SafeErrorFilter implements ExceptionFilter {
+  catch(error: unknown, host: ArgumentsHost) {
+    const res = host.switchToHttp().getResponse<ServerResponse>();
+    const status = error instanceof HttpException ? error.getStatus() : 500;
+    // Preserve the established public readiness contract.
+    if (host.switchToHttp().getRequest<AuthRequest>().path === '/health/ready' && status === 503) {
+      res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ status: 'degraded' }));
+      return;
+    }
+    const messages: Record<number, [string,string]> = {
+      400: ['invalid_request','Invalid request'], 401: ['unauthorized','Authentication required'],
+      403: ['forbidden','Access denied'], 404: ['not_found','Resource unavailable'],
+      413: ['too_large','Request too large'], 429: ['rate_limited','Too many requests'],
+    };
+    const [code, message] = messages[status] ?? ['internal_error','Request could not be completed'];
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ code, message, requestId: randomUUID() }));
+  }
+}

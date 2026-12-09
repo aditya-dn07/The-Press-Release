@@ -21,7 +21,7 @@ async function withApi(databaseUrl, run) {
   const port = await unusedPort();
   const base = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, ['dist/main.js'], {
-    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), FRONTEND_URL: origin, DATABASE_URL: databaseUrl },
+    env: { ...process.env, NODE_ENV: 'test', AUTH_SECRET: randomUUID() + randomUUID(), MAIL_TRANSPORT: 'test', COOKIE_SECURE: 'false', PORT: String(port), FRONTEND_URL: origin, DATABASE_URL: databaseUrl },
     stdio: 'ignore',
   });
   const stopped = once(child, 'exit');
@@ -71,7 +71,7 @@ it('keeps liveness independent of an unreachable database and restricts browser 
 it('migrates an empty disposable database, preserves identities and edits on reseed, and reports ready', async () => {
   const url = new URL(process.env.DATABASE_URL);
   if (!['postgres:', 'postgresql:'].includes(url.protocol) || url.hostname !== '127.0.0.1'
-      || url.port !== '55432' || url.pathname !== '/press_release' || url.search || url.hash) {
+      || !((url.port === '55432' && url.pathname === '/press_release') || (url.port && url.pathname === '/identity_core_test')) || url.search || url.hash) {
     throw new Error('Integration tests require the local Compose database at 127.0.0.1:55432/press_release');
   }
   const admin = new Client({ connectionString: url.href, connectionTimeoutMillis: 2000 });
