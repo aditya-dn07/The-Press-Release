@@ -181,3 +181,124 @@ production after={"info":0,"low":0,"moderate":0,"high":3,"critical":0,"total":3}
 ```
 
 The last object compares package severities and underlying advisory IDs, not counts alone. Exact public metadata comparison: docs/32-audit-comparison.json. Only otpauth 9.6.0 and @noble/hashes 2.4.0 were added, prod dependency rows 253→255/total 695→697; existing lock entries unchanged. No override/resolution/audit fix or framework major change. Historical high findings remain unresolved. Registry inventory check upgraded all 25 distinct historical licence/date rows (docs/32-registry-recheck.json). Prisma transactions documentation remained unavailable after both documentation-tool and direct official GET attempts; fresh upstream verification remains unverified, with local types/real transaction tests providing implementation evidence.
+
+
+## Post-commit exit checks
+
+Review commit 76688c9: post-commit typecheck/lint/build exit 0, 48 unit/30 e2e passed. Invitation commit 5e4d5e7: post-commit typecheck/lint/build exit 0, 52 unit/33 e2e passed. MFA commit a69daca: the complete post-commit sequence below passed. A final documentation-only commit records these observed results; no code changes follow them. Node v24.18.0 / npm 11.16.0 were read from the actual executables.
+
+```text
+npm.cmd run typecheck
+Generated Prisma Client (7.10.1); tsc --noEmit [exit 0]
+npm.cmd run lint
+eslint . --max-warnings 0 [exit 0; 0 errors, 0 warnings]
+npm.cmd run build
+prisma generate && nest build [exit 0]
+npm.cmd test
+Test Suites: 5 passed, 5 total
+Tests:       76 passed, 76 total
+npm.cmd run test:e2e
+Test Suites: 3 passed, 3 total
+Tests:       43 passed, 43 total
+node test/scan-secrets.cjs
+Tracked + non-ignored text files scanned: 192
+Credential-like literal findings: 0
+Scope: private keys, provider credentials, credentialed URLs and literal auth/password/token/factor assignments; not proof of absence of every possible secret.
+```
+
+The scanner now also covers MFA_ENCRYPTION_KEY, totpSecret and literal otpauth secrets. Runtime canary checks independently cover actual generated material in application logs/audit. A fresh local password sample (no raw password/hash/salt emitted) printed:
+
+```json
+{"algorithm":"argon2id","version":"v=19","parameters":"m=19456,t=2,p=1","saltBytes":16,"verifierBytes":32}
+```
+
+## Scope and local history
+
+The following commands produced no output (except the documentation-only result recording currently in progress):
+
+```text
+git diff 74ba308 b3a15d2 -- backend/package.json backend/package-lock.json
+[no output: baseline manifests unchanged]
+git diff b3a15d2..HEAD -- frontend docs/wireframes .idea
+[no output]
+git diff b3a15d2..HEAD -- backend/src/staff/bootstrap-first-admin.ts
+[no output]
+git status --porcelain=v1 [at a69daca, before final doc recording]
+[no output]
+```
+
+Changed files at the completed code commits (final documentation recording updates existing files only):
+
+```text
+M	backend/.env.example
+M	backend/package-lock.json
+M	backend/package.json
+A	backend/prisma/migrations/202612090008_invitation_issuance/migration.sql
+A	backend/prisma/migrations/202612090009_staff_mfa/migration.sql
+M	backend/prisma/schema.prisma
+M	backend/src/app.module.ts
+M	backend/src/auth/auth.controller.ts
+M	backend/src/auth/http-security.ts
+M	backend/src/auth/identity.service.ts
+M	backend/src/auth/mail.ts
+A	backend/src/auth/mfa-crypto.ts
+A	backend/src/auth/mfa-options.ts
+A	backend/src/auth/mfa.controller.ts
+A	backend/src/auth/mfa.service.ts
+M	backend/src/auth/settings.ts
+M	backend/src/organisations/team.controller.ts
+M	backend/src/organisations/team.service.ts
+M	backend/src/permissions/permission.guard.ts
+M	backend/src/permissions/permission.service.ts
+M	backend/test/auth-settings.spec.cjs
+M	backend/test/auth.e2e.cjs
+M	backend/test/foundation.e2e.cjs
+A	backend/test/mfa-crypto.spec.cjs
+M	backend/test/publisher-smoke.e2e.cjs
+M	backend/test/scan-secrets.cjs
+M	docs/00a-spec-v3-delta.md
+M	docs/02-decision-log.md
+M	docs/05-implementation-plan.md
+M	docs/12-data-model.md
+M	docs/13-permission-matrix.md
+M	docs/14-privacy-data-map.md
+M	docs/15-environments-and-ops.md
+M	docs/17-api-conventions.md
+M	docs/25-auth-spike-report.md
+M	docs/28-pr-2-2b-scope-and-decisions.md
+M	docs/29-pr-2-2b-verification.md
+A	docs/30-identity-and-bootstrap-review.md
+A	docs/31-mfa-design.md
+A	docs/32-audit-comparison.json
+A	docs/32-pr-2-2b-closeout-verification.md
+A	docs/32-registry-recheck.json
+M	docs/adr/ADR-002-authentication.md
+```
+
+Actual local history before the final documentation-only commit:
+
+```text
+git log --oneline --graph -10
+* a69daca feat: enrol and verify staff MFA with restricted session rotation
+* 5e4d5e7 feat: issue and manage organisation Contributor invitations
+* 76688c9 docs: review identity and characterize ten-way bootstrap race
+* b3a15d2 feat: enforce organisation team acceptance and owner controls
+* 95e73e4 feat: activate pending publishers and audit organisation verification
+* fc14003 feat: enforce database-backed permissions and organisation scope
+* 74ba308 feat: bootstrap the first Administrator once with transactional audit
+* a7df306 feat: start PR 2.2b with session-scoped organisation memberships
+* 3198029 docs: reconcile reader auth and scope PR 2.2b
+* 6ab99d8 feat: add transactional reader authentication in NestJS
+```
+
+No new branch, remote/ref/tag operation, merge, cloud account, platform PR, frontend edit or PR 2.3 work. Docker permission escalation and local Git index access were authorised sandbox retries, not UAC bypass. Unauthenticated network access was limited to npm and official documentation; no repository source or credentials were uploaded.
+
+## Consolidated blockers, decisions and limitations
+
+* V3_1 comparison: not run: files not available. Both supplied paths are placeholders.
+* Prisma transaction documentation: official tool and direct GET unavailable; fresh upstream verification remains unverified. Historical unrun browser/SSR/hosted/candidate behaviours and inaccessible GitHub source/advisory claims remain unverified. These do not block the locally tested backend increments.
+* Five owner decisions remain open exactly as in docs/28: staff authority/title mapping; single-operator approvals; recovery proof/reviewers; fresh-MFA actions/window; verification evidence/reopening. A/B remain Provisionally approved - pending owner confirmation.
+* No staff invites/role writes, recovery, MFA disable/reset or recent-MFA rule; no frontend invitation page, external sender, rotation tooling, release workflow or PR 2.3. Losing device plus codes locks staff out.
+* Operational review findings remain: shared password-route throttling/proxy design, named bootstrap operator/witness and key custody/rotation. Existing production dependency highs and the production test-mail gate remain; no hosted release approval.
+* Invitation list currently returns the latest 100 rows without pagination. MailPort handoff occurs after commit; no durable delivery/retry promise. Both limits are explicit in docs/15/17; no delivery service or retention policy is invented.
+* Proposed technical MFA settings and invitation TTL bounds are documented as proposals/validation, not business policy. The bootstrap approval wording conflict and staff role-title conflict remain flagged.
