@@ -35,3 +35,7 @@ Test direct API access, tenant and reader isolation, concurrent writes, stale tr
 ## Proposed 2.2a contracts · pending gate
 
 Public POST /auth/register, /auth/verification/resend, /auth/password-reset/request return generic acknowledgements independent of account existence. POST /auth/verify, /auth/login and /auth/password-reset/confirm validate opaque secrets and expiry; verification must precede issuing a session. Session-required POST /auth/logout, /auth/logout-everywhere, /auth/password/change, GET /auth/sessions, DELETE /auth/sessions/:id and GET /me operate on the server-derived subject. Validate every body and ensure ownership before session revocation. Apply Origin/CSRF checks to cookie mutations and uniform throttling to public auth endpoints. Use the error envelope above; do not pass through arbitrary library errors or expose its router as an unguarded alternate API. Only /health and /health/ready currently exist in this backend.
+
+## Amended identity contract after v2
+
+Proposed POST /auth/verify-email consumes an application-owned, purpose-bound challenge. A web GET may display a page; the backend must not expose a native GET that consumes a token. Apply the same single-use database rule to reset confirmation. Require current active status, expiry and atomic consumption together with the mutation and audit event. Return a uniform invalid-challenge error on consumed, expired or ineligible tokens. The throwaway Nest facade verified these exchanges; the shipped scaffold has no auth routes.

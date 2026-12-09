@@ -32,3 +32,7 @@ Checked 7 December 2026. [Nest authorisation](https://docs.nestjs.com/security/a
 ## 2.2a gate · STOP
 
 Better Auth is a conditional preference only. Verification replay returned success, and PostgreSQL persistence and account-status enforcement remain blocked. See the [spike evidence](../25-auth-spike-report.md). Owner must explicitly select hashing and approve any change to the single-use contract or fallback before implementation.
+
+## Single authorized retest · 9 December 2026
+
+**Status: Provisionally approved - pending owner confirmation** applies to the conditional owner preference. The condition failed. Gate J left a database session row when a login audit insert failed. Strict application-owned POST challenge consumption passed on PostgreSQL. The installed scrypt profile did not match the reviewed OWASP profiles; the spike used benchmarked Argon2id. No production library was approved. Owner decision required on the [fallback brief](../27-auth-fallback-brief.md).

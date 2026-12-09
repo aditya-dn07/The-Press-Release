@@ -51,3 +51,56 @@ First choice: rerun with disposable Compose PostgreSQL and a designed single-use
 **Auth0** can manage credentials, verification and staff factors. Nest must still own its session, verification policy, status/permission checks and revocation. Validate replay semantics, tenant region, recovery and cost; a hosted integration is a separate approved task. **Thin custom layer** increases ownership of token consumption, session rotation, CSRF, throttling, audit and secure recovery. Use established password and random-token primitives; require independent review and the same tests. Neither fallback is selected.
 
 Official references checked 9 December 2026: [Nest integration](https://better-auth.com/docs/integrations/nestjs), [Express handler and parser ordering](https://better-auth.com/docs/integrations/express), [Prisma adapter](https://better-auth.com/docs/adapters/prisma), [model and field mapping](https://better-auth.com/docs/concepts/database), [cookie configuration](https://better-auth.com/docs/reference/options), [hashing and Origin controls](https://better-auth.com/docs/reference/security), [email/password](https://better-auth.com/docs/authentication/email-password), [session controls](https://better-auth.com/docs/concepts/session-management), [TOTP and recovery](https://better-auth.com/docs/plugins/2fa), [limits](https://better-auth.com/docs/concepts/rate-limit), [hooks](https://better-auth.com/docs/concepts/hooks), [releases](https://github.com/better-auth/better-auth/releases), [published advisories](https://github.com/better-auth/better-auth/security/advisories), [npm release metadata](https://registry.npmjs.org/better-auth). Other package dates use the same registry URL with the URL-encoded package name. Runtime behaviour above refers to the tested pin.
+
+## Spike v2 · STOP · 9 December 2026
+
+**Mandatory gate J failed.** A successful login normally wrote a session and its audit event. When a test constraint rejected just the login event, the HTTP handler returned 500 with zero Set-Cookie headers, yet the PostgreSQL session count increased by one. This proves a committed state change without its required event. No session token was observed reaching the requester on that failure. The conclusion applies to this integration of Better Auth 1.7.28, transaction-enabled Prisma adapter and session.create.after hook. It is not a claim about every possible integration. The authorized retest is complete. No production code or migration was advanced.
+
+| Row | Verdict | Observed evidence and limits |
+|---|---|---|
+| B · Prisma | PASS | Generated client 7.10.1 and Nest 12.4.0 on Node 24.18.0. Real user/account/session rows inserted; sessions read, challenge and user rows updated, revoked sessions deleted. Prisma delegates use the library's field names and @@map for auth_user, credential, auth_session and auth_verification. The application adds auth_challenge, emailVerifiedAt, status and audit_event. The library boolean and our UTC timestamp are updated together. Our forward-only Prisma migration, including custom SQL, applied from empty and over seeded 2.1 data. A second deploy applied nothing. No library schema push. |
+| E · Strict consumption | PASS in the spike | Test mail produced a frontend URL with an opaque token in the fragment. Only a Nest POST exchanged it; the native verification GET returned 404 and left the challenge usable. Both verification and reset had one success under 10 concurrent requests, nine rejects, one event and zero cookies. Sequential replay, expiry and persisted suspension rejected both purposes. Subsequent replay left the captured user, credential and session rows unchanged. |
+| F · Sessions and suspension | Functional denial demonstrated; error mapping needs repair | Two sessions listed, owner revocation returned 200, revoked session returned 401. After a persisted suspension, an existing session got 401 on its next request. A fresh login was denied with 500 from the library boundary; a production facade needs a safe intentional authentication error. Reset left zero sessions; the old cookie got 401. |
+| J · Durable audit | **FAIL** | Three normal successful sign-ins had persisted hook events. UPDATE, DELETE and TRUNCATE were rejected by statement-level triggers. A DB constraint rejected the login event during the after-hook. The response failed, but the new session survived. Adapter transaction support did not bind this hook write and session insertion in one rollback boundary. |
+| K · Nest authority | PASS for Reader scope | Global guard permits explicitly designated public handlers, resolves the library session, queries our user row for current status and verification, and derives the subject from that row. Anonymous /me got 401, verified /me got 200, then the same session got 401 after suspension. Only selected Nest endpoints forward to library handlers. Staff/organisation permissions remain deferred. |
+| D · Hash | Argon2id used | The installed Node implementation of @better-auth/utils/password used scrypt N=16384, r=16, p=1, dkLen=64 and 16 random salt bytes. This is outside OWASP's listed profiles; at N=16384 it lists r=8,p=5. We did not assume equivalence. Pinned argon2@0.45.2 and supplied both callbacks to Better Auth. Stored verifier identified Argon2id v=19, m=19456 KiB, t=2, p=1. Three local hash/verify pairs took 19/19, 17/17 and 18/17 ms. These are local samples, not capacity measurements. |
+| L · Dependency impact | PASS for audit delta | 25 new resolved package entries, 19 from the original candidate and six more with Argon2. Licences and dates below. Full audit stayed 1 low, 18 moderate, 3 high, 0 critical. Production stayed 3 high. No dependency changes retained. |
+| A/C/H/I · HTTP boundary | Mount, cookies, Origin and throttle exercised | Selected library endpoints called through Nest, no catch-all native router. Default local session cookie masked in transcript. CORS allowed the exact localhost web origin and omitted it for the rejected port. Foreign-Origin cookie mutation returned 403. Protected session listing reached 429. Counters remain per process. No frontend page, proxy, browser HTTPS or hosted topology was implemented. |
+
+**Transaction tested for challenges.** Store a SHA-256 digest of a high-entropy random token with purpose and expiry. Lock the subject row, require active status, then update the matching unconsumed, unexpired challenge with RETURNING. In that same transaction, set both verification fields or replace the password verifier and delete the user's sessions, then append the purpose-specific event. Rejections issue no cookie. This proved a viable transaction design for challenges; the separate library session after-hook failed the equivalent guarantee for login.
+
+One harness run reached the login rate limit before all independent checks had completed. A fresh synthetic fixture in the same retest used an explicit login-test budget while session-list throttling stayed active. The measured audit failure occurred on the completed run. No third integration or corrective spike was attempted. The proposed fallback is in [the owner brief](27-auth-fallback-brief.md). [Full command evidence](26-pr-2-2a-verification.md).
+
+### V2 package inventory
+
+Days are completed days at the review date. MIT is the installed lockfile licence for every new entry. @noble/ciphers, @noble/hashes and jose were under two weeks old. Review before production even if the audit count is unchanged.
+
+| Package | Version | Licence | Published UTC | Days |
+|---|---|---|---|---:|
+| @better-auth/core | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/drizzle-adapter | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/kysely-adapter | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/memory-adapter | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/mongo-adapter | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/prisma-adapter | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/telemetry | 1.7.28 | MIT | 2026-11-24 | 14 |
+| @better-auth/utils | 0.5.1 | MIT | 2026-10-24 | 45 |
+| @better-fetch/fetch | 1.3.3 | MIT | 2026-10-24 | 45 |
+| @epic-web/invariant | 1.0.0 | MIT | 2023-12-14 | 1091 |
+| @noble/ciphers | 2.5.0 | MIT | 2026-12-08 | 0 |
+| @noble/hashes | 2.5.0 | MIT | 2026-12-06 | 2 |
+| @phc/format | 1.0.0 | MIT | 2020-07-03 | 2349 |
+| argon2 | 0.45.2 | MIT | 2026-11-03 | 36 |
+| node-addon-api | 8.9.2 | MIT | 2026-08-12 | 118 |
+| better-auth | 1.7.28 | MIT | 2026-11-24 | 14 |
+| better-call | 1.4.6 | MIT | 2026-11-18 | 20 |
+| cross-env | 10.1.0 | MIT | 2025-09-29 | 435 |
+| jose | 6.3.1 | MIT | 2026-12-08 | 0 |
+| kysely | 0.29.9 | MIT | 2026-11-12 | 26 |
+| nanostores | 1.5.5 | MIT | 2026-10-06 | 63 |
+| node-gyp-build | 4.8.4 | MIT | 2024-11-19 | 749 |
+| rou3 | 0.9.2 | MIT | 2026-08-11 | 119 |
+| set-cookie-parser | 3.2.3 | MIT | 2026-11-16 | 22 |
+| zod | 4.6.7 | MIT | 2026-10-12 | 57 |
+
+Official references checked 9 December 2026: [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [node-argon2](https://github.com/ranisalt/node-argon2), [argon2 release metadata](https://registry.npmjs.org/argon2/0.45.2), [Better Auth security](https://better-auth.com/docs/reference/security), [Prisma adapter](https://better-auth.com/docs/adapters/prisma), [hooks](https://better-auth.com/docs/concepts/hooks), [database](https://better-auth.com/docs/concepts/database), [options](https://better-auth.com/docs/reference/options). Version dates from the public npm registry for each named package. The first age lookup for a nested lock entry used its directory rather than package name and returned an error; the repeated lookup using node-addon-api succeeded.

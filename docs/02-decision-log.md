@@ -157,3 +157,16 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 | Product Owner holds recovery, role grants and operations until reassigned. | Provisionally approved – pending owner confirmation |
 
 **Spike outcome · STOP.** The conditional approval has not taken effect. Require PostgreSQL-backed evidence for B/F/K and a reviewed verification-token consumption design for E. The existing reset behaviour and audit delta alone do not clear the gate.
+
+## PR 2.2a retry · owner defaults
+
+| Decision | Status |
+|---|---|
+| Exactly one Better Auth retest. Any further spike requires owner direction. | Provisionally approved - pending owner confirmation |
+| Both verification and reset require a PostgreSQL-recorded atomic consumption. Reject sequential and concurrent replay, expiry and suspension. No duplicate state, session or audit effect. | Provisionally approved - pending owner confirmation |
+| Email opens a web page; token consumption requires POST. The library verification GET must remain inaccessible. | Provisionally approved - pending owner confirmation |
+| Accept the library default scrypt only if actual parameters meet current OWASP guidance. Otherwise configure and benchmark Argon2id. V3 §11B gives Argon2id as an example. | Provisionally approved - pending owner confirmation |
+| Use distinct localhost ports. Staging/production topology remains open under ADR-006. | Provisionally approved - pending owner confirmation |
+| Verified email and active status are mandatory before issuing any session. | Provisionally approved - pending owner confirmation |
+
+**Decision after the authorized retest: STOP.** Real PostgreSQL challenge consumption passed, including 10-way replay for each purpose. The session audit hook failed the mandatory rollback requirement; no auth engine selected or implemented. Owner to choose a fallback and operational/security reviewer. [Fallback brief](27-auth-fallback-brief.md).

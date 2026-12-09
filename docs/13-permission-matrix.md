@@ -29,3 +29,5 @@ Suspension, grant changes, owner transfer and revocation take effect on subseque
 ## PR 2.2a boundary
 
 Currently the two health endpoints are public. Reader session and account checks are proposed. The target Nest default-deny guard resolves the session, reads the current user status on every protected request, rejects suspended or unverified identities, and supplies the verified Reader subject. No posted identity or role is authoritative. A mounted Express auth router can bypass Nest guards: expose only the approved contracted operations and perform required Nest/service checks there. Staff MFA, grants, organisation-scoped membership, staff invitations and first-admin provisioning remain 2.2b.
+
+**V2 evidence:** the throwaway Nest guard resolved the session and loaded the current user from PostgreSQL on /me. Persisted suspension denied the next request. Session creation did not roll back on an audit-hook failure. Gate J stopped the implementation; permissions in the shipped scaffold remain as previously recorded.
