@@ -6,10 +6,11 @@ import { IdentityService } from './auth/identity.service.js';
 import { MailPort, TestMailbox } from './auth/mail.js';
 import { AuthSettings } from './auth/settings.js';
 import { HealthController } from './health.controller.js';
+import { MembershipController } from './organisations/membership.controller.js';
 import { PrismaService } from './prisma.service.js';
 
 @Module({
-  controllers: [HealthController, AuthController],
+  controllers: [HealthController, AuthController, MembershipController],
   providers: [PrismaService, IdentityService, AuthSettings, { provide: MailPort, useClass: TestMailbox },
     { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_FILTER, useClass: SafeErrorFilter }],
 })

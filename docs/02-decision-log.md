@@ -1,12 +1,25 @@
 # Decision log
 
+## PR 2.2b owner approval · 9 December 2026
+
+The owner approved the recommended defaults in the [2.2b decision pack](28-pr-2-2b-scope-and-decisions.md) and authorised local backend work from `3198029`. Product Owner remains accountable until reassigned. The following open choices require a further owner decision.
+
+| Area | Approved default | Still open |
+|---|---|---|
+| First Administrator | Single-use local operator command for an explicitly identified, verified account, with an empty-admin check and transactional audit. Require completed MFA before privileged use. | Name operator, witness and reviewer. |
+| Staff grants | Product Owner designates named Administrators. Prohibit self-elevation. Prefer independent approval of Administrator grants when two authorised people are available. A named Editor publication exception confers neither scheduling nor withdrawal. | Identify grantors and revokers for each role and exception, the approval chain and the single-operator contingency. |
+| Staff MFA and recovery | Verified email and TOTP enrolment before staff access. Single-use recovery codes and supervised re-enrolment for total factor loss. Revoke affected sessions and audit recovery. | Recovery proof, authorised reviewers, assurance lifetime and operations requiring a fresh challenge. |
+| Organisations | Link the existing verified Reader to a pending organisation. Administrator verification is separate. Additional members require explicit Owner invitations. Transfer ownership atomically or approve closure before removing the last Owner. | Closure authority, transfer authorisation and admission to multiple organisations. |
+| Invitations | Bind to the intended verified address, role and applicable organisation. Reissue invalidates its predecessor. Use the test mailbox locally. | Invitation lifetime, reissue authority and live delivery channel. |
+| Operations | Designate an operations owner and deputy, establish factor-key custody, rotation, audit review and emergency escalation. | Named operators, custody and review procedures. Hosting regions, retention, production mail, domain topology and shared throttling remain deployment decisions. |
+
 ## Current owner decisions · PR 2.2a
 
 | Decision | Status and effect |
 |---|---|
 | Thin NestJS auth, Argon2id and one PostgreSQL transaction per sensitive action and audit event | Owner approved. Implemented locally in `6ab99d8`. The two Better Auth evaluations are closed. |
 | Length for new passwords | **Owner approved, 12–256 inclusive** for registration, password change and reset confirmation. Existing-password checks at login and change use a separate input validator. This approval supersedes the proposed status in the backend README at `6ab99d8`. |
-| Staff and organisation controls | PR 2.2b remains proposed. Product Owner holds recovery, grants and operations until reassigned. Individual staff authorisation and MFA policy decisions remain open. |
+| Staff and organisation controls | The PR 2.2b approval above supersedes the original proposal. Product Owner holds recovery, grants and operations until reassigned. |
 
 [Rollback evidence](26-pr-2-2a-verification.md) · [Ranked owner decisions](28-pr-2-2b-scope-and-decisions.md)
 

@@ -12,6 +12,7 @@ const database = 'test_auth_' + randomUUID().replaceAll('-', '');
 let admin, sql, app, base, mailbox, identity, createApplication, MailPort, IdentityService;
 const originalUrl = process.env.DATABASE_URL;
 const pass = () => randomBytes(24).toString('base64url');
+const existingReader = { id: randomUUID(), email: randomUUID()+'@example.invalid', password: pass() };
 const tokenOf = msg => new URL(msg.url).hash.slice(1);
 const count = async (table, suffix = '', args = []) => Number((await sql.query('SELECT count(*) FROM '+table+' '+suffix, args)).rows[0].count);
 const migrate = args => execFileSync(process.execPath, ['node_modules/prisma/build/index.js','migrate','deploy',...args], {
@@ -42,7 +43,17 @@ beforeAll(async () => {
       ', migrations: { path: '+JSON.stringify(path.join(scratch,'migrations'))+' }, datasource: { url: process.env.DATABASE_URL } };');
     expect(migrate(['--config',configFile])).toContain(initial);
     execFileSync(process.execPath, ['dist/seed.js'], { env:process.env });
-    expect(migrate([])).toContain('202612090002_auth_core');
+    const authCore = '202612090002_auth_core';
+    fs.cpSync(path.resolve('prisma/migrations', authCore), path.join(scratch, 'migrations', authCore), { recursive: true });
+    expect(migrate(['--config', configFile])).toContain(authCore);
+    await sql.query(
+      'INSERT INTO auth_user (id, email, name, "emailVerifiedAt") VALUES ($1, $2, $3, now())',
+      [existingReader.id, existingReader.email, 'Migration fixture'],
+    );
+    const argon2 = require('argon2');
+    const passwordHash = await argon2.hash(existingReader.password, { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 });
+    await sql.query('INSERT INTO credential ("userId", "passwordHash") VALUES ($1, $2)', [existingReader.id, passwordHash]);
+    expect(migrate([])).toContain('202612090003_organisation_membership');
     expect(migrate([])).toMatch(/no pending migrations/i);
     expect(await count('"Region"')).toBe(16);
     expect(await count('"Industry"')).toBe(2);
@@ -103,6 +114,39 @@ async function auditFailure(action,run){
 }
 const loginBody=u=>({email:u.email,password:u.password});
 const statusOf=async response=>(await response).status;
+
+it('preserves a verified 2.2a Reader and gives them an empty organisation list after upgrade', async () => {
+  const session = await login(existingReader);
+  const me = await api('/me', undefined, session);
+  expect((await me.json()).id).toBe(existingReader.id);
+  const response = await api('/me/organisations', undefined, session);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual([]);
+  expect(await statusOf(api('/me/organisations'))).toBe(401);
+});
+
+it('lists only the session subject’s active memberships and enforces one row per organisation and user', async () => {
+  const owner = await verified();
+  const contributor = await verified();
+  const session = await login(owner);
+  const otherSession = await login(contributor);
+  const first = randomUUID();
+  const second = randomUUID();
+  await sql.query('INSERT INTO organisation (id, name) VALUES ($1, $2), ($3, $4)', [first, 'First', second, 'Second']);
+  const addMember = 'INSERT INTO organisation_membership ("organisationId", "userId", role) VALUES ($1, $2, $3)';
+  await sql.query(addMember, [first, owner.id, 'client_owner']);
+  await sql.query(addMember, [second, contributor.id, 'client_contributor']);
+  await expect(sql.query(addMember, [first, owner.id, 'client_contributor'])).rejects.toMatchObject({ code: '23505' });
+  const response = await api('/me/organisations?userId='+contributor.id+'&organisationId='+second, undefined, session);
+  expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  expect(await response.json()).toEqual([{ role: 'client_owner', organisation: { id: first, name: 'First', verificationStatus: 'pending' } }]);
+  expect(await (await api('/me/organisations', undefined, otherSession)).json()).toEqual([
+    { role: 'client_contributor', organisation: { id: second, name: 'Second', verificationStatus: 'pending' } },
+  ]);
+  await sql.query('UPDATE organisation_membership SET "revokedAt"=now() WHERE "userId"=$1', [owner.id]);
+  expect(await (await api('/me/organisations', undefined, session)).json()).toEqual([]);
+});
 
 it('requires verified email, derives /me from the session, and returns 401 after logout',async()=>{
   const u=await signup();

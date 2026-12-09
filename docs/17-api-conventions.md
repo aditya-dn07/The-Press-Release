@@ -1,5 +1,9 @@
 # NestJS REST API conventions
 
+## PR 2.2b · local membership read
+
+`GET /me/organisations` uses the existing session guard and returns the signed-in Reader's active memberships, ordered by organisation ID. Each entry contains `role` and an `organisation` object with `id`, `name` and `verificationStatus`. A Reader with no active memberships receives 200 and an empty array. The response is private and uncached. An absent or invalid session receives 401. The query derives identity from the session and never uses a user or organisation ID supplied by the caller. Membership assignment, staff access and recovery are separate work.
+
 Recommendations for §§11A–D. The health and Reader authentication routes are implemented locally. Other module and domain contracts below remain proposals.
 
 ## Module ownership

@@ -38,6 +38,7 @@ model AuthUser {
   credential      Credential?
   sessions        AuthSession[]
   challenges      AuthChallenge[]
+  memberships     OrganisationMembership[]
 
   @@map("auth_user")
 }
@@ -83,4 +84,39 @@ model AuditEvent {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
   @@map("audit_event")
+}
+
+enum OrganisationVerification {
+  pending
+  verified
+  denied
+}
+
+enum ClientRole {
+  client_owner
+  client_contributor
+}
+
+model Organisation {
+  id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name               String
+  verificationStatus OrganisationVerification @default(pending)
+  createdAt          DateTime                 @default(now()) @db.Timestamptz(6)
+  memberships        OrganisationMembership[]
+
+  @@map("organisation")
+}
+
+model OrganisationMembership {
+  organisationId String       @db.Uuid
+  userId         String       @db.Uuid
+  role           ClientRole
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+  revokedAt      DateTime?    @db.Timestamptz(6)
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  user           AuthUser     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([organisationId, userId])
+  @@index([userId, revokedAt, organisationId])
+  @@map("organisation_membership")
 }

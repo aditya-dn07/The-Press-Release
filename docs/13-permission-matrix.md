@@ -1,6 +1,6 @@
 # Proposed server permissions
 
-The matrix below describes target grants. At `6ab99d8` only the Reader authentication boundary described at the end is implemented. [PR 2.2b proposal](28-pr-2-2b-scope-and-decisions.md)
+The matrix below describes target grants. The first 2.2b increment builds on the Reader authentication boundary at `6ab99d8`. A signed-in Reader can list their own active organisation memberships. Listing a membership grants no staff or publication permissions. [PR 2.2b scope](28-pr-2-2b-scope-and-decisions.md)
 
 G = Guest, R = Registered Reader, O = Client Owner, C = Client Contributor, E = Editor/Reviewer, A = Administrator. ✓ is a default grant in scope; * is an explicit per-member or named grant. A dash denies. Client roles share their personal Reader identity. Staff can use their own reader account if entitled; staff privileges never grant access to someone else's bookmarks, follows or history.
 

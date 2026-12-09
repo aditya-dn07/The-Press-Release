@@ -1,10 +1,10 @@
 # PR 2.2b · staff access and organisation membership
 
-**Status · Proposed for owner review.** The starting point is the local Reader auth core at `6ab99d8`. The owner approved the thin NestJS fallback, Argon2id, atomic action/audit writes and the 12–256 inclusive limit for new passwords. Verified Readers already have one identity and revocable sessions. Staff and client permissions have yet to be implemented. [Decision log](02-decision-log.md) · [Recorded baseline](26-pr-2-2a-verification.md)
+**Status · Recommended defaults approved. Local implementation started from `3198029`.** The Reader authentication baseline is `6ab99d8`. The first increment covers organisation membership storage and session-scoped reads. The remaining rows describe planned capabilities and their exit checks. [Decision log](02-decision-log.md) · [Recorded authentication baseline](26-pr-2-2a-verification.md)
 
 ## Decisions for the owner, in priority order
 
-All rows have status **Needs business approval**. Existing provisional authority rests with the Product Owner until reassigned. Record the named operator, delegate and approved option for each relevant row before enabling that capability.
+The owner approved the recommended starting points below. The [decision log](02-decision-log.md) distinguishes those defaults from the named authorities, recovery rules, grant procedures and deployment decisions that still need approval.
 
 | Rank | Question and options | Recommended starting point and reason | Blocks |
 |---|---|---|---|
@@ -16,6 +16,8 @@ All rows have status **Needs business approval**. Existing provisional authority
 | 6 | Who owns TOTP key custody, audit review and emergency recovery? Which production prerequisites require separate sign-off? | Name an operations owner and deputy. Agree custody and rotation for factor-encryption keys, access review and recovery escalation. Keep cross-border processing, retention, sender/domain, production topology and shared rate limiting open for deployment review. | Factor handling before implementation, hosted operations before promotion |
 
 ## Proposed work and exit checks
+
+**First increment verified locally.** Backend typecheck, lint and build passed, along with 27 unit and 17 end-to-end tests. Disposable PostgreSQL tests migrated an empty database and a seeded 2.1 database upgraded through 2.2a. A verified 2.2a account could log in after the membership migration and initially had an empty list. In separate synthetic organisations, a Reader saw only their own active role, including when the query named another user or organisation. Revocation removed the entry on the next request. Duplicate membership failed at the database constraint. Memberships in these tests were database fixtures. The public API exposes the session-scoped read only. [Membership regression tests](../backend/test/auth.e2e.cjs)
 
 | Order | Proposed backend change | Evidence required for acceptance |
 |---|---|---|
