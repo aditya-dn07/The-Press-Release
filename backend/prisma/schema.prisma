@@ -39,6 +39,7 @@ model AuthUser {
   sessions        AuthSession[]
   challenges      AuthChallenge[]
   memberships     OrganisationMembership[]
+  staffAssignment StaffAssignment?
 
   @@map("auth_user")
 }
@@ -119,4 +120,14 @@ model OrganisationMembership {
   @@id([organisationId, userId])
   @@index([userId, revokedAt, organisationId])
   @@map("organisation_membership")
+}
+
+model StaffAssignment {
+  userId    String   @id @db.Uuid
+  user      AuthUser @relation(fields: [userId], references: [id], onDelete: Restrict)
+  role      String
+  state     String   @default("pending_mfa")
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("staff_assignment")
 }

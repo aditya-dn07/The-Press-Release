@@ -1,6 +1,6 @@
 # PR 2.2b · staff access and organisation membership
 
-**Status · Recommended defaults approved. Local implementation started from `3198029`.** The Reader authentication baseline is `6ab99d8`. The first increment covers organisation membership storage and session-scoped reads. The remaining rows describe planned capabilities and their exit checks. [Decision log](02-decision-log.md) · [Recorded authentication baseline](26-pr-2-2a-verification.md)
+**Status · Recommended defaults approved. Local implementation started from `3198029`.** The Reader authentication baseline is `6ab99d8`. Local increments cover membership storage and reads, then the first Administrator bootstrap. The table below retains the exit checks for the full PR. [Decision log](02-decision-log.md) · [Recorded authentication baseline](26-pr-2-2a-verification.md)
 
 ## Decisions for the owner, in priority order
 
@@ -16,6 +16,21 @@ The owner approved the recommended starting points below. The [decision log](02-
 | 6 | Who owns TOTP key custody, audit review and emergency recovery? Which production prerequisites require separate sign-off? | Name an operations owner and deputy. Agree custody and rotation for factor-encryption keys, access review and recovery escalation. Keep cross-border processing, retention, sender/domain, production topology and shared rate limiting open for deployment review. | Factor handling before implementation, hosted operations before promotion |
 
 ## Proposed work and exit checks
+
+### First Administrator bootstrap · local verification after `a7df306`
+
+The local operator command accepts an explicit active, email-verified user UUID. In one PostgreSQL transaction it serialises writers to the staff assignment table, checks both current Administrators and the permanent bootstrap event, locks the eligible account, assigns Administrator pending MFA, invalidates existing sessions and records the event. The append-only event has a partial unique index. Later removal of the assignment therefore leaves the command closed. [Operator instructions](../backend/README.md#first-administrator--local-operator-command) · [PostgreSQL 17 lock modes, checked 9 December 2026](https://www.postgresql.org/docs/17/explicit-locking.html)
+
+| Disposable PostgreSQL check | Observed result |
+|---|---|
+| Force the bootstrap audit insert to fail | CLI exited 1. An independent connection counted zero staff assignments and zero bootstrap events. The target's previous session still returned 200 from /me. |
+| Release two concurrent operator processes targeting different verified users | The test observed both connections waiting in pg_locks before release. One command exited 0 and one exited 1. Exactly one Administrator pending MFA and one audit event for the winning account persisted. |
+| Check the two accounts after commit | The winner's old session returned 401. The other account's session returned 200. A new login for the winner still identified the session as Reader. |
+| Try existing Administrator and consumed-bootstrap cases | An existing Administrator closed the command even without a bootstrap event. In the success case, removing the assignment in the fixture and retrying also returned a refusal. |
+
+Typecheck, lint and build passed. Jest passed 27 unit and 18 end-to-end tests. The operator, witness, recovery proof, reviewers and subsequent grant authority remain owner decisions. [Regression test](../backend/test/auth.e2e.cjs) · [Migration](../backend/prisma/migrations/202612090004_first_admin_bootstrap/migration.sql)
+
+### Organisation memberships and remaining scope
 
 **First increment verified locally.** Backend typecheck, lint and build passed, along with 27 unit and 17 end-to-end tests. Disposable PostgreSQL tests migrated an empty database and a seeded 2.1 database upgraded through 2.2a. A verified 2.2a account could log in after the membership migration and initially had an empty list. In separate synthetic organisations, a Reader saw only their own active role, including when the query named another user or organisation. Revocation removed the entry on the next request. Duplicate membership failed at the database constraint. Memberships in these tests were database fixtures. The public API exposes the session-scoped read only. [Membership regression tests](../backend/test/auth.e2e.cjs)
 

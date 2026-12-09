@@ -16,6 +16,14 @@ npm.cmd run start:prod
 
 Here `start:prod` runs the compiled JavaScript. Use `NODE_ENV=development` or `test` locally. The only sender is a bounded in-memory test mailbox. Production startup fails with this sender. Tests take messages directly through Nest dependency injection. Links contain a token in the fragment of the proposed frontend page. A GET never consumes it. No mail leaves the process.
 
+## First Administrator · local operator command
+
+From `backend/`, migrate the local database and build the backend. For a designated active account with a verified email, run `npm.cmd run staff:bootstrap -- --user-id <verified-user-uuid>`, replacing the placeholder with its ID. The command accepts a loopback PostgreSQL URL in a development or test environment. Access to the operator shell and its database credential controls who can run it. The owner still needs to name the operator, witness and reviewer before operational use.
+
+On success, the command exits 0, creates an Administrator assignment in `pending_mfa`, invalidates that account's prior sessions and commits the append-only `first_admin_bootstrapped` audit event. The event identifies the target account as its object. Its actor is null because the command runs outside a user session. A subsequent login still has Reader access. Staff MFA enrolment and privileged operations are future increments.
+
+An existing Administrator or a committed bootstrap event closes the command with exit 1. Removing an assignment cannot reopen it. An audit write failure rolls back the entire transaction and leaves the command available for a retry after correction. The command has no HTTP endpoint. Recovery and additional grants remain separate owner decisions.
+
 ## HTTP contract
 
 | Route | Result |

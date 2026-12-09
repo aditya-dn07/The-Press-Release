@@ -2,7 +2,8 @@ const { beforeEach, afterEach, jest: jestApi } = require('@jest/globals');
 const console = require('node:console');
 const { Client } = require('pg');
 const { randomUUID, randomBytes } = require('node:crypto');
-const { execFileSync } = require('node:child_process');
+const { execFile, execFileSync } = require('node:child_process');
+const { setTimeout: delay } = require('node:timers/promises');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -114,6 +115,94 @@ async function auditFailure(action,run){
 }
 const loginBody=u=>({email:u.email,password:u.password});
 const statusOf=async response=>(await response).status;
+
+function bootstrap(id, env = process.env) {
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, ['dist/staff/bootstrap-first-admin.js', '--user-id', id],
+      { env, timeout: 15000 }, (error, stdout, stderr) => {
+        if (error && typeof error.code !== 'number') return reject(error);
+        resolve({ code: error?.code ?? 0, stdout, stderr });
+      });
+  });
+}
+
+async function checkUnusedBootstrapPreconditions() {
+  const unverified = await signup();
+  const suspended = await verified();
+  await identity.suspend(suspended.id, randomUUID());
+  for (const id of [unverified.id, suspended.id, randomUUID()]) {
+    expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('active, verified') });
+  }
+  expect((await bootstrap('invalid')).stderr).toContain('Usage');
+  for (const override of [{ NODE_ENV: 'production' }, { DATABASE_URL: 'postgresql://example.invalid/test' }]) {
+    expect(await bootstrap(unverified.id, { ...process.env, ...override })).toMatchObject({
+      code: 1, stderr: expect.stringContaining('local development or test'),
+    });
+  }
+  const existing = await verified();
+  await sql.query("INSERT INTO staff_assignment (\"userId\", role) VALUES ($1, 'administrator')", [existing.id]);
+  try {
+    expect(await bootstrap(existing.id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
+    expect(await count('staff_assignment')).toBe(1);
+    expect(await count('audit_event', "WHERE action='first_admin_bootstrapped'")).toBe(0);
+  } finally {
+    await sql.query('DELETE FROM staff_assignment WHERE "userId"=$1', [existing.id]);
+  }
+}
+
+it('rolls bootstrap back on audit failure and commits exactly once across concurrent operator processes', async () => {
+  await checkUnusedBootstrapPreconditions();
+  const candidates = [await verified(), await verified()];
+  const sessions = [await login(candidates[0]), await login(candidates[1])];
+  const action = 'first_admin_bootstrapped';
+  const auditCount = () => count('audit_event', 'WHERE action=$1', [action]);
+  await auditFailure(action, async () => {
+    expect(await bootstrap(candidates[0].id)).toMatchObject({ code: 1, stdout: '', stderr: expect.stringContaining('Bootstrap failed') });
+    expect(await count('staff_assignment')).toBe(0);
+    expect(await auditCount()).toBe(0);
+    expect(await statusOf(api('/me', undefined, sessions[0]))).toBe(200);
+  });
+
+  // Hold both CLI connections at the contested lock so a sequential run cannot pass.
+  await sql.query('BEGIN');
+  let attempts;
+  try {
+    await sql.query('LOCK TABLE staff_assignment IN SHARE MODE');
+    attempts = Promise.all(candidates.map(user => bootstrap(user.id)));
+    let waiting = 0;
+    for (let poll = 0; poll < 100 && waiting < 2; poll++) {
+      const locks = await sql.query(`SELECT count(*)::int AS n FROM pg_locks
+        WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
+          AND relation = 'staff_assignment'::regclass AND mode = 'ShareRowExclusiveLock' AND NOT granted`);
+      waiting = locks.rows[0].n;
+      if (waiting < 2) await delay(20);
+    }
+    expect(waiting).toBe(2);
+  } finally {
+    await sql.query('ROLLBACK');
+  }
+  const results = await attempts;
+  expect(results.map(result => result.code).sort()).toEqual([0, 1]);
+  const winner = results.findIndex(result => result.code === 0);
+  const loser = 1 - winner;
+  expect(results[loser].stderr).toContain('closed');
+  const id = candidates[winner].id;
+  expect((await sql.query('SELECT "userId", role, state FROM staff_assignment')).rows)
+    .toEqual([{ userId: id, role: 'administrator', state: 'pending_mfa' }]);
+  expect((await sql.query('SELECT actor, object FROM audit_event WHERE action=$1', [action])).rows)
+    .toEqual([{ actor: null, object: id }]);
+  expect(await statusOf(api('/me', undefined, sessions[winner]))).toBe(401);
+  expect(await statusOf(api('/me', undefined, sessions[loser]))).toBe(200);
+  const readerSession = await login(candidates[winner]);
+  expect((await (await api('/me', undefined, readerSession)).json()).role).toBe('Reader');
+
+  // Even losing the last assignment must not turn bootstrap into account recovery.
+  await sql.query('DELETE FROM staff_assignment WHERE "userId"=$1', [id]);
+  expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
+  expect(await count('staff_assignment')).toBe(0);
+  expect(await auditCount()).toBe(1);
+  console.info('Bootstrap audit fault: 0 assignments, 0 events, original session 200. Concurrent CLI: 2 waiting, 1 winner, 1 refusal, 1 Administrator pending MFA, 1 audit event.');
+});
 
 it('preserves a verified 2.2a Reader and gives them an empty organisation list after upgrade', async () => {
   const session = await login(existingReader);

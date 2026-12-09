@@ -15,6 +15,7 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "node dist/seed.js",
+    "staff:bootstrap": "node dist/staff/bootstrap-first-admin.js",
     "pretest": "npm run build",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch **/test/*.spec.cjs",
     "pretest:e2e": "npm run build",
