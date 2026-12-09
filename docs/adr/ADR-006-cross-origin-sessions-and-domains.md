@@ -29,3 +29,7 @@ Untrusted preview origins, sibling subdomains, proxy logs or shared SSR caches c
 ## Official documentation
 
 Checked 7 December 2026. [MDN CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) · [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+
+## PR 2.2a local result
+
+Local development topology verified for HTTP requests in the throwaway spike: API bound to loopback on an ephemeral port, allowed Origin http://localhost:31337, credentials enabled. The allowed Origin was reflected; a different localhost port received no allow-origin header and a foreign-Origin cookie write returned 403. A Node client manually forwarded cookies. Browser storage, Secure delivery over HTTPS, and proxy/SSR forwarding remain unverified. Staging and production topology still open pending domain ownership. No proxy implemented.

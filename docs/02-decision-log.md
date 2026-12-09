@@ -155,3 +155,5 @@ See the [Phase 2C advisory and verification register](20-dependency-triage.md).
 | Defer staff TOTP, invitations, first administrator, roles and organisations to 2.2b. | Provisionally approved – pending owner confirmation |
 | Every verified active user is a Reader. Client and staff capabilities require future membership or grants. | Provisionally approved – pending owner confirmation |
 | Product Owner holds recovery, role grants and operations until reassigned. | Provisionally approved – pending owner confirmation |
+
+**Spike outcome · STOP.** The conditional approval has not taken effect. Require PostgreSQL-backed evidence for B/F/K and a reviewed verification-token consumption design for E. The existing reset behaviour and audit delta alone do not clear the gate.

@@ -1,6 +1,6 @@
 # ADR-002 · Authentication, RBAC and staff MFA
 
-**Status** · Open – owner must choose before PR 2.2
+**Status** · Provisionally approved – pending owner confirmation, subject to spike result
 
 ## Context
 
@@ -28,3 +28,7 @@ Before acceptance test email verification, recovery and factor reset, session fi
 ## Official documentation
 
 Checked 7 December 2026. [Nest authorisation](https://docs.nestjs.com/security/authorization) · [Better Auth Nest integration](https://better-auth.com/docs/integrations/nestjs) · [Email/password](https://better-auth.com/docs/authentication/email-password) · [Two-factor authentication](https://better-auth.com/docs/plugins/2fa) · [Auth0 MFA](https://auth0.com/docs/secure/multi-factor-authentication)
+
+## 2.2a gate · STOP
+
+Better Auth is a conditional preference only. Verification replay returned success, and PostgreSQL persistence and account-status enforcement remain blocked. See the [spike evidence](../25-auth-spike-report.md). Owner must explicitly select hashing and approve any change to the single-use contract or fallback before implementation.
