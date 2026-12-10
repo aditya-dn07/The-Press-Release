@@ -1,5 +1,57 @@
 # Local verification status
 
+## Phase 2 foundation
+
+10 December 2026. Work started at `e9d90c6` on `feature/spec-v3-local`. This section supersedes the audit-only handoff below. The [root README](../README.md) contains the current local setup. The [matrix](AUDIT.md) now records 18 Implemented, 33 Partial, 23 Missing and 7 Broken grouped requirements. The seven Broken rows are the previously identified public-site defects outside the foundation.
+
+| Package | Local commit / evidence | Result |
+|---|---|---|
+| A · Schema | `5f88f63`, [schema review note](PHASE_2_SCHEMA.md), [schema](../backend/prisma/schema.prisma) | Added canonical releases, immutable revisions, tenant-qualified relations, taxonomy, reader data, jobs, notifications and inert commercial/partner records. |
+| B · Seed | `86f3bee`, [demo seed](../backend/src/seed-demo.ts) | Preserves existing reference data; adds four example industries, five cities, two topics, two demo organisations and two demo drafts. Repeated seeds preserve IDs. |
+| C · Staff and verification | `3e8d607`, [staff service](../backend/src/staff/staff.service.ts), [organisation decisions](../backend/src/organisations/organisation.service.ts), [break-glass CLI](../backend/src/staff/break-glass.ts) | Invite-only staff, role/status changes, fresh MFA, different-Administrator recovery, immutable evidence history, and before/after audit. |
+| D · Same-origin proxy | `3fb1541`, [Next config](../frontend/next.config.ts) | Development-only loopback rewrite. |
+| E · Mail | `7ec5000`, [outbox adapter](../backend/src/auth/local-outbox.ts), [operator CLI](../backend/src/staff/read-outbox.ts) | Local files outside web roots; tests retain the in-memory mailbox. The staff increment also fixes the initial CLI type error and exercises actual transport selection. |
+| F · Storage | `da308a3`, [storage port and implementation](../backend/src/media/storage.ts) | Generated keys, size/MIME/signature checks, private directory and no listing endpoint. |
+| G · Redis | `7804584`, [Compose](../backend/compose.yaml), [health check](../backend/src/redis-health.ts) | Persistent loopback Redis and database-plus-Redis readiness. |
+| H · CI and local setup | [Manual workflow](../.github/workflows/foundation.yml), [local guide](../README.md), [backend env](../backend/.env.example), [frontend env](../frontend/.env.example) | Independent verification jobs, dev/test API listener bound to loopback, current instructions and updated audit. Identify this documentation/workflow commit with `git log -1 -- .github/workflows/foundation.yml`. |
+
+### Migrations
+
+- [202612100010_phase2_foundation](../backend/prisma/migrations/202612100010_phase2_foundation/migration.sql) adds release statuses, new domain tables and constraints, organisation verification values and before/after audit columns. A composite reference rejects a child carrying the wrong organisation. Submitted snapshots reject mutation. Bookmark, Follow, slug and job-key uniqueness live in PostgreSQL.
+- [202612100011_staff_provisioning](../backend/prisma/migrations/202612100011_staff_provisioning/migration.sql) widens the old staff-role check transactionally, limits open invitations per email, marks authorised recovery challenges and adds append-only organisation verification decisions. The existing role check is replaced to admit Finance/Support. All existing tables, columns and the original nine migration files are preserved.
+- Final physical schema has 46 Prisma models and 11 migrations. Tests migrate an empty disposable DB, upgrade a populated DB explicitly brought to migration nine, then replay to no pending migrations. No migration or seed was applied to the operator's application database by this run.
+
+### Ran and passed
+
+| Directory | Command or local check | Result |
+|---|---|---|
+| backend | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Each exited 0, strict ESLint, Prisma 7.10.1 generation, TypeScript and Nest build. |
+| backend | `npm.cmd test` | Exit 0. Seven suites, 83 unit tests. |
+| backend | `npm.cmd run test:e2e` | Exit 0. Three suites, 48 integration tests against local PostgreSQL and Redis. Includes original 43 test cases plus five. Rejection fixtures now supply the required reason/evidence; staff reset tests exercise supervised issuance and continue to verify that password recovery preserves the enrolled factor. |
+| frontend | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Each exited 0. Production Next build generated 17/17 static entries. |
+| frontend | `npm.cmd run test:smoke` | Exit 0. 28 Chromium checks across all authored routes and desktop/mobile configurations. |
+| loopback integration | Actual Next dev server → Nest → disposable DB, local Redis, test mailbox | Readiness 200, registration 202, verification 204, login 200, cookie-authenticated /me 200, missing CSRF on logout 403, valid logout 204, revoked /me 401. Requests exercised the rewrite; this is an HTTP flow, not a login UI. |
+| backend | `node test/scan-secrets.cjs` | Redacting local scan exited 0 with zero credential-like findings. |
+| repository | YAML parse, `git diff --check`, `git check-ignore -v` | Workflow has frontend/backend jobs. Local env, uploads and outbox paths are ignored. |
+| backend | `docker compose -p tpr_phase2b exec -T redis redis-cli ping` and `CONFIG GET appendonly` | Redis returned `PONG` and `appendonly yes`. |
+| backend | `docker compose -p tpr_phase2b stop postgres redis`, then `docker inspect` | Both test services exited. PostgreSQL retained `tpr_phase2b_reference_data` and Redis retained `tpr_phase2b_redis_data`. |
+
+Additional integration assertions cover cross-tenant revision rejection, immutable snapshots, unique bookmarks/follows/slugs, required organisation, stale MFA, verified invite recipients, only-Administrator issuance, different-Administrator recovery, rejected self-recovery, session revocation and after-state auditing. The last-Administrator CLI succeeded with a sole eligible account and refused a second active Administrator and production mode. Tests also covered private file mail, traversal, invalid MIME/size, immutable manual verification history and readiness when either service is unreachable.
+
+### Ran and failed, then corrected
+
+The first backend typecheck found TS2769 in the outbox CLI. The installed Node types do not accept the chosen readdir option. The CLI now handles an absent directory explicitly. Its final typecheck and build passed. The older ignored local backend env also lacked auth/mail settings. Missing local-only values were populated without changing its database credential. Config and auth validation then succeeded using the local outbox.
+
+### Could not run or intentionally excluded
+
+No requested local Phase 2 gate remains blocked. The CI workflow was parsed locally and never dispatched. Remote CI runners, hosted deployments, external providers and real delivery were outside the authorised run. Redis job execution, release submission, public discovery and Reader endpoints are later phases.
+
+### Decisions before Phase 3
+
+The four local staff, fresh-MFA, recovery and organisation verification decisions are recorded in [DECISIONS](DECISIONS.md). Before implementing affected Reader workflows, settle export/deletion and retention handling, how a Reader without a staff factor satisfies a fresh-MFA export requirement, consent wording, the launch industry/city list and whether to include a simple interest feed. Finance/Support have no billing or support operations in this phase. No price, partner, retention duration or document-verification policy was introduced.
+
+## Historical Step 1 and Step 2 verification
+
 10 December 2026, Windows PowerShell, Node 24.18.0, npm 11.16.0. Starting application commit `b3167b3`. The feature branch began at the same commit as `backup/pre-spec-v3`. The first commit on the new branch contains the verified 25-page V3 PDF.
 
 ## Ran and passed at the baseline

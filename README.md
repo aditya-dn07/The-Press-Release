@@ -1,68 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# The Press Release
 
-## Repository layout
+The Next.js site lives in `frontend/`. The NestJS API, Prisma migrations, local adapters and Docker Compose services live in `backend/`. Use Node 24.18.0 with the two independent npm lockfiles. The [V3 audit](docs/AUDIT.md), [local verification](docs/STATUS.md), [schema note](docs/PHASE_2_SCHEMA.md) and [owner decisions](docs/DECISIONS.md) describe the implemented scope.
 
-- `frontend/` contains the public site and its Next.js configuration. From this directory on Windows, run `npm.cmd ci`, then `npm.cmd run dev`. Use `node node_modules/typescript/bin/tsc --noEmit --incremental false`, `npm.cmd run lint` and `npm.cmd run build` for verification.
-- `backend/` contains the Part 2 NestJS API, Prisma schema and local PostgreSQL compose file.
-- `docs/` contains specifications, decisions and standalone HTML wireframes. Open `docs/wireframes/index.html` directly to browse them.
+## Start the local foundation
 
-### Run the local API on Windows
-
-Use the Node version in `backend/package.json`. From the repository root:
+Run these PowerShell commands from the repository root. The offline installs below use the local npm cache. A fresh machine needs the npm packages, matching Playwright Chromium, and Docker images `postgres:17-alpine` and `redis:7.4-alpine` available locally.
 
 ```powershell
-cd backend
-npm.cmd ci
-Copy-Item .env.example .env
-```
-
-On first setup, replace the password placeholder in both lines of the ignored `.env` with the same local-only value (URL-encode it in DATABASE_URL if necessary). Keep the loopback host, port and database name for the integration tests. Then run from `backend/`:
-
-```powershell
-docker compose -p tpr_phase2b up -d --wait
+Push-Location frontend
+npm.cmd ci --offline --no-audit --no-fund
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+Pop-Location
+Set-Location backend
+npm.cmd ci --offline --no-audit --no-fund
+if (!(Test-Path .env)) {
+  node -e "const fs=require('node:fs'),{randomBytes}=require('node:crypto');const value=n=>randomBytes(n).toString('base64url');const env=fs.readFileSync('.env.example','utf8').replaceAll('replace_with_local_only_password',value(24)).replace('replace_with_random_local_secret',value(48)).replace('replace_with_independent_random_32_byte_base64url_key',value(32));fs.writeFileSync('.env',env,{flag:'wx'})"
+}
+docker compose -p tpr_phase2b up -d --wait --pull never --no-build postgres redis
 npm.cmd run build
 npm.cmd run db:migrate:deploy
 npm.cmd run db:seed
-npm.cmd run typecheck
-npm.cmd run lint
-npm.cmd test
-npm.cmd run test:e2e
 npm.cmd run start:prod
 ```
 
-With the example port, request `http://127.0.0.1:3100/health` for liveness and `http://127.0.0.1:3100/health/ready` for database readiness. The end-to-end suite creates and removes a uniquely named database on local Compose Postgres. It fails if that server is unreachable. Use `npm.cmd run start:dev` for watch mode after initial generation. To stop Postgres and keep the local data, run `docker compose -p tpr_phase2b stop`.
+Keep `NODE_ENV=development` for the local API. `start:prod` runs its compiled JavaScript. For an existing ignored `.env`, keep its original local database password and independent auth/MFA values. Add `REDIS_URL=redis://127.0.0.1:56379` and select `MAIL_TRANSPORT=local-outbox` for manual mail testing. Re-running the seed preserves existing taxonomy names and IDs. The two demo organisations and their draft releases carry `isDemo=true`. The seed refuses non-loopback URLs and production mode.
 
-## Getting Started
+From a second terminal in `frontend/`, run `npm.cmd run dev -- --hostname localhost` and use `http://localhost:3000`. The development rewrite sends `/api/:path*` to `LOCAL_API_ORIGIN` (default `http://127.0.0.1:3100`). Set the backend `FRONTEND_URL` to the exact browser origin. Cookie-authenticated writes need that Origin, the session cookie and `X-CSRF-Token` from login or `GET /api/me`. The development/test API binds to loopback. Development HTTP uses host-only HttpOnly cookies. The API retains exact-origin CORS. `/api/health` checks liveness; `/api/health/ready` requires both PostgreSQL and Redis PING. The production frontend has no development rewrite. Redis uses append-only persistence; no worker process exists in Phase 2.
 
-From `frontend/`, run the development server:
+## Mail, uploads and staff access
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Local challenge/invitation links are stored in individual files under `backend/.local/outbox/`. From `backend/`, run `npm.cmd run outbox` to list message IDs and `npm.cmd run outbox -- <message-id>` to print an individual link. The CLI relies on OS account access. Treat these files as local credentials. No HTTP handler serves the directory. Mail transport refuses production mode. Test mode also supports the original in-memory mailbox.
+- Browser forms are later work. For local API testing, use the token after `#` in a verification/reset/invitation link as the token field of its POST request. Reader examples are in [the backend HTTP contract](backend/README.md).
+- `StoragePort` writes accepted image buffers to `backend/.local/uploads/` with server-generated UUID keys. The current adapter compares the declared MIME type to the file signature, accepts PNG/JPEG/WebP and applies `LOCAL_UPLOAD_MAX_BYTES`. No upload, listing or public download endpoint is exposed. The adapter performs signature checks; full media decoding, rights declarations and per-upload authorisation belong to the client-editor package.
+- For the first Administrator, use the original `npm.cmd run staff:bootstrap -- --user-id <verified-user-uuid>`, then enrol and verify MFA. Subsequent grants start at `POST /api/staff/invitations` with email and role. A verified recipient accepts with `POST /api/staff/invitations/accept`. Acceptance revokes prior sessions; the next login requires enrolment/verification before privileged access.
+- An Administrator can use `PATCH /api/staff/:id/role` (role value, or null to revoke), `PATCH /api/staff/:id/status` (active/suspended), and `POST /api/staff/:id/recovery` (action password/reset_mfa). Credentials for a different Administrator are required for recovery. Re-verify using `POST /api/auth/mfa/verify` on `403 step_up_required`; use its new cookie and CSRF token. The default freshness window is 600 seconds.
+- If the sole remaining active Administrator loses access, from `backend/` run `npm.cmd run staff:break-glass -- <user-uuid> "Operator name" "Reason"` with the local outbox enabled. Retrieve the password reset link, set a new password, sign in, enrol a replacement factor, then verify it. The CLI requires local DB access, writes an audit event with OS/operator identity and reason, revokes all target sessions and refuses production or a target with another active Administrator.
+- Fresh-MFA Administrators use `PATCH /api/admin/organisations/:id/verification` with status, note and (for Rejected) reason. The existing verify/reject routes also work. The API retains existing stored spellings for Pending and Rejected. The current self-verification restriction applies.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Verify and stop
 
-You can start editing the page by modifying `frontend/src/app/page.tsx`. The page auto-updates as you edit the file.
+In `backend/` run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd test` and `npm.cmd run test:e2e` serially. Integration suites create and remove their own named loopback databases. In `frontend/` run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` and `npm.cmd run test:smoke`. The Chromium smoke test uses its own loopback server and blocks external resources. Normal prototype pages still reference external photos.
 
-The frontend bundles Inter, Playfair Display and JetBrains Mono from its npm lockfile. From `frontend/`, run `npm.cmd run build` followed by `npm.cmd run test:smoke` to check every public route using local Chromium. See [local verification and setup](docs/STATUS.md).
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Stop application servers with Ctrl+C. From `backend/`, use `docker compose -p tpr_phase2b stop postgres redis` to preserve both local volumes. The manual-only [CI definition](.github/workflows/foundation.yml) describes the two verification jobs.

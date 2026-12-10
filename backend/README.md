@@ -1,5 +1,7 @@
 # Reader authentication · PR 2.2a
 
+This document records the original identity API and its subsequent changes. Use the [current local setup](../README.md) for PostgreSQL, Redis, the same-origin proxy, the operator outbox and staff recovery.
+
 The owner approved the thin NestJS fallback in [the fallback brief](../docs/27-auth-fallback-brief.md). Nest resolves an opaque session against PostgreSQL on each protected request. Every active, verified account has Reader access. Public reading stays anonymous. The Product Owner holds account recovery and operations until reassigned.
 
 ## Run locally on Windows
