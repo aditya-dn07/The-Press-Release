@@ -1,4 +1,6 @@
 "use client";
+import Image from "next/image";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function Header() {
@@ -12,7 +14,9 @@ export default function Header() {
           href="#home"
           aria-label="The Press Release Homepage"
         >
-          <img
+          <Image
+            width={2172}
+            height={724}
             src="/assets/logo-tpr.png"
             alt="The Press Release Logo"
             style={{ height: "80px", width: "auto" }}
@@ -22,9 +26,9 @@ export default function Header() {
         <nav aria-label="Main Navigation Menu">
           <ul className="nav-menu">
             <li>
-              <a className={`nav-link ${pathname === '/' ? 'active' : ''}`} href="/">
+              <Link className={`nav-link ${pathname === '/' ? 'active' : ''}`} href="/">
                 Home
-              </a>
+              </Link>
             </li>
             {/* <li className="nav-item-dropdown">
               <a className="nav-link" href="#sectors">

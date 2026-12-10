@@ -20,9 +20,9 @@
        ========================================== */
     :root {
       /* Theme Agnostic */
-      --font-display: 'Playfair Display', Georgia, "Times New Roman", serif;
-      --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      --font-playfair: 'Playfair Display Variable', Georgia, "Times New Roman", serif;
+      --font-inter: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+      --font-jetbrains: 'JetBrains Mono Variable', monospace;
       
       --spacing-base: 8px;
       --radius-sm: 8px;

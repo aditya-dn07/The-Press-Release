@@ -26,7 +26,7 @@ export default function PrivacyPolicyPage() {
               <div className="content-block" style={{ fontSize: "1.1rem", lineHeight: "1.8", color: "var(--text-main)" }}>
                 <h3 style={{ fontSize: "1.5rem", color: "var(--brand-deep-navy)", marginTop: "40px", marginBottom: "16px" }}>1. Introduction</h3>
                 <p style={{ marginBottom: "24px" }}>
-                  At The Press Release ("we", "our", or "us"), we are committed to protecting your privacy. This Privacy Policy explains how your personal information is collected, used, and disclosed by our platform when you use our services.
+                  At The Press Release (&quot;we&quot;, &quot;our&quot;, or &quot;us&quot;), we are committed to protecting your privacy. This Privacy Policy explains how your personal information is collected, used, and disclosed by our platform when you use our services.
                 </p>
 
                 <h3 style={{ fontSize: "1.5rem", color: "var(--brand-deep-navy)", marginTop: "40px", marginBottom: "16px" }}>2. Information We Collect</h3>

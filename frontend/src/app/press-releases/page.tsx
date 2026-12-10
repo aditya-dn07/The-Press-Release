@@ -1,12 +1,15 @@
 "use client";
+import Image from "next/image";
 import { useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
-const NewsCard = ({ data }: { data: any }) => (
+const NewsCard = ({ data }: { data: (typeof allArticles)[number] }) => (
   <article className="news-card fade-up dynamic-news-card-inner">
     <div className="dynamic-news-card-image-wrapper">
-      <img
+      <Image
+        width={1024}
+        height={1024}
         src={data.image}
         alt={data.alt}
         className="dynamic-news-card-image"
@@ -25,7 +28,10 @@ const NewsCard = ({ data }: { data: any }) => (
         {data.meta}
       </div>
       <div className="publisher-profile">
-        <img
+        <Image
+          width={150}
+          height={150}
+          unoptimized
           className="publisher-avatar"
           src={data.avatar}
           alt={data.name}
@@ -184,7 +190,7 @@ export default function AllPressReleases() {
             <span className="section-eyebrow">Newsroom</span>
             <h1 className="section-title" style={{ fontSize: "3rem", margin: "16px 0" }}>All Press Releases</h1>
             <p className="section-description" style={{ margin: "0 auto", maxWidth: "600px" }}>
-              Explore our complete archive of press releases from across New Zealand's top business sectors.
+              Explore our complete archive of press releases from across New Zealand&apos;s top business sectors.
             </p>
           </div>
 

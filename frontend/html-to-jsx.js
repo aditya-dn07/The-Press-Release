@@ -1,4 +1,4 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 const htmlPath = '/Users/apple/Downloads/Jan-2026/PR Template/index.html';
 let html = fs.readFileSync(htmlPath, 'utf8');

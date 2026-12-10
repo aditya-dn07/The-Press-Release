@@ -1,3 +1,4 @@
+import Image from "next/image";
 import React from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -90,7 +91,7 @@ export default function HowItWorksPage() {
       <div className="fade-up visible">
         <span className="hero-eyebrow" style={{ color: "var(--brand-royal-blue)" }}>Extensive Reach</span>
         <h2 className="section-title">Where Your News Goes</h2>
-        <p className="section-description" style={{ marginBottom: "20px" }}>We don't just host your press release; we actively distribute it. Our syndication network guarantees maximum visibility across multiple high-authority channels.</p>
+        <p className="section-description" style={{ marginBottom: "20px" }}>We don&apos;t just host your press release; we actively distribute it. Our syndication network guarantees maximum visibility across multiple high-authority channels.</p>
         <ul style={{ listStyle: "none", padding: 0, marginBottom: "30px" }}>
           <li style={{ marginBottom: "12px", display: "flex", alignItems: "flex-start", gap: "12px" }}><strong style={{ color: "var(--brand-royal-blue)" }}>✓</strong> <div><strong>National News Aggregators:</strong> We add your news directly into our extensive network of custom-built news sites.</div></li>
           <li style={{ marginBottom: "12px", display: "flex", alignItems: "flex-start", gap: "12px" }}><strong style={{ color: "var(--brand-royal-blue)" }}>✓</strong> <div><strong>Financial & Industry Terminals:</strong> Targeted placement for public companies, financial institutions, and specialised B2B sectors.</div></li>
@@ -98,7 +99,7 @@ export default function HowItWorksPage() {
         </ul>
       </div>
       <div className="fade-up visible" style={{ borderRadius: "var(--radius-md)", overflow: "hidden", boxShadow: "var(--shadow-lg)" }}>
-        <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Data and analytics dashboard" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        <Image width={800} height={533} unoptimized src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Data and analytics dashboard" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       </div>
     </div>
   </section>
@@ -134,7 +135,7 @@ export default function HowItWorksPage() {
         <a href="#submit" className="btn btn-primary" style={{ marginTop: "24px" }}>Start Your Submission</a>
       </div>
       <div className="fade-up visible" style={{ borderRadius: "var(--radius-md)", overflow: "hidden", boxShadow: "var(--shadow-lg)" }}>
-        <img src="https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Team collaborating on laptop" style={{ width: "100%", height: "auto", display: "block" }} />
+        <Image width={800} height={533} unoptimized src="https://images.unsplash.com/photo-1551434678-e076c223a692?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Team collaborating on laptop" style={{ width: "100%", height: "auto", display: "block" }} />
       </div>
     </div>
   </section>

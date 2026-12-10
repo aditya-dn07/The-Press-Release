@@ -43,10 +43,10 @@ export default function ArticlePage() {
                   <p style={{ marginBottom: "24px", fontSize: "1.1rem" }}>In an era where client demands for diverse, localized, and real-time content are skyrocketing, traditional production pipelines often act as bottlenecks. The PUNX framework leverages advanced machine learning models integrated directly into the creative workflow, reducing turnaround times by up to 60% while simultaneously increasing creative variations.</p>
 
                   <h3 style={{ margin: "40px 0 20px", fontSize: "1.6rem", color: "var(--brand-deep-navy)" }}>Reimagining the Creative Pipeline</h3>
-                  <p style={{ marginBottom: "24px", fontSize: "1.1rem" }}>The newly launched model shifts away from linear production. Instead, it utilizes a "hub-and-spoke" architecture driven by AI generation and automated versioning. This allows creative directors to focus on high-level strategy and concepting, while the AI handles the heavy lifting of adapting formats across global markets, languages, and specific digital platforms.</p>
+                  <p style={{ marginBottom: "24px", fontSize: "1.1rem" }}>The newly launched model shifts away from linear production. Instead, it utilizes a &quot;hub-and-spoke&quot; architecture driven by AI generation and automated versioning. This allows creative directors to focus on high-level strategy and concepting, while the AI handles the heavy lifting of adapting formats across global markets, languages, and specific digital platforms.</p>
 
                   <blockquote style={{ margin: "40px 0", padding: "24px 32px", borderLeft: "4px solid var(--brand-secondary)", background: "var(--bg-secondary)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", fontSize: "1.25rem", fontStyle: "italic", color: "var(--brand-deep-navy)", fontWeight: 500 }}>
-                    "We aren't just adding AI to our workflow as a gimmick; we've rebuilt the entire studio around it. Our clients want big ideas, but they also need those ideas to work across thirty different touchpoints by tomorrow morning. This model makes that possible."
+                    &quot;We aren&apos;t just adding AI to our workflow as a gimmick; we&apos;ve rebuilt the entire studio around it. Our clients want big ideas, but they also need those ideas to work across thirty different touchpoints by tomorrow morning. This model makes that possible.&quot;
                     <footer style={{ marginTop: "16px", fontSize: "1rem", fontWeight: 700, fontStyle: "normal" }}>— JC Gallegos, Founder & CEO of PUNX</footer>
                   </blockquote>
 
@@ -60,7 +60,7 @@ export default function ArticlePage() {
 
 
 
-                  <p style={{ marginBottom: "24px", fontSize: "1.1rem" }}>The roll-out of this new model begins immediately for all enterprise clients, with a staggered release for mid-market partners expected by Q3 2026. For more information regarding the PUNX AI-Native Production Model, visit the company's official website or contact their press office directly.</p>
+                  <p style={{ marginBottom: "24px", fontSize: "1.1rem" }}>The roll-out of this new model begins immediately for all enterprise clients, with a staggered release for mid-market partners expected by Q3 2026. For more information regarding the PUNX AI-Native Production Model, visit the company&apos;s official website or contact their press office directly.</p>
 
                 </article>
 

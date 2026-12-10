@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -72,10 +73,12 @@ const listLayoutCards = [
   }
 ];
 
-const NewsCard = ({ data }: { data: any }) => (
+const NewsCard = ({ data }: { data: (typeof listLayoutCards)[number] }) => (
   <article className="news-card fade-up dynamic-news-card-inner">
     <div className="dynamic-news-card-image-wrapper">
-      <img
+      <Image
+        width={1024}
+        height={1024}
         src={data.image}
         alt={data.alt}
         className="dynamic-news-card-image"
@@ -94,104 +97,14 @@ const NewsCard = ({ data }: { data: any }) => (
         {data.meta}
       </div>
       <div className="publisher-profile">
-        <img
+        <Image
+          width={150}
+          height={150}
+          unoptimized
           className="publisher-avatar"
           src={data.avatar}
           alt={data.name}
         />
-        <div className="publisher-info">
-          <span className="publisher-name">{data.name}</span>
-          <span className="publisher-title">{data.jobTitle}</span>
-        </div>
-      </div>
-    </div>
-  </article>
-);
-
-const recentNewsCards = [
-  {
-    image: "/assets/biotech_dunedin.png",
-    alt: "Dunedin Lab News",
-    location: "Dunedin",
-    category: "Biotech",
-    title: "Oceanic Lab Secures Major FDA Clearance",
-    meta: "25 May 2026 • 2 min read",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150",
-    name: "Alistair Vance",
-    jobTitle: "Senior Analyst"
-  },
-  {
-    image: "/assets/sustainable_packaging.png",
-    alt: "Waikato Eco packaging",
-    location: "Hamilton",
-    category: "Manufacturing",
-    title: "Manufacturer Shifts to Plant-Based Packing",
-    meta: "24 May 2026 • 3 min read",
-    avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150",
-    name: "Eleanor Sterling",
-    jobTitle: "Editorial Director"
-  },
-  {
-    image: "/assets/agri_tech.png",
-    alt: "Nelson Hops Farming",
-    location: "Nelson",
-    category: "Agriculture",
-    title: "Organic Hops Collective Expands Outlets",
-    meta: "23 May 2026 • 2 min read",
-    avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150",
-    name: "Callum Brookes",
-    jobTitle: "Technology Desk"
-  },
-  {
-    image: "/assets/saas_funding.png",
-    alt: "Wellington SaaS Meeting",
-    location: "Wellington",
-    category: "SaaS",
-    title: "Logistics Startup secures £10m capital",
-    meta: "22 May 2026 • 4 min read",
-    avatar: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?fit=crop&w=150&h=150",
-    name: "Fiona Kingsley",
-    jobTitle: "Financial Correspondent"
-  },
-  {
-    image: "/assets/sustainable_packaging.png",
-    alt: "Auckland E-commerce",
-    location: "Auckland",
-    category: "E-commerce",
-    title: "Fashion Retailer Launches Circular Hub",
-    meta: "21 May 2026 • 3 min read",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?fit=crop&w=150&h=150",
-    name: "Gareth Sinclair",
-    jobTitle: "Regional Editor"
-  },
-  {
-    image: "/assets/agri_tech.png",
-    alt: "Christchurch Soil Sensors",
-    location: "Christchurch",
-    category: "Agri-Tech",
-    title: "Canterbury Farms Deploy AI Soil Analysis",
-    meta: "20 May 2026 • 2 min read",
-    avatar: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150",
-    name: "Harriet Pemberton",
-    jobTitle: "Agri-Business Desk"
-  }
-];
-
-const CubeCard = ({ data }: { data: any }) => (
-  <article className="cube-card fade-up">
-    <div className="cube-image-wrapper">
-      <img src={data.image} alt={data.alt} />
-    </div>
-    <div className="cube-body">
-      <span className="cube-kicker">
-        <span className="kicker-location">{data.location}</span>
-        <span className="kicker-separator">/</span>
-        <span className="kicker-category">{data.category}</span>
-      </span>
-      <h3 className="cube-title">{data.title}</h3>
-      <div className="cube-meta">{data.meta}</div>
-      <div className="publisher-profile">
-        <img className="publisher-avatar" src={data.avatar} alt={data.name} />
         <div className="publisher-info">
           <span className="publisher-name">{data.name}</span>
           <span className="publisher-title">{data.jobTitle}</span>
@@ -265,7 +178,7 @@ const recentReleasesData = [
   }
 ];
 
-const ReleaseCard = ({ data }: { data: any }) => (
+const ReleaseCard = ({ data }: { data: (typeof recentReleasesData)[number] }) => (
   <article
     className="news-card fade-up release-card-layout"
   >
@@ -277,7 +190,10 @@ const ReleaseCard = ({ data }: { data: any }) => (
       <div className="publisher-profile" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {data.avatar && (
-            <img
+            <Image
+              width={150}
+              height={150}
+              unoptimized
               className="publisher-avatar"
               src={data.avatar}
               alt={data.name}
@@ -292,7 +208,9 @@ const ReleaseCard = ({ data }: { data: any }) => (
       </div>
     </div>
     <div className="release-card-img-wrapper">
-      <img
+      <Image
+        width={1024}
+        height={1024}
         src={data.image}
         alt={data.alt}
         style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '8px' }}
@@ -343,10 +261,10 @@ const sidebarCardsData = [
 
 ];
 
-const SidebarCard = ({ data }: { data: any }) => (
+const SidebarCard = ({ data }: { data: (typeof sidebarCardsData)[number] }) => (
   <article className="featured-card sidebar-card-flex fade-up">
     <div className="sidebar-thumb-wrapper">
-      <img src={data.image} alt={data.alt} />
+      <Image width={1024} height={1024} src={data.image} alt={data.alt} />
     </div>
     <div
       style={{
@@ -373,7 +291,10 @@ const SidebarCard = ({ data }: { data: any }) => (
           borderTop: "1px solid var(--border-color)",
         }}
       >
-        <img
+        <Image
+          width={150}
+          height={150}
+          unoptimized
           className="publisher-avatar"
           src={data.avatar}
           alt={data.name}
@@ -470,7 +391,9 @@ export default function Home() {
 
             <div className="hero-news-card fade-up">
               <div className="news-masthead">
-                <img
+                <Image
+                  width={2172}
+                  height={724}
                   src="/assets/logo-tpr.png"
                   alt="The Press Release Logo"
                   style={{ width: "130px", height: "100%", objectFit: "cover" }}
@@ -487,7 +410,9 @@ export default function Home() {
                     height: "220px",
                   }}
                 >
-                  <img
+                  <Image
+                    width={1024}
+                    height={1024}
                     src="/assets/fintech_hero.png"
                     alt="Fintech Office Auckland"
                     style={{
@@ -517,7 +442,10 @@ export default function Home() {
                 </div> */}
 
                 <div className="publisher-profile">
-                  <img
+                  <Image
+                    width={150}
+                    height={150}
+                    unoptimized
                     className="publisher-avatar"
                     src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?fit=crop&w=150&h=150"
                     alt="Rupert Thorne"
@@ -563,23 +491,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        {/* <section className="section-shell bg-black" id="recent-cubes">
-          <div className="container">
-            <div className="section-header fade-up">
-              <span className="section-eyebrow">Recent News </span>
-              <h2 className="section-title">Recent business updates</h2>
-              <p className="section-description">
-                Follow the latest industry developments from growing enterprises using our verified media network. These compact summaries keep you informed about active companies making notable impacts.              </p>
-            </div>
-
-            <div className="cube-grid">
-              {recentNewsCards.map((card, index) => (
-                <CubeCard key={index} data={card} />
-              ))}
-            </div>
-          </div>
-        </section> */}
 
         {/* NEW SECTION: Stats */}
         <section className="section-shell" style={{ padding: "80px 0", backgroundColor: "#111" }}>
@@ -635,7 +546,9 @@ export default function Home() {
                     width: "100%",
                   }}
                 >
-                  <img
+                  <Image
+                    width={1024}
+                    height={1024}
                     src="/assets/saas_funding.png"
                     alt="Wellington Corporate Boardroom"
                     style={{
@@ -666,7 +579,10 @@ export default function Home() {
                   <span>3 min read</span>
                 </div>
                 <div className="publisher-profile">
-                  <img
+                  <Image
+                    width={150}
+                    height={150}
+                    unoptimized
                     className="publisher-avatar"
                     src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?fit=crop&w=150&h=150"
                     alt="Eleanor Sterling"
@@ -914,7 +830,7 @@ export default function Home() {
                   </li>
                   <li>
                     <a href="#sectors" className="listicle-link">
-                      Hawke's Bay
+                      Hawke&apos;s Bay
                     </a>
                   </li>
                   <li>

@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export default function Footer() {
   return (
     <footer className="site-footer" role="contentinfo">
@@ -9,7 +11,7 @@ export default function Footer() {
               href="#home"
               style={{ display: "inline-flex", background: "#ffffff", padding: "10px 14px", borderRadius: "10px", width: "210px" }}
             >
-              <img src="/assets/logo-tpr.png" alt="The Press Release Logo" style={{ height: "60px", width: "auto" }} />
+              <Image width={2172} height={724} src="/assets/logo-tpr.png" alt="The Press Release Logo" style={{ height: "60px", width: "auto" }} />
             </a>
             <p>Professional press release publishing for New Zealand businesses that want announcements to feel credible, searchable, and easy to share.</p>
           </div>

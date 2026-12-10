@@ -51,7 +51,7 @@ export default function EditorialGuidelinesPage() {
                 <div style={{ marginBottom: "24px" }}>
                   <h3 style={{ fontSize: "1.3rem", color: "var(--brand-deep-navy)", marginBottom: "8px" }}>4. The Boilerplate</h3>
                   <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
-                    End with a short "About [Company Name]" paragraph, including your website URL and clear media contact details.
+                    End with a short &quot;About [Company Name]&quot; paragraph, including your website URL and clear media contact details.
                   </p>
                 </div>
               </div>
@@ -73,8 +73,8 @@ export default function EditorialGuidelinesPage() {
                 <h2 style={{ fontSize: "2rem", color: "var(--brand-deep-navy)", marginBottom: "24px" }}>Common Mistakes to Avoid</h2>
                 
                 <ul style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6", paddingLeft: "24px" }}>
-                  <li style={{ marginBottom: "16px" }}><strong>Over-Hype & Sensationalism:</strong> Using words like "revolutionary," "groundbreaking," or "first of its kind" without concrete proof damages your credibility with journalists.</li>
-                  <li style={{ marginBottom: "16px" }}><strong>Missing Contact Information:</strong> If a reporter wants to cover your story but can't find an email address or phone number for media inquiries, they will simply move on to the next pitch.</li>
+                  <li style={{ marginBottom: "16px" }}><strong>Over-Hype & Sensationalism:</strong> Using words like &quot;revolutionary,&quot; &quot;groundbreaking,&quot; or &quot;first of its kind&quot; without concrete proof damages your credibility with journalists.</li>
+                  <li style={{ marginBottom: "16px" }}><strong>Missing Contact Information:</strong> If a reporter wants to cover your story but can&apos;t find an email address or phone number for media inquiries, they will simply move on to the next pitch.</li>
                 </ul>
               </div>
 

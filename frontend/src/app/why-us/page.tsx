@@ -1,3 +1,4 @@
+import Image from "next/image";
 import React from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -15,7 +16,7 @@ export default function WhyUsPage() {
       <div className="hero-content fade-up visible">
         <span className="hero-eyebrow">The Press Release Advantage</span>
         <h1 className="hero-title">Why Choose Us?</h1>
-        <p className="hero-description" style={{ margin: "0 auto" }}>We are New Zealand's premier platform for authentic, high-visibility business announcements, trusted by leading corporate brands and startups alike.</p>
+        <p className="hero-description" style={{ margin: "0 auto" }}>We are New Zealand&apos;s premier platform for authentic, high-visibility business announcements, trusted by leading corporate brands and startups alike.</p>
       </div>
     </div>
   </section>
@@ -54,7 +55,7 @@ export default function WhyUsPage() {
           </ul>
         </div>
         <div className="fade-up visible" style={{ borderRadius: "var(--radius-md)", overflow: "hidden", border: "1px solid rgba(255,255,255,0.1)" }}>
-          <img src="https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Professional meeting" style={{ width: "100%", height: "auto", display: "block" }} />
+          <Image width={800} height={533} unoptimized src="https://images.unsplash.com/photo-1557804506-669a67965ba0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Professional meeting" style={{ width: "100%", height: "auto", display: "block" }} />
         </div>
       </div>
     </div>
@@ -77,7 +78,7 @@ export default function WhyUsPage() {
 
   <section style={{ padding: "0 0 80px" }}>
     <div className="container" style={{ textAlign: "center" }}>
-      <img src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Corporate office meeting" style={{ width: "100%", maxWidth: "1000px", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)" }} />
+      <Image width={1200} height={800} unoptimized src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Corporate office meeting" style={{ width: "100%", maxWidth: "1000px", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)" }} />
     </div>
   </section>
 

@@ -12,6 +12,7 @@ node_modules
 
 # testing
 coverage
+/frontend/test-results/
 
 # next.js
 .next
