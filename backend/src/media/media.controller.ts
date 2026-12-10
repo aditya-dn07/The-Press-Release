@@ -158,7 +158,7 @@ export class MediaController {
     @Param("variant") variant: string,
     @Res() res: ServerResponse,
   ) {
-    if (!["thumb", "hero", "social"].includes(variant))
+    if (!["thumb", "hero", "social", "logo"].includes(variant))
       throw new NotFoundException();
     const file = await this.media.file(r.subject, id(asset), variant);
     res.writeHead(200, {

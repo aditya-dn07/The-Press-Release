@@ -53,7 +53,7 @@ In-app notifications and email cover verification/team events. Use `npm.cmd run 
 
 ## Private release media foundation (4C Package 1)
 
-Only Package 1 is complete. The editor still shows its media notice; public images, logo controls and share-preview links are not built. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
+Packages 1–3 are complete: private processing, Published-snapshot public images and Owner-only logo API. The editor and logo controls are next in Package 5. Share links remain deferred. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
 
 MediaAsset/ReleaseMedia are reused. The additive migration 202612100016_private_media adds processed variants and immutable VersionMedia references. Run the usual local build and db:migrate:deploy before starting the API. Never run a migration reset against the manual database.
 

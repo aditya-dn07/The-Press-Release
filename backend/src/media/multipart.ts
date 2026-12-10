@@ -5,6 +5,7 @@ import { ReleaseError } from "../releases/errors.js";
 import { mediaLimits, uploadLimit } from "./policy.js";
 export async function readUpload(
   req: IncomingMessage,
+  requireRevision = true,
 ): Promise<{ bytes: Buffer; revision: number }> {
   const max = uploadLimit(),
     totalMax = max + mediaLimits.multipartOverhead;
@@ -82,7 +83,9 @@ export async function readUpload(
       if (/^(organisationId|organizationId|orgId|userId)$/i.test(name))
         stop(new NotFoundException());
       if (
-        !["revision", "rights"].includes(name) ||
+        !(requireRevision ? ["revision", "rights"] : ["rights"]).includes(
+          name,
+        ) ||
         name in fields ||
         info.valueTruncated ||
         info.nameTruncated
@@ -113,11 +116,16 @@ export async function readUpload(
         files !== 1 ||
         !bytes?.length ||
         fields.rights !== "true" ||
-        !/^(0|[1-9]\d*)$/.test(fields.revision ?? "") ||
-        !Number.isSafeInteger(Number(fields.revision))
+        (requireRevision &&
+          (!/^(0|[1-9]\d*)$/.test(fields.revision ?? "") ||
+            !Number.isSafeInteger(Number(fields.revision))))
       )
         reject(invalid());
-      else resolve({ bytes, revision: Number(fields.revision) });
+      else
+        resolve({
+          bytes,
+          revision: requireRevision ? Number(fields.revision) : 0,
+        });
     });
     req.pipe(parser);
   });

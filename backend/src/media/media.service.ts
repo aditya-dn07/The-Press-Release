@@ -37,7 +37,7 @@ export class MediaService {
     private readonly storage: StoragePort,
   ) {}
   private buckets = new Map<string, { n: number; until: number }>();
-  private budget(s: Subject, upload = false) {
+  budget(s: Subject, upload = false) {
     releaseBudget(s.userId);
     if (!upload) return;
     const now = Date.now(),

@@ -1,3 +1,5 @@
+import { LogoController } from "./media/logo.controller.js";
+import { LogoService } from "./media/logo.service.js";
 import { PublicMediaService } from "./public/media.service.js";
 import { PublicMediaController } from "./public/media.controller.js";
 import { uploadLimit } from "./media/policy.js";
@@ -39,6 +41,7 @@ import { MfaService } from "./auth/mfa.service.js";
 
 @Module({
   controllers: [
+    LogoController,
     PublicMediaController,
     MediaController,
     ReleaseController,
@@ -55,6 +58,7 @@ import { MfaService } from "./auth/mfa.service.js";
     MfaController,
   ],
   providers: [
+    LogoService,
     PublicMediaService,
     MediaService,
     ReleaseService,

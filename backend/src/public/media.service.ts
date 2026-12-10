@@ -9,6 +9,7 @@ import { visibleReleases } from "./query.js";
 import { publicMediaScope } from "./media.scope.js";
 type Stored = Record<string, Variant>;
 type Entry = {
+  kind: "release" | "logo";
   id: string;
   publicId: string;
   variants: Stored;
@@ -108,15 +109,30 @@ export class PublicMediaService {
     }
     return result;
   }
+  async logo(slug: string) {
+    const [row] = await this.db.$queryRaw<
+      Entry[]
+    >`SELECT * FROM (${publicMediaScope(this.demo)}) media WHERE kind='logo' AND slug=${slug} LIMIT 1`;
+    const v = row?.variants.logo;
+    if (!row || !v || v.mime !== "image/webp") return null;
+    return {
+      publicId: row.publicId,
+      altText: row.metadata.altText ?? "",
+      url: "/api/public/media/" + row.publicId + "/logo",
+      width: v.width,
+      height: v.height,
+    };
+  }
   async file(publicId: string, variant: string) {
     if (
       !/^[A-Za-z0-9_-]{22,86}$/.test(publicId) ||
-      !["thumb", "hero", "social"].includes(variant)
+      !["thumb", "hero", "social", "logo"].includes(variant)
     )
       return null;
     const [row] = await this.db.$queryRaw<
       Entry[]
     >`SELECT * FROM (${publicMediaScope(this.demo)}) media WHERE "publicId"=${publicId} LIMIT 1`;
+    if (row && (row.kind === "logo") !== (variant === "logo")) return null;
     const v = row?.variants[variant];
     if (!v || v.mime !== "image/webp") return null;
     try {

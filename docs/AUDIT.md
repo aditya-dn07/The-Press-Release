@@ -225,3 +225,5 @@ These detailed 4C rows are a progress supplement, not additional rows added to t
 ## Phase 4C Run 2 — Package 2
 
 Public media delivery is implemented using the shared Phase 3A visibility relation and explicit Published-version/VersionMedia references. Card, detail, metadata and body rendering use whitelisted snapshot metadata; the working copy cannot leak. Migration 17 adds a nullable Published-version FK and asset demo flag. Twelve demo Published releases have generated local images and immutable references. Logo and client editor UI are still pending at this package boundary. Share links remain deferred and Missing. See PHASE_4C_RUN_2.md for the Package 1 verification and changed-test explanation.
+
+Package 3 checkpoint: Logo API/public newsroom delivery Implemented; Owner-only rights-confirmed mutations, shared quota/processor, no verification reset, same-organisation FK and safe audits are covered by logo.e2e.cjs. Migration 18 adds only Organisation.logoAssetId. Client logo controls remain Package 5.

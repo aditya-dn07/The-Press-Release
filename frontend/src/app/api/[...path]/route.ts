@@ -29,7 +29,7 @@ async function proxy(
     (request.headers.get("content-type") ?? "")
       .toLowerCase()
       .startsWith("multipart/form-data");
-  if (multipart && !/^client\/releases\/[a-f0-9-]+\/media$/.test(path))
+  if (multipart && !/^client\/(?:releases\/[a-f0-9-]+\/media|logo)$/.test(path))
     return new Response(null, { status: 404 });
   const cap = mediaLimits.fileBytes + mediaLimits.multipartOverhead;
   const length = request.headers.get("content-length");

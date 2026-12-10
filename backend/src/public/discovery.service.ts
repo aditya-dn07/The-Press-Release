@@ -153,6 +153,7 @@ export class DiscoveryService {
     if (!room) throw new NotFoundException();
     return {
       ...room,
+      logo: await this.media.logo(slug),
       ...(await this.list(
         query,
         sql`v."hasNewsroom" AND v."companySlug"=${slug}`,

@@ -129,6 +129,8 @@ enum ClientRole {
 }
 
 model Organisation {
+  logoAssetId String? @db.Uuid
+  logoAsset MediaAsset? @relation("OrganisationLogo",fields:[id,logoAssetId],references:[organisationId,id],onDelete:Restrict)
   contacts ClientContact[]
   legalName String?
   website String?
@@ -144,7 +146,7 @@ model Organisation {
   isDemo Boolean @default(false)
   rejectionReason String?
   releaseRows Release[]
-  mediaAssetRows MediaAsset[]
+  mediaAssetRows MediaAsset[] @relation("OrganisationAssets")
   notificationRows Notification[]
   entitlementRows Entitlement[]
   invoiceRows Invoice[]
@@ -391,7 +393,8 @@ model MediaAsset {
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   organisationId String @db.Uuid
   uploaderId String @db.Uuid
-  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  logoFor Organisation[] @relation("OrganisationLogo")
+  organisation Organisation @relation("OrganisationAssets",fields: [organisationId], references: [id], onDelete: Restrict)
   uploader AuthUser @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
   releaseMediaRows ReleaseMedia[]
   @@unique([organisationId, id])
