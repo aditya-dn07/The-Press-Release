@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { DiscoveryController } from './public/discovery.controller.js';
+import { DiscoveryService } from './public/discovery.service.js';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth/auth.controller.js';
 import { SafeErrorFilter, SessionGuard } from './auth/http-security.js';
@@ -22,8 +24,8 @@ import { MfaController } from './auth/mfa.controller.js';
 import { MfaService } from './auth/mfa.service.js';
 
 @Module({
-  controllers: [StaffController, HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
-  providers: [StaffService, { provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
+  controllers: [DiscoveryController, StaffController, HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
+  providers: [DiscoveryService, StaffService, { provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
       config.values.MAIL_TRANSPORT === 'local-outbox' ? new LocalOutbox() : new TestMailbox() },
     { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_FILTER, useClass: SafeErrorFilter }],

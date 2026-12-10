@@ -40,14 +40,17 @@ export class SessionGuard implements CanActivate {
       this.sweepAt = now + 60000;
     }
     // Use the socket peer, never caller-supplied forwarding headers.
-    const key = req.socket.remoteAddress ?? 'unknown';
+    const read = req.method === 'GET' && req.path.startsWith('/public/');
+    const contact = req.method === 'POST' && req.path === '/contact';
+    const group = read ? 'discovery' : contact ? 'contact' : 'identity';
+    const key = group + ':' + (req.socket.remoteAddress ?? 'unknown');
     let b = this.buckets.get(key);
     if (!b || b.until <= now) {
       if (!b && this.buckets.size >= 10000) throw new HttpException('Rate limited', 429);
       b = { until: now + 60000, count: 0 };
       this.buckets.set(key, b);
     }
-    if (++b.count > 120) throw new HttpException('Rate limited', 429);
+    if (++b.count > (read ? 900 : contact ? 5 : 120)) throw new HttpException('Rate limited', 429);
   }
 
   async canActivate(ctx: ExecutionContext) {

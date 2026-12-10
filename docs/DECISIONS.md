@@ -22,6 +22,20 @@
 | Staff recovery | APPROVED by owner for local dev; revisit before launch | A different Administrator with fresh MFA must initiate password recovery or MFA reset. Revoke all target sessions. A local DB operator can run the audited last-Administrator CLI outside production. Password-only recovery keeps the enrolled factor. Resetting a factor also invalidates the old password before re-enrolment. |
 | Organisation verification | APPROVED by owner for local dev; revisit before launch | Unverified, Pending, Verified, Rejected and Suspended. A fresh-MFA Administrator records the evidence, time and decision; rejection requires a reason. The existing ownership/self-verification guard remains. Submission enforcement at the release API belongs to Phase 4. |
 
+## Phase 3A owner decisions
+
+| Decision | Status | Application |
+|---|---|---|
+| NZ taxonomy | APPROVED by owner for local dev; revisit before launch | Use the seeded industries, regions and cities. Admin editing belongs to Phase 5. Region slugs identify regions; city URLs use city-{region}-{city} to distinguish names such as Auckland. |
+| Public visibility | APPROVED by owner for local dev; revisit before launch | One database scope selects Published releases due by database time, with Suspended and Rejected organisations excluded. Verified status and an active newsroom are additional requirements for a newsroom page. |
+| Demo visibility | APPROVED by owner for local dev; revisit before launch | Opt in with SHOW_DEMO_CONTENT. Refuse production demo mode. Label demo records, mark demo pages noindex and seed private-status fixtures. |
+| Service claims and legal review | APPROVED by owner for local dev; revisit before launch | Publish owned-site capabilities and label planned work. Announce no prices. Human review of Terms must resolve partner distribution guarantees, fees/refunds, submission terms and liability. Review Privacy against local mail handling, data collection, cookies, sharing, rights, contact details and retention before launch. Preserve both legal texts during this phase. |
+| Contact | APPROVED by owner for local dev; revisit before launch | Validate the message on the server and deliver to CONTACT_RECIPIENT through the local mail adapter. No database storage of message bodies. |
+| Submit Release | APPROVED by owner for local dev; revisit before launch | Route to /how-it-works. Repoint to the client submission entry point in Phase 4. |
+| Public media | APPROVED by owner for local dev; revisit before launch | Use a neutral local placeholder for public release artwork. Private files have no public serving route. Revisit public delivery in Phase 4/5. |
+
+**Pagination and dates.** The shareable page parameter encodes direction and the boundary release's UTC publication time (all six fractional digits) and UUID. Compare that tuple exclusively in either direction. This avoids offsets shifting after insertions or withdrawals and keeps equal timestamps deterministic. Each request reapplies live visibility, so withdrawals disappear immediately and newly published stories above the boundary appear on a fresh first page. Search resets the cursor. Default page size 12, maximum 50. Inclusive calendar-date filters use Pacific/Auckland midnight boundaries.
+
 ## Remaining assumptions pending approval
 
 These entries track unresolved policy or proposed behavior from §§3A–3C and 14 and the existing project decisions. They introduce no live settings.

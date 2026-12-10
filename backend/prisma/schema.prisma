@@ -129,6 +129,8 @@ enum ClientRole {
 }
 
 model Organisation {
+  slug String? @unique
+  newsroomActive Boolean @default(false)
   verificationDecisions OrganisationVerificationDecision[]
   isDemo Boolean @default(false)
   rejectionReason String?
@@ -273,6 +275,8 @@ enum FollowTarget {
 }
 
 model Release {
+  featured Boolean @default(false)
+  featuredAt DateTime? @db.Timestamptz(6)
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title String
   slug String @unique

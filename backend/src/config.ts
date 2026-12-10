@@ -35,5 +35,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (redisUrl.protocol !== 'redis:' || !['localhost', '127.0.0.1', '[::1]'].includes(redisUrl.hostname) ||
       redisUrl.username || redisUrl.password || redisUrl.search || redisUrl.hash || !['', '/', '/0'].includes(redisUrl.pathname) ||
       redisUrl.port === '0') throw new Error('Invalid REDIS_URL');
-  return { nodeEnv, port, databaseUrl, frontendUrl, redisUrl };
+  const demo = env.SHOW_DEMO_CONTENT ?? 'false';
+  if (!['true', 'false'].includes(demo) || (nodeEnv === 'production' && demo === 'true')) throw new Error('Invalid SHOW_DEMO_CONTENT');
+  return { nodeEnv, port, databaseUrl, frontendUrl, redisUrl, showDemo: demo === 'true' };
 }

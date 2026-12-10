@@ -1,0 +1,17 @@
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Public } from '../auth/http-security.js';
+import { DiscoveryService } from './discovery.service.js';
+
+@Public()
+@Controller('public')
+export class DiscoveryController {
+  constructor(private readonly service: DiscoveryService) {}
+  @Get('releases') list(@Query() query: Record<string,unknown>) { return this.service.list(query); }
+  @Get('releases/:slug') detail(@Param('slug') slug: string) { return this.service.detail(slug); }
+  @Get('releases/:slug/related') related(@Param('slug') slug: string) { return this.service.related(slug); }
+  @Get('featured') featured(@Query() query: Record<string,unknown>) { return this.service.list({...query,featured:'true'}); }
+  @Get('industries') industries() { return this.service.industries(); }
+  @Get('locations') locations() { return this.service.locations(); }
+  @Get('newsrooms') rooms() { return this.service.newsrooms(); }
+  @Get('newsrooms/:slug') room(@Param('slug') slug: string,@Query() query: Record<string,unknown>) { return this.service.newsroom(slug,query); }
+}
