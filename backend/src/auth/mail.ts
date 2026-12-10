@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 export type Purpose = 'verify_email' | 'reset_password';
-export type MailPurpose = Purpose | 'contributor_invite';
+export type MailPurpose = Purpose | 'contributor_invite' | 'staff_invite';
 export type AuthMessage = { to: string; purpose: MailPurpose; url: string };
 
 export abstract class MailPort {

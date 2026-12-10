@@ -4,7 +4,7 @@ import { z } from 'zod';
 const settings = z.object({
   AUTH_SECRET: z.string().min(32).max(512).refine(s => new Set(s).size >= 12 && !/replace|placeholder|example/i.test(s)),
   MFA_ENCRYPTION_KEY: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
-  MAIL_TRANSPORT: z.literal('test'),
+  MAIL_TRANSPORT: z.enum(['test', 'local-outbox']),
   COOKIE_SECURE: z.enum(['true', 'false']),
   COOKIE_HTTP_ONLY: z.literal('true').default('true'),
   COOKIE_SAMESITE: z.enum(['Strict', 'Lax', 'None']).default('Lax'),
