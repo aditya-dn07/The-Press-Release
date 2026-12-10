@@ -57,7 +57,7 @@ export default function EditorialGuidelinesPage() {
               </div>
 
               <div className="fade-up visible" style={{ marginBottom: "50px" }}>
-                <h2 style={{ fontSize: "2rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>Writing for Search and Syndication</h2>
+                <h2 style={{ fontSize: "2rem", color: "var(--brand-deep-navy)", marginBottom: "16px" }}>Writing for readers and search</h2>
                 <p style={{ color: "var(--text-muted)", fontSize: "1.1rem", lineHeight: "1.6", marginBottom: "24px" }}>
                   Modern press releases need to appeal to both human journalists and search engine algorithms.
                 </p>

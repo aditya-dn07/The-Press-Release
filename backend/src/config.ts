@@ -1,4 +1,5 @@
 import { URL } from 'node:url';
+import { z } from 'zod';
 
 function required(env: NodeJS.ProcessEnv, key: string): string {
   const value = env[key];
@@ -37,5 +38,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
       redisUrl.port === '0') throw new Error('Invalid REDIS_URL');
   const demo = env.SHOW_DEMO_CONTENT ?? 'false';
   if (!['true', 'false'].includes(demo) || (nodeEnv === 'production' && demo === 'true')) throw new Error('Invalid SHOW_DEMO_CONTENT');
-  return { nodeEnv, port, databaseUrl, frontendUrl, redisUrl, showDemo: demo === 'true' };
+  const recipient = z.email().max(254).safeParse(env.CONTACT_RECIPIENT ?? 'operator@example.invalid');
+  if (!recipient.success) throw new Error('Invalid CONTACT_RECIPIENT');
+  return { nodeEnv, port, databaseUrl, frontendUrl, redisUrl, showDemo: demo === 'true', contactRecipient: recipient.data };
 }
