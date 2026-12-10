@@ -6,6 +6,9 @@ export function returnPath(input:string|null){
   if(!decoded.startsWith("/")||decoded.startsWith("//")||/[\\\u0000-\u0020]/.test(decoded)||decoded.includes("://"))return "/reader";
   return input;
 }
+export class ApiError extends Error {
+ constructor(message:string,public readonly status:number,public readonly code?:string,public readonly fields?:Record<string,string>,public readonly current?:unknown){super(message);}
+}
 let csrfToken: string | undefined;
 export async function request<T>(path:string,method="GET",body?:unknown):Promise<T>{
   const headers:Record<string,string>={};
@@ -15,7 +18,7 @@ export async function request<T>(path:string,method="GET",body?:unknown):Promise
   }
   if(method!=="GET")headers["Content-Type"]="application/json";
   const res=await fetch("/api/"+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
-  if(!res.ok)throw new Error(res.status===401?"Please sign in again.":res.status===403?"This action is unavailable. Accounts with staff access or company membership should contact support.":res.status===429?"Too many requests. Please wait and retry.":"The request failed. Check your details and try again.");
+  if(!res.ok){const details=await res.json().catch(()=>({}));throw new ApiError(path.startsWith("client/releases")?(details.message??"Release request failed. Please retry."):(res.status===401?"Please sign in again.":res.status===403?"This action is unavailable. Accounts with staff access or company membership should contact support.":res.status===429?"Too many requests. Please wait and retry.":"The request failed. Check your details and try again."),res.status,details.code,details.fields,details.current);}
   if(res.status===204)return undefined as T;
   const text=await res.text();
   if(!text)return undefined as T;

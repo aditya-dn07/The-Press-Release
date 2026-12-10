@@ -21,6 +21,7 @@ export default async function Layout({
   const owner = context.role === "client_owner";
   const links = [
     ["/client", "Dashboard"],
+    ["/client/releases", "Releases"],
     ["/client/contacts", "Contacts"],
     ["/client/notifications", "Notifications"],
     ...(owner

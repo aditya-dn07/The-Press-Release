@@ -1878,3 +1878,14 @@
     .bg-navy .scrollable-directory::-webkit-scrollbar-thumb:hover {
       background: var(--brand-secondary);
     }
+
+/* Client release forms remain readable and operable on narrow screens. */
+.release-editor label { display: block; margin: 12px 0; }
+.release-editor input:not([type=checkbox]), .release-editor textarea, .release-editor select { display: block; width: 100%; max-width: 100%; border: 1px solid #64748b; border-radius: 4px; padding: 8px; }
+.release-editor button { margin: 4px; padding: 8px; border: 1px solid #64748b; border-radius: 4px; }
+.release-editor [aria-current=step] { background: #e2e8f0; color: #0f172a; font-weight: 700; }
+.release-editor [aria-invalid=true] { border-color: #b91c1c; }
+.release-editor :focus-visible { outline: 3px solid #2563eb; outline-offset: 3px; }
+.release-editor fieldset { padding: 12px; border: 1px solid #64748b; }
+
+.story { overflow-wrap: anywhere; }

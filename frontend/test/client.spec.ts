@@ -83,6 +83,15 @@ test("Publisher setup, shared CLI verification, newsroom, team, notifications an
   await page.getByRole("button", { name: "Request verification" }).click();
   await expect(page.getByText("Verification · Pending")).toBeVisible();
   const context = await (await page.request.get("/api/client/context")).json();
+  // An activated Pending newsroom is still private. Leave it inactive for the original Verified activation checks.
+  await page.goto("/client/newsroom");
+  await page.getByLabel("Activate newsroom").check();
+  await page.getByRole("button", { name: "Save newsroom" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("saved");
+  expect((await page.request.get("/newsroom/" + context.slug)).status()).toBe(404);
+  await page.getByLabel("Activate newsroom").uncheck();
+  await page.getByRole("button", { name: "Save newsroom" }).click();
+  await expect(page.getByRole("main").getByRole("status")).toContainText("saved");
   execFileSync(
     process.execPath,
     [

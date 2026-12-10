@@ -1,3 +1,4 @@
+import ArticleContent from "@/components/ArticleContent";
 import Link from "next/link";
 import {meta,siteUrl} from "@/lib/seo";
 export async function generateMetadata({params}:SlugProps){
@@ -13,14 +14,13 @@ import {resource,type Detail,type Results,type SlugProps} from "@/lib/public-api
 export default async function Release({params}:SlugProps) {
   const path="releases/"+encodeURIComponent((await params).slug);
   const [release,related]=await Promise.all([resource<Detail>(path),resource<Results>(path+"/related")]);
-  return <PublicPage title={release.title}><article aria-label={release.title} className="story">
+  return <PublicPage title={release.title}><div className="story">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({
       "@context":"https://schema.org","@type":"Article",headline:release.title,description:release.summary,
       datePublished:release.publishedAt,mainEntityOfPage:siteUrl("/press-releases/"+release.slug),
       author:{"@type":"Organization",name:release.company}}).replaceAll("<","\\u003c")}}/>
     {release.isDemo && <DemoBadge/>}<p>{release.newsroom?<Link prefetch={false} href={"/newsroom/"+release.newsroom}>{release.company}</Link>:release.company} · <ReleaseDate value={release.publishedAt}/></p>
-    <SaveButtons slugs={[release.slug]}/><div className="press-placeholder story-art" aria-hidden="true"/><p className="press-intro">{release.summary}</p>
-    {(release.body??"").split(/\n\s*\n/).map((p,i)=><p key={i}>{p}</p>)}</article>
+    <SaveButtons slugs={[release.slug]}/><ArticleContent title={release.title} summary={release.summary} body={release.body}/></div>
     {related.items.length>0 && <section><h2 className="section-title">Related releases</h2><Cards items={related.items}/></section>}
   </PublicPage>;
 }
