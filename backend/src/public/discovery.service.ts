@@ -24,7 +24,7 @@ export class DiscoveryService {
     const bound = f.cursor ? sql`AND (v."publishedAt",v.id) ${backwards ? sql`>` : sql`<`} (${f.cursor[1]}::timestamptz,${f.cursor[2]}::uuid)` : Prisma.empty;
     const rows = await this.db.$queryRaw<Row[]>`WITH visible AS NOT MATERIALIZED (${this.visible})
       SELECT ${card}, v.id, to_char(v."publishedAt" AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS stamp
-      FROM visible v WHERE ${scope} AND ${criteria(f)} ${bound}
+      FROM visible v WHERE (${scope}) AND ${criteria(f)} ${bound}
       ORDER BY v."publishedAt" ${order}, v.id ${order} LIMIT ${f.limit+1}`;
     const more = rows.length > f.limit;
     const page = rows.slice(0, f.limit);

@@ -456,6 +456,7 @@ model Follow {
 }
 
 model ConsentEvent {
+  source String?
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   purpose String
   granted Boolean

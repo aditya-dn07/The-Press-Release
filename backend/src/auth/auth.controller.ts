@@ -24,8 +24,8 @@ export class AuthController {
 
   @Public() @Post('auth/register') @HttpCode(202)
   async register(@Body() body: unknown) {
-    const input = validate(z.strictObject({ email, name: z.string().trim().min(1).max(120), password }), body);
-    await this.identity.register(input.email, input.name, input.password);
+    const input = validate(z.strictObject({ email, name: z.string().trim().min(1).max(120), password, newsletter: z.boolean().optional() }), body);
+    await this.identity.register(input.email, input.name, input.password, input.newsletter);
     return accepted;
   }
 

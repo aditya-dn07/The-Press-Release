@@ -6,6 +6,7 @@ import { PermissionService } from '../permissions/permission.service.js';
 import { PrismaService } from '../prisma.service.js';
 import { AuthSettings } from './settings.js';
 import { MailPort, type Purpose } from './mail.js';
+import { CONSENT_VERSION } from '../reader/consent.js';
 
 type Tx = Prisma.TransactionClient;
 export type Subject = { userId: string; sessionId: string };
@@ -48,7 +49,7 @@ export class IdentityService {
     this.mail.send({ to: email, purpose, url: process.env.FRONTEND_URL + '/' + page + '#' + token });
   }
 
-  async register(email: string, name: string, password: string) {
+  async register(email: string, name: string, password: string, newsletter = false) {
     const passwordHash = await hashPassword(password);
     const token = await this.db.$transaction(async tx => {
       const id = randomUUID();
@@ -56,6 +57,10 @@ export class IdentityService {
       if (!created.count) return null;
       await tx.credential.create({ data: { userId: id, passwordHash } });
       await this.audit(tx, 'register', id, id);
+      if (newsletter) {
+        await tx.readerPreference.create({data:{userId:id,newsletterOptIn:true,alertFrequency:'off'}});
+        await tx.consentEvent.create({data:{userId:id,purpose:'newsletter',granted:true,noticeVersion:CONSENT_VERSION,source:'registration'}});
+      }
       return this.challenge(tx, id, 'verify_email');
     });
     if (token) this.deliver(email, 'verify_email', token);
@@ -161,8 +166,10 @@ export class IdentityService {
 
   async resolve(raw: string | undefined): Promise<Subject> {
     if (!raw) throw new UnauthorizedException();
-    const session = await this.db.authSession.findFirst({ where: { digest: this.digest('session', raw), ...this.activeSession() },
-      select: { id: true, userId: true } });
+    const [session] = await this.db.$queryRaw<{id:string;userId:string}[]>`
+      SELECT s.id,s."userId" FROM auth_session s JOIN auth_user u ON u.id=s."userId"
+      WHERE s.digest=${this.digest('session',raw)} AND s."expiresAt">clock_timestamp()
+        AND u.status='active' AND u."emailVerifiedAt" IS NOT NULL`;
     if (!session) throw new UnauthorizedException();
     return { userId: session.userId, sessionId: session.id };
   }
