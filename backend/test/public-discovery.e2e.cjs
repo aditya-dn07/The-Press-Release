@@ -53,7 +53,7 @@ it('whitelists every projection and removes demo records and newsrooms with demo
   const list=await get('releases');const item=list.items[0],slug=item.slug;
   for(const route of ['releases','featured','releases/'+slug+'/related','newsrooms/'+item.newsroom]){
     const body=await get(route);expect(Object.keys(body).sort()).toEqual((route.startsWith('newsrooms/')?
-      ['items','next','previous','slug','name','isDemo']:['items','next','previous']).sort());
+      ['items','next','previous','slug','name','isDemo','description','website','socialLinks']:['items','next','previous']).sort());
     expect(body.items.length).toBeGreaterThan(0);for(const row of body.items)expect(Object.keys(row).sort()).toEqual(cardKeys);
   }
   expect(Object.keys(await get('releases/'+slug)).sort()).toEqual([...cardKeys,'body'].sort());

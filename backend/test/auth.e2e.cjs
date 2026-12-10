@@ -224,6 +224,7 @@ it('rolls bootstrap back on audit failure and commits exactly once across concur
   const assured=await enrolAndAssure(readerSession);
   expect((await (await api('/me',undefined,assured.session)).json()).session.assuranceLevel).toBe('mfa');
   const publisher=await (await createOrg(sessions[loser])).json();
+  expect((await requestOrgVerification(sessions[loser])).status).toBe(201);
   expect((await api('/admin/organisations/'+publisher.id+'/verify',{note:'Local test evidence'},assured.session)).status).toBe(201);
 
   await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1', [id]);
@@ -511,7 +512,8 @@ it('denies unassured staff and reloads revoked roles instead of trusting the ses
 });
 
 const createOrg = (session, name = 'Synthetic publisher', key = randomUUID()) =>
-  api('/organisations', {name}, session, {headers:{'Idempotency-Key':key}});
+  api('/organisations', {name,acceptTerms:true}, session, {headers:{'Idempotency-Key':key}});
+const requestOrgVerification=session=>api('/client/verification',{statement:'Authorised fixture owner. Confirm through local test.',website:null},session);
 async function assuredStaff() {
   const user = await verified();
   await sql.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)', [user.id,'administrator']);
@@ -526,7 +528,7 @@ it('activates the same Reader atomically, preserves records and deduplicates con
   const responses = await Promise.all(Array.from({length:4},()=>createOrg(session,'Synthetic publisher',key)));
   expect(responses.map(r=>r.status)).toEqual([201,201,201,201]);
   const bodies = await Promise.all(responses.map(r=>r.json())), org = bodies[0];
-  expect(bodies.every(body=>body.id===org.id && body.verificationStatus==='pending_verification')).toBe(true);
+  expect(bodies.every(body=>body.id===org.id && body.verificationStatus==='unverified')).toBe(true);
   expect(await count('organisation_membership','WHERE "organisationId"=$1 AND "userId"=$2 AND role=$3',[org.id,reader.id,'client_owner'])).toBe(1);
   expect(await count('audit_event',"WHERE object=$1 AND action='organisation_created'",[org.id])).toBe(1);
   expect(await records()).toEqual(before);
@@ -556,6 +558,7 @@ it('gates verification by assured current staff, denies self-verification, and s
   const {user,session}=await assuredStaff();
   const own=await (await createOrg(session)).json();
   expect((await api('/admin/organisations/'+own.id+'/verify',{note:'Local test evidence'},session)).status).toBe(403);
+  expect((await requestOrgVerification(owner)).status).toBe(201);
   const note='Synthetic private verification note '+randomUUID();
   expect((await api('/admin/organisations/'+org.id+'/verify',{note},session)).status).toBe(201);
   const stored=(await sql.query('SELECT "verificationStatus","verificationBy","verificationAt","verificationNote" FROM organisation WHERE id=$1',[org.id])).rows[0];
@@ -563,7 +566,9 @@ it('gates verification by assured current staff, denies self-verification, and s
   expect(stored.verificationAt).toBeInstanceOf(Date);
   expect((await sql.query("SELECT actor,object FROM audit_event WHERE action='organisation_verification_approved' AND object=$1",[org.id])).rows).toEqual([{actor:user.id,object:org.id}]);
   expect((await api('/admin/organisations/'+org.id+'/reject-verification',{note:'Local test evidence',reason:'Test rejection'},session)).status).toBe(409);
-  const denied=await (await createOrg(owner,'Another synthetic publisher')).json();
+  const deniedOwner=await login(await verified());
+  const denied=await (await createOrg(deniedOwner,'Another synthetic publisher')).json();
+  expect((await requestOrgVerification(deniedOwner)).status).toBe(201);
   expect((await api('/admin/organisations/'+denied.id+'/reject-verification',{note:'Local test evidence',reason:'Test rejection'},session)).status).toBe(201);
   expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:'Local test evidence'},session)).status).toBe(404);
   await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1',[user.id]);
@@ -579,6 +584,7 @@ it('rolls organisation activation and verification back with a failed audit inse
     expect(await count('organisation_membership','WHERE "userId"=$1',[reader.id])).toBe(0);
   });
   const org=await (await createOrg(owner)).json(),{session}=await assuredStaff();
+  expect((await requestOrgVerification(owner)).status).toBe(201);
   for(const [action,route] of [['organisation_verification_approved','verify'],['organisation_verification_rejected','reject-verification']]) {
     await auditFailure(action,async()=>{
       expect((await api('/admin/organisations/'+org.id+'/'+route,route==='verify'?{note:'Synthetic'}:{note:'Synthetic',reason:'Test rejection'},session)).status).toBe(500);
@@ -657,8 +663,8 @@ it('preserves the last Owner during concurrent removals and exposes no demotion/
   const second=await verified(),b=await login(second);
   await sql.query('INSERT INTO organisation_membership ("organisationId","userId",role) VALUES ($1,$2,$3)',[org.id,second.id,'client_owner']);
   const responses=await Promise.all([[first,a],[second,b]].map(([u,s])=>api('/organisations/'+org.id+'/members/'+u.id,undefined,s,{method:'DELETE'})));
-  expect(responses.map(r=>r.status).sort()).toEqual([204,409]);
-  expect(await count('organisation_membership','WHERE "organisationId"=$1 AND role=$2 AND "revokedAt" IS NULL',[org.id,'client_owner'])).toBe(1);
+  expect(responses.map(r=>r.status).sort()).toEqual([409,409]);
+  expect(await count('organisation_membership','WHERE "organisationId"=$1 AND role=$2 AND "revokedAt" IS NULL',[org.id,'client_owner'])).toBe(2);
   const active=responses[0].status===409?[first,a]:[second,b];
   expect((await api('/organisations/'+org.id+'/members/'+active[0].id+'/submit-grant',{can_submit:false},active[1],{method:'PATCH'})).status).toBe(409);
   expect((await api('/organisations/'+org.id+'/members/'+active[0].id,{role:'client_contributor'},active[1],{method:'PATCH'})).status).toBe(404);
@@ -763,8 +769,9 @@ it('serialises duplicate issuance with one active indexed slot, throttles per or
   });
   await sql.query('UPDATE invitation_rate SET count=20 WHERE "organisationId"=$1',[org.id]);
   expect((await issueInvite(o,org.id,email)).status).toBe(429);
-  const other=await (await createOrg(o)).json();
-  expect((await issueInvite(o,other.id,email)).status).toBe(202);
+  const otherOwner=await login(await verified());
+  const other=await (await createOrg(otherOwner)).json();
+  expect((await issueInvite(otherOwner,other.id,email)).status).toBe(202);
 });
 
 async function mfaEnrol(session) {
@@ -1080,6 +1087,7 @@ it('requires a different Administrator for factor recovery and revokes all targe
 it('stores each manual organisation decision and denies rejection without a reason', async()=>{
   const owner=await login(await verified()), admin=await assuredStaff();
   const org=await (await createOrg(owner)).json();
+  expect((await requestOrgVerification(owner)).status).toBe(201);
   const route='/admin/organisations/'+org.id+'/verification';
   expect((await api(route,{status:'Rejected', note:'Evidence'},admin.session,{method:'PATCH'})).status).toBe(400);
   for(const status of ['Unverified','Pending','Rejected','Pending','Verified','Suspended']) {
@@ -1092,7 +1100,7 @@ it('stores each manual organisation decision and denies rejection without a reas
     expect(row.rejectionReason).toBe(body.reason??null);
   }
   const history=await sql.query('SELECT "rejectionReason" FROM "OrganisationVerificationDecision" WHERE "organisationId"=$1',[org.id]);
-  expect(history.rowCount).toBe(6);
+  expect(history.rowCount).toBe(7); // Owner request followed by the six staff decisions.
   expect(history.rows.some(row=>row.rejectionReason==='Synthetic reason')).toBe(true);
 });
 

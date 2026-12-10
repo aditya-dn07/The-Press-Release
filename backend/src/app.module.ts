@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import {ClientController} from './client/client.controller.js';
+import {ClientService} from './client/client.service.js';
+import {ClientContextGuard} from './client/context.guard.js';
+import {ClientNotifications} from './client/notifications.service.js';
 import { ReaderController } from './reader/reader.controller.js';
 import { ReaderService } from './reader/reader.service.js';
 import { DiscoveryController } from './public/discovery.controller.js';
@@ -27,8 +31,8 @@ import { MfaController } from './auth/mfa.controller.js';
 import { MfaService } from './auth/mfa.service.js';
 
 @Module({
-  controllers: [ReaderController, DiscoveryController, ContactController, StaffController, HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
-  providers: [ReaderService, DiscoveryService, StaffService, { provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
+  controllers: [ClientController, ReaderController, DiscoveryController, ContactController, StaffController, HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
+  providers: [ClientService,ClientContextGuard,ClientNotifications,ReaderService, DiscoveryService, StaffService, { provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
       config.values.MAIL_TRANSPORT === 'local-outbox' ? new LocalOutbox() : new TestMailbox() },
     { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_FILTER, useClass: SafeErrorFilter }],

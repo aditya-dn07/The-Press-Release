@@ -5,6 +5,9 @@ import { AuthSettings } from '../auth/settings.js';
 import { PermissionService } from '../permissions/permission.service.js';
 import { PrismaService } from '../prisma.service.js';
 import { MailPort } from '../auth/mail.js';
+import {ClientNotifications} from '../client/notifications.service.js';
+import {ClientService} from '../client/client.service.js';
+import {clientMemberLimit} from '../client/contracts.js';
 
 // Proposed technical abuse budget; not an approved business policy.
 export const INVITATION_RATE = { maximum: 20, windowMs: 60 * 60_000 } as const;
@@ -17,14 +20,16 @@ export function invitationDigest(secret: string, token: string) {
 @Injectable()
 export class TeamService {
   constructor(private readonly db: PrismaService, private readonly permissions: PermissionService,
-    private readonly settings: AuthSettings, private readonly mail: MailPort) {}
+    private readonly settings: AuthSettings, private readonly mail: MailPort, private readonly notifications:ClientNotifications, private readonly client:ClientService) {}
 
   async issue(subject: Subject, organisationId: string, email: string) {
+    this.client.budget(subject.userId);
     const raw = randomBytes(32).toString('base64url');
     await this.db.$transaction(async tx => {
       await this.permissions.lockActor(tx, subject);
       await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
       await this.permissions.organisation(subject, organisationId, 'org.invite', tx);
+      if(await tx.organisationMembership.count({where:{organisationId,revokedAt:null}})>=clientMemberLimit())throw new ConflictException();
       const now = new Date();
       const bucket = await tx.invitationRate.findUnique({ where: { organisationId } });
       const fresh = !bucket || +now - +bucket.windowStartedAt >= INVITATION_RATE.windowMs;
@@ -40,10 +45,12 @@ export class TeamService {
         expiresAt: new Date(+now + this.settings.values.INVITATION_TTL_SECONDS * 1000) } });
       await tx.auditEvent.create({ data: { action: previous ? 'organisation_invitation_reissued' : 'organisation_invitation_issued',
         actor: subject.userId, object: invitation.id, organisationId } });
+      await this.notifications.queue(tx,organisationId,'member_invited');
     });
     // Proposed frontend route, no page built here. Fragment keeps token out of URL query logs.
-    this.mail.send({ to: email, purpose: 'contributor_invite',
-      url: process.env.FRONTEND_URL + '/organisations/' + organisationId + '/invitations/accept#' + raw });
+    try{this.mail.send({ to: email, purpose: 'contributor_invite',
+      url: process.env.FRONTEND_URL + '/organisations/' + organisationId + '/invitations/accept#' + raw });}catch{/* Reissue creates a new local link if delivery fails. */}
+    await this.notifications.flush(organisationId);
     // Never query account existence or return membership/account information.
   }
 
@@ -58,6 +65,7 @@ export class TeamService {
   }
 
   revokeInvitation(subject: Subject, organisationId: string, invitationId: string) {
+    this.client.budget(subject.userId);
     return this.db.$transaction(async tx => {
       await this.permissions.lockActor(tx, subject);
       await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
@@ -70,8 +78,9 @@ export class TeamService {
     });
   }
 
-  accept(subject: Subject, organisationId: string, token: string) {
-    return this.db.$transaction(async tx => {
+  async accept(subject: Subject, organisationId: string, token: string) {
+    this.client.budget(subject.userId);
+    await this.db.$transaction(async tx => {
       const session = await this.permissions.lockActor(tx, subject);
       await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
       const invitation = await tx.organisationInvitation.findFirst({ where: {
@@ -79,6 +88,9 @@ export class TeamService {
         purpose: 'contributor_invite', consumedAt: null, revokedAt: null, expiresAt: { gt: new Date() },
       } });
       if (!invitation) throw new BadRequestException();
+      const org=await tx.organisation.findUniqueOrThrow({where:{id:organisationId}});
+      if(org.verificationStatus==='suspended'||await tx.organisationMembership.count({where:{userId:subject.userId,revokedAt:null}})||
+        await tx.organisationMembership.count({where:{organisationId,revokedAt:null}})>=clientMemberLimit())throw new ConflictException();
       const inviter = await tx.organisationMembership.findFirst({ where: { organisationId,
         userId: invitation.invitedBy, role: 'client_owner', revokedAt: null,
         user: { status: 'active', emailVerifiedAt: { not: null } } } });
@@ -97,11 +109,14 @@ export class TeamService {
         update: { revokedAt: null, canSubmit: false },
       });
       await tx.auditEvent.create({ data: { action: 'organisation_invitation_accepted', actor: subject.userId, object: invitation.id, organisationId } });
+      await this.notifications.queue(tx,organisationId,'member_joined');
     });
+    await this.notifications.flush(organisationId);
   }
 
-  change(subject: Subject, organisationId: string, userId: string, canSubmit?: boolean) {
-    return this.db.$transaction(async tx => {
+  async change(subject: Subject, organisationId: string, userId: string, canSubmit?: boolean) {
+    this.client.budget(subject.userId);
+    await this.db.$transaction(async tx => {
       await this.permissions.lockActor(tx, subject);
       // Serialise all membership writers, then recheck the acting Owner.
       await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
@@ -110,14 +125,14 @@ export class TeamService {
       const target = await tx.organisationMembership.findFirst({ where: { organisationId, userId, revokedAt: null } });
       if (!target) throw new NotFoundException();
       if (canSubmit !== undefined && target.role !== 'client_contributor') throw new ConflictException();
-      if (canSubmit === undefined && target.role === 'client_owner' &&
-          await tx.organisationMembership.count({ where: { organisationId, role: 'client_owner', revokedAt: null } }) <= 1) {
-        throw new ConflictException();
-      }
+      if(canSubmit===undefined&&target.role==='client_owner')throw new ConflictException();
+
       await tx.organisationMembership.update({ where: { organisationId_userId: { organisationId, userId } },
         data: canSubmit === undefined ? { revokedAt: new Date(), canSubmit: false } : { canSubmit } });
       await tx.auditEvent.create({ data: { action: canSubmit === undefined ? 'organisation_member_revoked' :
         canSubmit ? 'organisation_submit_granted' : 'organisation_submit_revoked', actor: subject.userId, object: target.userId, organisationId } });
+      if(canSubmit===undefined)await this.notifications.queue(tx,organisationId,'member_removed');
     });
+    await this.notifications.flush(organisationId);
   }
 }

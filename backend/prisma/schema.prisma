@@ -129,6 +129,15 @@ enum ClientRole {
 }
 
 model Organisation {
+  contacts ClientContact[]
+  legalName String?
+  website String?
+  industrySlug String?
+  regionSlug String?
+  description String @default("")
+  socialLinks String[] @default([])
+  boilerplate String @default("")
+  newsroomActivatedAt DateTime? @db.Timestamptz(6)
   slug String? @unique
   newsroomActive Boolean @default(false)
   verificationDecisions OrganisationVerificationDecision[]
@@ -407,6 +416,7 @@ model PublishJob {
 }
 
 model Notification {
+  readAt DateTime? @db.Timestamptz(6)
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   event String
   channel String
@@ -419,6 +429,20 @@ model Notification {
   recipientId String @db.Uuid
   organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Restrict)
   recipient AuthUser @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+  @@index([recipientId, createdAt(sort: Desc)])
+}
+
+model ClientContact {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  name String
+  role String
+  email String
+  phone String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  @@index([organisationId])
 }
 
 model ReaderProfile {

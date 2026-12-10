@@ -79,9 +79,10 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
     const owner=await reader();
     let r=await api('/me',undefined,owner),me=await r.json();
     expect(r.status).toBe(200); console.info('BUILT GET /me -> '+r.status+' role='+me.role+' identity=[FIXTURE] csrfToken=[MASKED]');
-    r=await api('/organisations',{name:'Smoke publisher'},owner,{'Idempotency-Key':randomUUID()});
+    r=await api('/organisations',{name:'Smoke publisher',acceptTerms:true},owner,{'Idempotency-Key':randomUUID()});
     const org=await r.json();
-    expect(r.status).toBe(201);expect(org.verificationStatus).toBe('pending_verification');
+    expect(r.status).toBe(201);expect(org.verificationStatus).toBe('unverified');
+    expect((await api('/client/verification',{statement:'Owner authority fixture',website:null},owner)).status).toBe(201);
     console.info('BUILT POST /organisations -> '+r.status+' verificationStatus='+org.verificationStatus);
     r=await api('/me/organisations',undefined,owner);
     expect(r.status).toBe(200); expect((await r.json())[0].organisation.id).toBe(org.id);

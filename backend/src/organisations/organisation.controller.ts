@@ -4,7 +4,8 @@ import type { AuthRequest } from '../auth/http-security.js';
 import { RequirePermission } from '../permissions/permission.guard.js';
 import { OrganisationService } from './organisation.service.js';
 
-const creation = z.strictObject({ name: z.string().trim().min(1).max(200) });
+import {publisherInput} from '../client/contracts.js';
+const creation = publisherInput;
 const note = z.string().trim().min(1).max(4000);
 const verification = z.strictObject({ note });
 const rejection = z.strictObject({ note, reason: z.string().trim().min(1).max(4000) });
@@ -27,7 +28,8 @@ export class OrganisationController {
 
   @Post('organisations') @RequirePermission('publisher.activate')
   create(@Body() body: unknown, @Headers('idempotency-key') key: unknown, @Req() req: AuthRequest) {
-    return this.organisations.create(req.subject, parse(creation, body).name, parse(z.uuid(), key));
+    const input=parse(creation,body);
+    return this.organisations.create(req.subject,input.name,parse(z.uuid(),key),input);
   }
 
   @Get('organisations/:id') @RequirePermission('org.profile', 'id')

@@ -60,11 +60,11 @@ export class DiscoveryService {
       LEFT JOIN "ReleaseCity" j ON j."cityId"=c.id LEFT JOIN visible v ON v.id=j."releaseId"
       WHERE cr.country='NZ' GROUP BY cr.id,c.id ORDER BY kind DESC,name,slug`;
   }
-  private get rooms() { return sql`SELECT slug,name,"isDemo" FROM organisation WHERE slug IS NOT NULL AND
+  private get rooms() { return sql`SELECT slug,name,"isDemo",description,website,"socialLinks" FROM organisation WHERE slug IS NOT NULL AND
     "newsroomActive" AND "verificationStatus"='verified' AND (${this.demo} OR NOT "isDemo")`; }
-  newsrooms() { return this.db.$queryRaw<{slug:string;name:string;isDemo:boolean}[]>`${this.rooms} ORDER BY slug`; }
+  newsrooms() { return this.db.$queryRaw<{slug:string;name:string;isDemo:boolean}[]>`SELECT slug,name,"isDemo" FROM (${this.rooms}) rooms ORDER BY slug`; }
   async newsroom(slug: string, query: unknown) {
-    const [room] = await this.db.$queryRaw<{slug:string;name:string;isDemo:boolean}[]>`SELECT * FROM (${this.rooms}) rooms WHERE slug=${slug}`;
+    const [room] = await this.db.$queryRaw<{slug:string;name:string;isDemo:boolean;description:string;website:string|null;socialLinks:string[]}[]>`SELECT * FROM (${this.rooms}) rooms WHERE slug=${slug}`;
     if (!room) throw new NotFoundException();
     return {...room, ...await this.list(query, sql`v."hasNewsroom" AND v."companySlug"=${slug}`)};
   }

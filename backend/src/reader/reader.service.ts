@@ -183,8 +183,12 @@ export class ReaderService {
   delete(s:Subject,password:string){
     return this.mutate(s,async tx=>{
       await this.password(tx,s,password);
-      if(await tx.staffAssignment.count({where:{userId:s.userId}})||await tx.organisationMembership.count({where:{userId:s.userId}}))
+      if(await tx.staffAssignment.count({where:{userId:s.userId}})||await tx.organisationMembership.count({where:{userId:s.userId,OR:[{role:'client_owner'},{revokedAt:null}]}}))
         throw new ForbiddenException('Contact support for this account');
+      const deleting=await tx.authUser.findUniqueOrThrow({where:{id:s.userId},select:{email:true}});
+      const removedAddress=randomBytes(32).toString('hex')+'@deleted.invalid';
+      await tx.organisationInvitation.updateMany({where:{email:deleting.email},data:{email:removedAddress,revokedAt:new Date()}});
+      await tx.staffInvitation.updateMany({where:{email:deleting.email},data:{email:removedAddress,revokedAt:new Date()}});
       await tx.auditEvent.create({data:{action:'reader_deleted',actor:s.userId,object:s.userId}});
       await tx.authSession.deleteMany({where:{userId:s.userId}});
       await tx.authChallenge.deleteMany({where:{userId:s.userId}});

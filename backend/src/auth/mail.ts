@@ -5,7 +5,8 @@ export type MailPurpose = Purpose | 'contributor_invite' | 'staff_invite';
 export type AuthMessage = { to: string; purpose: MailPurpose; url: string };
 
 export type ContactMessage = {to:string; purpose:'contact'; name:string; email:string; body:string};
-export type MailMessage = AuthMessage | ContactMessage;
+export type ClientMessage={to:string;purpose:'client_notification';subject:string;html:string};
+export type MailMessage = AuthMessage | ContactMessage | ClientMessage;
 export abstract class MailPort {
   abstract send(message: MailMessage): void;
 }

@@ -63,6 +63,8 @@ export class PermissionService {
     if (this.isRestricted(session)) throw new ForbiddenException();
     const membership = session.user.memberships.find(m => m.organisationId === organisationId);
     if (!membership) throw new NotFoundException();
+    const org=await db.organisation.findUnique({where:{id:organisationId},select:{verificationStatus:true}});
+    if(org?.verificationStatus==='suspended')throw new ForbiddenException();
     if (!clientAllows(membership.role, permission, membership.canSubmit)) throw new ForbiddenException();
     // The same tenant predicate is usable for every future client-owned row.
     return { organisationId, membership };

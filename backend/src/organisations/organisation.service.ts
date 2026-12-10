@@ -1,4 +1,8 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ClientNotifications } from '../client/notifications.service.js';
+import { decideOrganisation } from '../client/decision.js';
+import { ClientService } from '../client/client.service.js';
+import { PUBLISHER_TERMS_VERSION } from '../client/contracts.js';
 import type { OrganisationVerification } from '../generated/prisma/client.js';
 import type { Subject } from '../auth/identity.service.js';
 import { PermissionService } from '../permissions/permission.service.js';
@@ -8,21 +12,28 @@ const summary = { id: true, name: true, verificationStatus: true } as const;
 
 @Injectable()
 export class OrganisationService {
-  constructor(private readonly db: PrismaService, private readonly permissions: PermissionService) {}
+  constructor(private readonly db: PrismaService, private readonly permissions: PermissionService, private readonly notifications:ClientNotifications, private readonly client:ClientService) {}
 
-  create(subject: Subject, name: string, creationKey: string) {
+  create(subject: Subject, name: string, creationKey: string, details:{acceptTerms:true;legalName:string|null;website:string|null;industry:string|null;region:string|null}) {
+
     return this.db.$transaction(async tx => {
       await this.permissions.lockActor(tx, subject);
       await this.permissions.require(subject, 'publisher.activate', tx);
       const prior = await tx.organisation.findUnique({ where: { createdBy_creationKey: { createdBy: subject.userId, creationKey } } });
       if (prior) {
         await this.permissions.organisation(subject, prior.id, 'org.profile', tx);
-        if (prior.name !== name) throw new ConflictException();
+        if (prior.name !== name || prior.legalName!==details.legalName || prior.website!==details.website || prior.industrySlug!==details.industry || prior.regionSlug!==details.region) throw new ConflictException();
         return { id: prior.id, name: prior.name, verificationStatus: prior.verificationStatus };
       }
-      const organisation = await tx.organisation.create({ data: { name, createdBy: subject.userId, creationKey,
+      this.client.budget(subject.userId,true);
+      if(await tx.organisationMembership.count({where:{userId:subject.userId,revokedAt:null}}))throw new ConflictException();
+      await this.client.taxonomy(tx,details);
+      const organisation = await tx.organisation.create({ data: { name, createdBy: subject.userId, creationKey,slug:this.client.newSlug(name),
+        verificationStatus:'unverified',legalName:details.legalName,website:details.website,industrySlug:details.industry,regionSlug:details.region,
         memberships: { create: { userId: subject.userId, role: 'client_owner' } } }, select: summary });
       await tx.auditEvent.create({ data: { action: 'organisation_created', actor: subject.userId, object: organisation.id, organisationId: organisation.id } });
+      await tx.auditEvent.create({data:{action:'publisher_terms_accepted',actor:subject.userId,object:organisation.id,organisationId:organisation.id,
+        newValues:{version:PUBLISHER_TERMS_VERSION,accepted:true}}});
       return organisation;
     });
   }
@@ -36,30 +47,16 @@ export class OrganisationService {
     });
   }
 
-  verify(subject: Subject, organisationId: string, status: OrganisationVerification, note: string, reason?: string) {
-    return this.db.$transaction(async tx => {
-      const session = await this.permissions.lockActor(tx, subject);
-      await this.permissions.require(subject, 'org.verify', tx);
-      await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
-      const organisation = await tx.organisation.findUnique({ where: { id: organisationId } });
-      if (!organisation) throw new NotFoundException();
-      if (organisation.createdBy === subject.userId || session.user.memberships.some(m =>
-        m.organisationId === organisationId && m.role === 'client_owner')) throw new ForbiddenException();
-      if (organisation.verificationStatus === status || (['verified','denied'].includes(status) &&
-          organisation.verificationStatus !== 'pending_verification')) throw new ConflictException();
-      const decision = await tx.organisationVerificationDecision.create({ data: {
-        organisationId, reviewerId: subject.userId, previousStatus: organisation.verificationStatus,
-        status, evidenceNote: note, rejectionReason: status === 'denied' ? reason : null,
-      } });
-      const result = await tx.organisation.update({ where: { id: organisationId }, data: {
-        verificationStatus: status, rejectionReason: status === 'denied' ? reason : null, verificationBy: subject.userId,
-        verificationAt: decision.decidedAt, verificationNote: note,
-      }, select: summary });
-      await tx.auditEvent.create({ data: { action: status === 'verified' ? 'organisation_verification_approved' :
-          status === 'denied' ? 'organisation_verification_rejected' : 'organisation_verification_changed',
-        oldValues: { status: organisation.verificationStatus }, newValues: { status, decisionId: decision.id },
-        actor: subject.userId, object: organisationId, organisationId } });
-      return result;
+  async verify(subject: Subject, organisationId: string, status: OrganisationVerification, note: string, reason?: string) {
+    const result=await this.db.$transaction(async tx=>{
+      const session=await this.permissions.lockActor(tx,subject);
+      await this.permissions.require(subject,'org.verify',tx);
+      const org=await tx.organisation.findUnique({where:{id:organisationId}});
+      if(!org)throw new NotFoundException();
+      if(org.createdBy===subject.userId||session.user.memberships.some(m=>m.organisationId===organisationId&&m.role==='client_owner'))throw new ForbiddenException();
+      return decideOrganisation(tx,this.notifications,organisationId,status,note,subject.userId,reason);
     });
+    await this.notifications.flush(organisationId);
+    return result;
   }
 }

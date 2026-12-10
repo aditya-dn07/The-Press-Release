@@ -42,7 +42,7 @@ export class SessionGuard implements CanActivate {
     // Use the socket peer, never caller-supplied forwarding headers.
     const read = req.method === 'GET' && req.path.startsWith('/public/');
     const contact = req.method === 'POST' && req.path === '/contact';
-    const reader = req.path.startsWith('/reader/');
+    const reader = req.path.startsWith('/reader/') || req.path.startsWith('/client/');
     const group = reader ? 'reader' : read ? 'discovery' : contact ? 'contact' : 'identity';
     const key = group + ':' + (req.socket.remoteAddress ?? 'unknown');
     let b = this.buckets.get(key);
