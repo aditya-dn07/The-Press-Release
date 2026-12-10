@@ -30,6 +30,18 @@ From a second terminal in `frontend/`, run `npm.cmd run dev -- --hostname localh
 
 For server-rendered reads, `frontend/.env.local` can set `PUBLIC_API_BASE_URL=http://127.0.0.1:3100` and `SITE_URL=http://localhost:3000`. The first variable stays on the server. The second supplies canonical links. Open `/press-releases` for search, date and taxonomy filters, `/featured` for the curated subset, or `/feed.xml` and `/sitemap.xml` for discovery. For a category feed append `/feed.xml` to its industry or location page. Demo pages and feeds carry indexing restrictions.
 
+## Reader account testing
+
+Use the local run commands above with `NODE_ENV=development`. Apply migrations and seed after compiling the backend. Start the frontend with `npm.cmd run dev -- --hostname localhost` and open `http://localhost:3000/register`.
+
+Register a display name, email and password. Newsletter consent is optional. In another terminal at `backend/`, run `npm.cmd run outbox` to list local messages. Run `npm.cmd run outbox -- <message-id>` to print the verification link, then open that link and click Verify email. Use `/login` to sign in. Password reset links can be read through the same CLI after visiting `/forgot-password`.
+
+The Reader menu provides saved articles, follows, preferences, profile, sessions, JSON export and deletion. Export requires your password. Deletion also requires `DELETE MY ACCOUNT`. Accounts with staff assignments or organisation memberships must contact support for deletion. The local Reader defaults are `READER_SAVED_LIMIT=500`, `READER_FOLLOW_LIMIT=100` and `READER_WRITES_PER_MINUTE=60`.
+
+The same-origin Next handler forwards auth/Reader requests to the loopback backend, including its HttpOnly cookie and CSRF contract. Public article rendering continues to use the server-only API URL. Signed-in header state is resolved in the browser. Run both apps' lint, typecheck and build commands before tests. The browser runner preserves all existing checks and isolates public, desktop Reader and mobile Reader fixtures. It uses only local Postgres/Redis, outbox files and Chromium.
+
+See [Reader privacy](docs/READER_PRIVACY.md) for collected data, export/deletion behavior and legal review items.
+
 ## Mail, uploads and staff access
 
 - Local challenge/invitation links are stored in individual files under `backend/.local/outbox/`. From `backend/`, run `npm.cmd run outbox` to list message IDs and `npm.cmd run outbox -- <message-id>` to print an individual link. The CLI relies on OS account access. Treat these files as local credentials. No HTTP handler serves the directory. Mail transport refuses production mode. Test mode also supports the original in-memory mailbox.

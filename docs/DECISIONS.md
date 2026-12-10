@@ -40,6 +40,26 @@
 
 **Before Phase 3B.** Confirm Reader self-service export assurance, profile fields, consent text, deletion/retention treatment of memberships and audit history, and whether the initial dashboard includes chronological followed items. The taxonomy decision above is settled for local development.
 
+## Phase 3B owner decisions
+
+Each decision below is APPROVED by owner for local dev; revisit before launch.
+
+- APPROVED by owner for local dev; revisit before launch. Required display name, read-only verified email, and optional seeded NZ region. Profile photo is deliberately deferred from section 3A to public media delivery in Phase 4/5.
+- APPROVED by owner for local dev; revisit before launch. Own JSON export requires password re-entry, uses attachment/no-store headers, permits three attempts per hour per user and writes a content-free audit event. This supersedes the earlier fresh-MFA export proposal for Reader self-service.
+- APPROVED by owner for local dev; revisit before launch. Reader-only deletion requires password and the phrase DELETE MY ACCOUNT. Any staff assignment or organisation membership requires support. Atomic removal revokes sessions and removes Reader records and challenges. Historical foreign keys may require an irreversible identity tombstone. Email reuse is permitted.
+- APPROVED by owner for local dev; revisit before launch. No automatic purge. Retention of unverified/inactive accounts, audits, consent and future newsletter suppression requires launch approval. Local outbox retention also needs an operator procedure.
+- APPROVED by owner for local dev; revisit before launch. Newsletter choice is independent and unticked by default. The version newsletter-consent-v1-placeholder stores the approved placeholder wording. Registration grants and settings changes append source-labelled consent events. Wording requires legal review. Alert frequency is stored without sending mail.
+- APPROVED by owner for local dev; revisit before launch. Dashboard uses chronological, deduplicated public releases matching follows or selected topics. The Phase 3A visibility scope and cursor are reused.
+- APPROVED by owner for local dev; revisit before launch. Saved private releases retain the bookmark and display a generic unavailable row with a Remove action. Their title, company and slug are withheld. Counts and feed exclude them.
+- APPROVED by owner for local dev; revisit before launch. Configurable limits default to 500 saves, 100 follows and 60 Reader mutations per user per minute. Quotas and export attempt counters are local-process controls; evaluate durable multi-process enforcement before launch.
+- APPROVED by owner for local dev; revisit before launch. Follow targets are public active Verified company newsrooms and seeded industries/regions/cities. Unknown or private targets receive 404.
+- APPROVED by owner for local dev; revisit before launch. Reader data inventory is documented in READER_PRIVACY.md. Human review of legal text is pending.
+- APPROVED by owner for local dev; revisit before launch. Publisher activation and its CTA remain Phase 4. Submit Release links to /how-it-works.
+
+Release slugs are the public API's release references. The saved lookup accepts up to 50 such references. Unavailable bookmark/follow removal uses an encrypted opaque reference, scoped by the authenticated user's database predicate. No public DTO is extended with internal IDs.
+
+Before Phase 4, approve company-member/staff deletion procedures, launch legal text and retention rules, upload rights and public media delivery. Publishing/commercial decisions recorded elsewhere remain pending.
+
 ## Remaining assumptions pending approval
 
 These entries track unresolved policy or proposed behavior from §§3A–3C and 14 and the existing project decisions. They introduce no live settings.
@@ -47,10 +67,10 @@ These entries track unresolved policy or proposed behavior from §§3A–3C and 
 | Topic | Status | Question / effect on future work |
 |---|---|---|
 | Invitations | ASSUMED - needs approval | Preserve the provisional seven-day configurable default and atomic reissue pending confirmation. Contributor invitations never imply staff access. |
-| Launch Reader feed | ASSUMED - needs approval | The NZ launch taxonomy is approved for local use above. Confirm whether a chronological followed-items feed is included in Phase 3B. Prior UX decisions defer ranked recommendations. |
+| Launch Reader feed | APPROVED by owner for local dev; revisit before launch | Chronological followed-items and selected-topic feed implemented. Ranked recommendations remain deferred. |
 | Editorial/scheduling rules | ASSUMED - needs approval | Approve checklist, correction/withdrawal reasons, rejection/re-entry, overrides, lead times, holidays and post-approval edits. Keep private-by-default content and require approval of the actual version. |
-| Reader privacy and rights | ASSUMED - needs approval | Confirm optional profile fields, alert/consent wording, allowed operational access, export/deletion, treatment of audit and legal retention, and upload rights. Do not invent periods or require company/phone for Reader registration. |
-| Reader export assurance | ASSUMED - needs approval | Fresh MFA is required for data exports. Before enabling self-service export, decide how Readers without an enrolled staff factor obtain and demonstrate the required assurance. |
+| Reader launch privacy and rights | ASSUMED - needs approval | Local profile, export, deletion and placeholder consent behavior are approved above. Legal wording, retention durations, operational access and staff/member deletion processes require launch review. |
+| Reader export assurance | APPROVED by owner for local dev; revisit before launch | Reader self-service export uses password re-entry and the three-per-hour limit. Staff-sensitive export policy is separate. |
 | Commercial and contractual terms | ASSUMED - needs approval | Prices, GST, credits, expiry, word/media allowances and refunds are unset. Placeholder plans are local config only. Confirm any later partner agreements before adding channels, pricing or reach claims. |
 | Operational ownership and legal text | ASSUMED - needs approval | Name accountable people for support, complaints, moderation, privacy, incidents, backups and recovery. Approve terms/guidelines. Hosting, domains, regions and staging remain future decisions. |
 | Local media limits | ASSUMED - needs approval | The configurable 5 MiB ceiling and JPEG/PNG/WebP signature allowlist are development limits. Confirm upload rights and commercial limits separately. The Phase 3A demo and taxonomy decisions above supersede the earlier draft-only seed. |

@@ -1,5 +1,73 @@
 # Local verification status
 
+## Phase 3B Reader accounts
+
+10 December 2026. This run starts at `94dae68` on `feature/spec-v3-local`. The [matrix](AUDIT.md#phase-3b-reader-update) now has 34 Implemented, 34 Partial, 13 Missing and zero Broken grouped requirements. [Reader data inventory](READER_PRIVACY.md) records storage, export, deletion and required legal review.
+
+### Auth audit and changes
+
+Registration, verification/resend, login/logout, password reset, password change, own session listing and revocation already existed. These were reused. Added registration consent, Reader resources, password-confirmed export/deletion and revoke-other-sessions. Existing auth responses, cookie/session rotation, staff MFA restrictions and CSRF checks remain enforced. An existing expiration assertion exposed a clock-boundary issue; opaque session resolution now compares expiry against PostgreSQL clock_timestamp in the same query that checks account state.
+
+### Work packages
+
+- Reader API and consent schema, local commit `1d5a3fa`. [Service](../backend/src/reader/reader.service.ts), [controller](../backend/src/reader/reader.controller.ts), [consent constant](../backend/src/reader/consent.ts), [migration](../backend/prisma/migrations/202612100013_reader_consent/migration.sql).
+- Reader browser experience, local commit `c9f76f7`. [Auth forms](../frontend/src/components/AuthForm.tsx), [account context](../frontend/src/components/ReaderSession.tsx), [save/follow controls](../frontend/src/components/ReaderButtons.tsx), [panels](../frontend/src/components/ReaderPanel.tsx), [API handler](../frontend/src/app/api/%5B...path%5D/route.ts).
+- Acceptance and handoff. [Reader integration cases](../backend/test/reader.e2e.cjs), [browser journeys](../frontend/test/reader.spec.ts), this verification record, privacy inventory and [local commands](../README.md).
+
+The only schema extension is nullable ConsentEvent.source, plus a PostgreSQL trigger prohibiting updates to consent history. Existing events are preserved. Account deletion removes consent along with the other Reader records. No existing model/table/column was renamed or dropped.
+
+The dashboard reuses DiscoveryService.list and the Phase 3A visibility scope. Parenthesised feed predicates ensure cursor boundaries apply to both follows and topics. Saved paging uses saved timestamp plus release ID, retaining database timestamp precision. Public release slugs are used for batched lookup because public DTOs intentionally omit internal IDs. Removal references are encrypted and still constrained by the session user.
+
+Public pages continue to render release data on the server without consulting private cookies. A client account context resolves the header and actions. Reader layouts perform a server session check. A same-origin proxy forwards cookies and CSRF without disclosing the backend URL to browser code. Auth state and CSRF material live in memory; saves/follows/preferences are database-authoritative.
+
+### Existing test changes
+
+None. Existing test files are unchanged. The browser fixture runner supplies the local outbox path to the new tests and runs the 40 public cases, three desktop Reader cases and three mobile Reader cases against fresh fixtures. This avoids unrelated fixtures sharing process quotas. Auth endpoints retain their existing 120-per-peer limit; the added Reader route group has a 900-per-peer transport limit and its state mutations have the approved 60-per-user default.
+
+### Initial failures and corrections
+
+- Backend compilation caught constructor-field initialization order. The encryption key now derives after injection.
+- New test lint/type checks caught Node globals and React effect handling. Corrected without disabling lint rules.
+- Browser registration caught a mismatch between Next's internal URL and the browser Host. The proxy checks Origin against the incoming Host and protocol, while the backend still checks its exact configured origin.
+- Follow actions now wait for account readiness and saved-status responses cannot overwrite a later successful mutation.
+- Accessibility testing caught a temporarily unnamed preferences checkbox while options loaded. It has a stable label during loading.
+- Feed pagination tests caught predicate grouping. The shared list query applies cursor boundaries to the entire matching scope.
+- One original session expiry assertion failed at the host/database clock boundary. Database-clock resolution corrects it.
+- A forced audit foreign key exercised the anonymisation fallback. The old account CHECK constraint rejected a new deletion status. The tombstone now uses the existing suspended state, with no credential, no verified email and an irreversible replacement address.
+- The credential heuristic flagged the generated test password's literal prefix. The fixture now generates the whole value randomly. No scanner rule was changed.
+
+Final regression results are recorded below.
+
+### Phase 3B verification results
+
+#### Ran and passed
+
+| App / scope | Commands | Final result |
+|---|---|---|
+| Backend | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Each exited 0. Strict lint, Prisma generation, TypeScript and Nest production compilation. |
+| Backend | `node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/*.spec.cjs' '**/test/*.e2e.cjs'` | Exit 0. 13 suites, 150/150 tests in 156.645 s. 85 unit and 65 integration cases, retaining all 85/54 baseline tests. |
+| Reader integration | `node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/reader.e2e.cjs'` | Exit 0. All 11 cases, including the forced audit-FK tombstone branch. |
+| Frontend | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Each exited 0. Production build includes all ten Reader/auth routes plus the same-origin handler. |
+| Frontend | `npm.cmd run test:smoke` | Exit 0. 40 unchanged public checks (37.5 s), three desktop Reader checks (29.2 s), three mobile Reader checks (31.0 s). |
+| Accessibility | Requested `@axe-core/playwright` 4.14.1 with WCAG 2/2.1 A/AA tags | Zero violations on every new route in both viewports. The original public axe checks also passed. |
+| Repository | `node test/scan-secrets.cjs`, `git diff --check`, document link checks | Exit 0. 275 text files scanned, zero credential-like findings. All local documentation links resolve. |
+| Docker cleanup | Check test databases, then `docker compose -p tpr_phase2b stop postgres redis` and `docker inspect` | Zero remaining test_public/test_auth databases. Both services exited. PostgreSQL and Redis named volumes retained. |
+
+The final regression includes session expiry, all previous staff/MFA and organisation guards, clean/upgrade migrations, private public-release visibility and existing constraints. Reader tests additionally verify ten concurrent duplicate mutations, per-user isolation/caps/quotas, unavailable/restored bookmarks, feed/saved cursors, consent update rejection, export headers/content/audit/limits, permanent deletion and the anonymised fallback, email reuse, and session revocation. Browser tests exercise actual local-outbox registration/verification, authenticated proxy writes, saves/follows/settings/feed, cross-context persistence, guest resume, malicious return paths and a failed save preserving its prior state.
+
+#### Ran and failed, then corrected
+
+The earlier failures listed above were corrected. The initial complete run had 149 passing cases and one failing tombstone case. The final complete rerun passed all 150. Initial Reader browser failures were corrected, and the final public/desktop/mobile batches all passed. The source scan's initial test-prefix finding was resolved by using a wholly generated fixture value.
+
+#### Could not run
+
+No requested local check remained blocked. Remote CI and deployment were outside scope and were not dispatched. Automated axe checks do not establish full assistive-technology conformance.
+
+Phase 3B ends here. Phase 4 requires owner approval. Retention periods, legal review, staff/company-member deletion procedures, public media and durable multi-process quota handling remain launch decisions. The operator application database was not migrated or seeded by this verification run.
+
+
+
+
 ## Phase 3A public discovery
 
 10 December 2026. The local feature branch began this phase at `b4666ae`. The [current matrix](AUDIT.md#phase-3a-public-discovery-update) contains 27 Implemented, 37 Partial, 17 Missing and 0 Broken grouped requirements. The [run guide](../README.md) includes PowerShell setup and how to enable the sample archive.
