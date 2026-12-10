@@ -20,22 +20,24 @@ async function fixture(origin){
   await admin.connect();
   const name='test_public_'+randomUUID().replaceAll('-','');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'press-public-outbox-'));
+  const uploads=fs.mkdtempSync(path.join(os.tmpdir(),'press-media-'));
   let created=false,db,connectionFailure;
   const databaseError=error=>{connectionFailure??=error;console.error("Disposable PostgreSQL connection interrupted", {database:name,code:error.code,message:error.message});};
   admin.on("error",databaseError);
-  const servers=[];
+  const servers=[],apiServers=new Map();
+  async function stopApi(base){const child=apiServers.get(base);if(child&&child.exitCode===null&&child.signalCode===null){const closed=once(child,'close');child.kill();await closed;}apiServers.delete(base);}
   async function close(){
     try{
       for(const child of servers) if(child.exitCode===null && child.signalCode===null){const exited=once(child,'exit');child.kill();await exited;}
       if(db) await db.end();
       if(created) await admin.query('DROP DATABASE '+name);
-    }finally{await admin.end();fs.rmSync(dir,{recursive:true,force:true});}
+    }finally{await admin.end();fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(uploads,{recursive:true,force:true});}
   }
   try{
     await admin.query('CREATE DATABASE '+name);created=true;url.pathname='/'+name;
     Object.assign(env,{DATABASE_URL:url.href,FRONTEND_URL:origin,NODE_ENV:'test',MAIL_TRANSPORT:'local-outbox',COOKIE_SECURE:'false',
       AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),
-      CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true'});
+      CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,TEST_UPLOAD_DIRECTORY:uploads,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true'});
     function run(args){execFileSync(process.execPath,args,{env,cwd,stdio:'pipe',timeout:60000});}
     run(['node_modules/prisma/build/index.js','migrate','deploy']);
     function seed(){ for(const script of ['seed','seed-demo','seed-public','seed-launch']) run(['dist/'+script+'.js']); }
@@ -48,7 +50,7 @@ async function fixture(origin){
       const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
       const base='http://127.0.0.1:'+port;
       const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo)},cwd,stdio:'ignore',windowsHide:true});
-      servers.push(child);
+      servers.push(child);apiServers.set(base,child);
       for(let n=0;n<100;n++){
         if(child.exitCode!==null) throw Error('Local fixture API exited');
         if((await fetch(base+'/health/ready').catch(()=>null))?.ok) return base;
@@ -56,7 +58,7 @@ async function fixture(origin){
       }
       throw Error('Local fixture API did not become ready');
     }
-    return {db,dir,seed,api,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
+    return {db,dir,uploads,seed,api,stopApi,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
   }catch(error){await close();throw error;}
 }
 // Additional private records for rendered RSS, sitemap, newsroom and detail checks.

@@ -51,6 +51,40 @@ Set `CLIENT_MEMBER_LIMIT=10` in the ignored backend environment to change the pl
 
 In-app notifications and email cover verification/team events. Use `npm.cmd run outbox`, then `npm.cmd run outbox -- <message-id>` for local notification HTML or invitation links. Open an invitation link while signed in with its invited verified address. Delivery failure is recorded without rolling back the action. Notification retention and retry policy require launch decisions.
 
+## Private release media foundation (4C Package 1)
+
+Only Package 1 is complete. The editor still shows its media notice; public images, logo controls and share-preview links are not built. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
+
+MediaAsset/ReleaseMedia are reused. The additive migration 202612100016_private_media adds processed variants and immutable VersionMedia references. Run the usual local build and db:migrate:deploy before starting the API. Never run a migration reset against the manual database.
+
+From backend/, generate harmless sample images locally:
+
+```powershell
+$env:NODE_ENV = 'development'
+npm.cmd run dev:sample-images
+```
+
+Files appear in backend/.local/sample-images/: sample-release.png, sample-fake-gps.jpg (invented GPS coordinates), and sample-logo.png. This folder and processed uploads under backend/.local/uploads/ are gitignored. The helper refuses other NODE_ENV values. No image downloads occur. The logo sample is prepared for the later logo package; no logo endpoint exists yet.
+
+With an existing authenticated local cookie and CSRF token, the client release API is:
+
+| Method/path (prefix /api in the browser) | Body/result |
+|---|---|
+| GET /client/media/usage | Own organisation assets/processed bytes and configured allowances |
+| GET /client/releases/:id/media | Working-copy metadata, current revision, private variant URLs and limits |
+| POST /client/releases/:id/media | Multipart fields: one file named file, revision string, rights=true. Never set multipart Content-Type manually; the client adds its boundary. |
+| PATCH /client/releases/:id/media/:assetId | revision and any altText/caption/credit fields |
+| PATCH /client/releases/:id/media/order | revision and order array containing every current asset ID once |
+| PATCH /client/releases/:id/media/hero | revision and hero asset ID |
+| PATCH /client/releases/:id/media/social | revision and social asset ID, or null for hero default |
+| PATCH /client/releases/:id/media/video | revision and video HTTPS URL, or empty string to remove |
+| DELETE /client/releases/:id/media/:assetId | revision; referenced submitted assets cannot be deleted |
+| GET /client/media/:assetId/:variant | Authenticated private bytes; thumb, hero or social only |
+
+Use each successful response's revision for the next write. Other-organisation or unknown IDs return 404. Existing session cookies, exact Origin and X-CSRF-Token are required for writes, including uploads. LOCAL_UPLOAD_MAX_BYTES may lower the 5 MiB input limit; larger values fail startup. All other placeholder media limits are in backend/src/media/policy.ts. Actual processed storage includes all variants, not the discarded raw upload. Alt text is required on submission even though drafts permit it to be empty. Duplicates keep the video URL and start without images.
+
+Share links and expiry cannot be tested manually yet: no share token endpoint or public preview route has been added. Remaining work and verification limits are listed in docs/STATUS.md. No public media URL should be inferred from a private asset ID.
+
 ## Release drafts (Phase 4B)
 
 After the startup/migrate/seed commands above, use /client/releases. Both client roles can create, save, preview and duplicate their organisation's release content. Only the Owner submits, recalls or deletes. The seed now idempotently applies the Launch placeholder package to existing organisations; activation and draft writes also ensure it. Entitlement reads do not write.

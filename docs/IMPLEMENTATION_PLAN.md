@@ -37,3 +37,7 @@ Run both lockfile installs when manifests change, both strict lint and type chec
 ## Owner-approved Phase 4 split
 
 4A supplies organisation setup. 4B implements release working copies, the media-free editor, limits, authenticated preview and immutable client transitions. The Media step is a notice. Media, logos, public media and shareable preview links remain 4C and require separate approval. Review and worker/publication remain 5/6. See STATUS.md for actual execution evidence.
+
+## Phase 4C execution boundary
+
+The owner approved 4C on 10 December 2026. Package 1 (additive media schema, processing, private delivery and client API) is complete; Packages 2–6 remain authorised but unfinished. See STATUS.md for verification evidence and exact remaining tasks. Public delivery must introduce one current-published-version media scope before rendering any media publicly. No logo, public media or share-preview route is exposed by Package 1. The editor remains the complete, media-free 4B editor until its 4C package is implemented.

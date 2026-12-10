@@ -24,7 +24,9 @@ it("upgrades migration 14 data to working copies without modifying submitted ver
       .readdirSync("prisma/migrations")
       .filter((n) => /^\d/.test(n))
       .sort();
-    for (const entry of migrations.slice(0, -1))
+    for (const entry of migrations.filter(
+      (n) => n < "202612100015_release_working_copy",
+    ))
       fs.cpSync(
         path.resolve("prisma/migrations", entry),
         path.join(scratch, "migrations", entry),
@@ -95,7 +97,9 @@ it("upgrades migration 14 data to working copies without modifying submitted ver
         [r],
       )
     ).rows[0].snapshot;
-    const latest = migrations.at(-1);
+    const latest = migrations.find(
+      (n) => n === "202612100015_release_working_copy",
+    );
     expect(latest).toBe("202612100015_release_working_copy");
     fs.cpSync(
       path.resolve("prisma/migrations", latest),

@@ -1,8 +1,10 @@
 import type { Prisma } from "../generated/prisma/client.js";
+import { mediaLimits } from "../media/policy.js";
 import { limits } from "./format.js";
 export const launchPackage = {
   name: "Launch placeholder",
   limits,
+  media: mediaLimits,
   price: null,
   creditsConsumed: false,
 };
@@ -15,9 +17,19 @@ export async function ensureLaunch(
     create: {
       code: "launch-placeholder",
       active: true,
-      configuration: { name: launchPackage.name, ...limits },
+      configuration: {
+        name: launchPackage.name,
+        ...limits,
+        media: mediaLimits,
+      },
     },
-    update: { configuration: { name: launchPackage.name, ...limits } },
+    update: {
+      configuration: {
+        name: launchPackage.name,
+        ...limits,
+        media: mediaLimits,
+      },
+    },
   });
   if (
     !(await tx.entitlement.findFirst({

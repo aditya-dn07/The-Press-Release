@@ -1,47 +1,84 @@
-import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, open, readFile, realpath, rm } from 'node:fs/promises';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { uploadLimit } from "./policy.js";
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, open, readFile, realpath, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export type StoredMedia = { key: string; mime: string; size: number };
 export abstract class StoragePort {
   abstract put(bytes: Buffer, mime: string): Promise<StoredMedia>;
   abstract get(key: string): Promise<Buffer>;
+  abstract remove(key: string): Promise<void>;
 }
 
-const uploads = fileURLToPath(new URL('../../.local/uploads/', import.meta.url));
-const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+const uploads = fileURLToPath(
+  new URL("../../.local/uploads/", import.meta.url),
+);
+const uuid =
+  /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 function detectedType(bytes: Buffer) {
-  if (bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) return 'image/png';
-  if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) return 'image/jpeg';
-  if (bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")))
+    return "image/png";
+  if (bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255])))
+    return "image/jpeg";
+  if (
+    bytes.toString("ascii", 0, 4) === "RIFF" &&
+    bytes.toString("ascii", 8, 12) === "WEBP"
+  )
+    return "image/webp";
 }
 
 export class LocalStorage extends StoragePort {
-  constructor(private readonly directory = uploads, private readonly maxBytes = Number(process.env.LOCAL_UPLOAD_MAX_BYTES ?? 5242880)) {
+  constructor(
+    private readonly directory = process.env.NODE_ENV === "test" &&
+    process.env.TEST_UPLOAD_DIRECTORY
+      ? process.env.TEST_UPLOAD_DIRECTORY
+      : uploads,
+    private readonly maxBytes = uploadLimit(),
+  ) {
     super();
-    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('Invalid LOCAL_UPLOAD_MAX_BYTES');
+    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
+      throw new Error("Invalid LOCAL_UPLOAD_MAX_BYTES");
   }
   async put(bytes: Buffer, mime: string) {
-    if (!bytes.length || bytes.length > this.maxBytes) throw new Error('Invalid upload size');
-    if (!mime || detectedType(bytes) !== mime) throw new Error('Invalid upload MIME type');
+    if (!bytes.length || bytes.length > this.maxBytes)
+      throw new Error("Invalid upload size");
+    if (!mime || detectedType(bytes) !== mime)
+      throw new Error("Invalid upload MIME type");
     await mkdir(this.directory, { recursive: true, mode: 0o700 });
     const key = randomUUID();
     const file = join(this.directory, key);
-    const handle = await open(file, 'wx', 0o600);
+    const handle = await open(file, "wx", 0o600);
     try {
-      try { await handle.writeFile(bytes); } finally { await handle.close(); }
+      try {
+        await handle.writeFile(bytes);
+      } finally {
+        await handle.close();
+      }
     } catch (error) {
       await rm(file, { force: true });
       throw error;
     }
     return { key, mime, size: bytes.length };
   }
-  async get(key: string) {
-    if (!uuid.test(key)) throw new Error('Invalid storage key');
+  async remove(key: string) {
+    if (!uuid.test(key)) throw new Error("Invalid storage key");
     const base = await realpath(this.directory);
     const file = join(base, key);
-    if (!(await lstat(file)).isFile() || await realpath(file) !== file) throw new Error('Invalid storage object');
+    try {
+      if (!(await lstat(file)).isFile() || (await realpath(file)) !== file)
+        throw new Error("Invalid storage object");
+      await rm(file);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  async get(key: string) {
+    if (!uuid.test(key)) throw new Error("Invalid storage key");
+    const base = await realpath(this.directory);
+    const file = join(base, key);
+    if (!(await lstat(file)).isFile() || (await realpath(file)) !== file)
+      throw new Error("Invalid storage object");
     return readFile(file);
   }
 }

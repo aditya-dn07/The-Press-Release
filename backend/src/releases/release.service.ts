@@ -1,3 +1,5 @@
+import { releaseBudget } from "./budget.js";
+import { MediaService } from "../media/media.service.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../prisma.service.js";
@@ -43,23 +45,10 @@ export class ReleaseService {
     private readonly db: PrismaService,
     private readonly clients: ClientService,
     private readonly notifications: ClientNotifications,
+    private readonly media: MediaService,
   ) {}
-  private buckets = new Map<string, { until: number; n: number }>();
   private budget(user: string, submission = false) {
-    const now = Date.now(),
-      key = (submission ? "submit:" : "draft:") + user;
-    for (const [k, b] of this.buckets)
-      if (b.until <= now) this.buckets.delete(k);
-    const b = this.buckets.get(key) ?? {
-      until: now + (submission ? 3600000 : 60000),
-      n: 0,
-    };
-    this.buckets.set(key, b);
-    if (
-      ++b.n >
-      (submission ? limits.submitAttemptsPerHour : limits.draftWritesPerMinute)
-    )
-      throw fail("rate_limited", "Too many release actions. Please wait.", 429);
+    releaseBudget(user, submission);
   }
   private async scoped(tx: Tx, s: Subject, id: string, owner = false) {
     const { org, m } = await this.clients.own(tx, s, owner);
@@ -476,6 +465,7 @@ export class ReleaseService {
           boilerplate: r.boilerplate,
           selectedContactId: r.selectedContactId,
           requestedAt: r.requestedAt,
+          videoUrl: r.videoUrl,
         },
       });
       const owner = { releaseId: copy.id, organisationId: org.id };
@@ -517,7 +507,7 @@ export class ReleaseService {
   }
   async remove(s: Subject, id: string, revision: number) {
     this.budget(s.userId);
-    return this.db.$transaction(async (tx) => {
+    const removed = await this.db.$transaction(async (tx) => {
       const { row: r } = await this.scoped(tx, s, id, true);
       this.checkRevision(r, revision);
       if (
@@ -536,9 +526,12 @@ export class ReleaseService {
       await tx.releaseCity.deleteMany({ where: { releaseId: id } });
       await tx.releaseTopic.deleteMany({ where: { releaseId: id } });
       await tx.releaseTag.deleteMany({ where: { releaseId: id } });
+      const cleanup = await this.media.removeDraft(tx, id);
       await tx.release.delete({ where: { id } });
-      return { deleted: true };
+      return cleanup;
     });
+    await this.media.cleanup(removed);
+    return { deleted: true };
   }
   async transition(
     s: Subject,
@@ -647,7 +640,8 @@ export class ReleaseService {
           );
         const number = (r.releaseVersionRows[0]?.number ?? 0) + 1,
           content = this.dto(r);
-        await tx.releaseVersion.create({
+        const media = await this.media.snapshot(tx, r);
+        const version = await tx.releaseVersion.create({
           data: {
             organisationId: org.id,
             releaseId: id,
@@ -655,6 +649,7 @@ export class ReleaseService {
             submittedById: s.userId,
             snapshot: JSON.parse(
               JSON.stringify({
+                media,
                 content: {
                   title: content.title,
                   summary: content.summary,
@@ -694,6 +689,14 @@ export class ReleaseService {
               }),
             ),
           },
+        });
+        await tx.versionMedia.createMany({
+          data: media.images.map((image) => ({
+            organisationId: org.id,
+            releaseId: id,
+            versionId: version.id,
+            assetId: image.assetId,
+          })),
         });
       }
       const updated = await tx.release.update({

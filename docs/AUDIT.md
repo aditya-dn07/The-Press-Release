@@ -2,7 +2,7 @@
 
 10 December 2026 · local branch `feature/spec-v3-local` · application baseline `b3167b3`.
 
-The [specification](The_Press_Release_EIN_Functional_Development_Specification_V3.pdf) is Version 3.0 dated 7 December 2026. All 25 pages, including §§3A–3C and 11A–11D, were read. The Downloads and repository copies have SHA-256 `08a079cfef9dc66b64507aa060bfcc8648a92d9ba3d0d97a622c4a5259559d40`. The initial audit ended with baseline repairs. The current revision incorporates approved work through the media-free Phase 4B client editor.
+The [specification](The_Press_Release_EIN_Functional_Development_Specification_V3.pdf) is Version 3.0 dated 7 December 2026. All 25 pages, including §§3A–3C and 11A–11D, were read. The Downloads and repository copies have SHA-256 `08a079cfef9dc66b64507aa060bfcc8648a92d9ba3d0d97a622c4a5259559d40`. The initial audit ended with baseline repairs. The current revision incorporates Phase 4B and the private-media foundation in 4C Package 1. Phase 4C is incomplete.
 
 ## Differences from the spec's baseline audit
 
@@ -205,3 +205,19 @@ Reproduce the complete starting tree with `git ls-tree -r --name-only b3167b3`. 
 | `frontend/src/app/terms/` | `page.tsx` |
 | `frontend/src/app/why-us/` | `layout.tsx`, `page.tsx`, `why-us.css` |
 | `frontend/src/components/` | `Footer.tsx`, `Header.tsx` |
+
+## Phase 4C private-media foundation update
+
+Only Package 1 is complete. The grouped matrix totals remain 36 Implemented / 36 Partial / 9 Missing / 0 Broken; this foundation does not close the end-to-end Media or share-preview rows. There are now 48 Prisma models and 16 additive migrations. Full run evidence and limitations are in [STATUS](STATUS.md).
+
+| Requirement | Spec section | Status | Evidence | Remaining action |
+|---|---|---|---|---|
+| Image processing and secure private storage | 4, 10, 11B | Implemented | backend/src/media/process.ts, multipart.ts, storage.ts; backend/test/media-processing.spec.cjs, media-stream.spec.cjs, media-storage.spec.cjs | Keep dependency and launch malware/takedown review current |
+| Tenant-scoped client release media API, working copy and immutable snapshots | 4, 8, 9, 10 | Implemented | backend/src/media/media.service.ts, media.controller.ts; ReleaseService; migration 202612100016_private_media; backend/test/media.e2e.cjs, media-migration.e2e.cjs | UI/package-specific end-to-end checks remain separate |
+| Public release media and social metadata | 3, 4, 11B | Missing | No public media route; current public DTOs and neutral placeholders unchanged | Package 2: current Published version pointer/scope, public headers/DTOs/rendering/cards/SEO and 12 seeded local images |
+| Organisation logo | 4, 7 | Missing | Processing primitive supports logo variants, no logo API/UI/public field | Package 3: Owner-only mutation and eligible newsroom rendering |
+| Secure share-preview links | 4, 11B | Missing | No token table, unauthenticated preview page or token media route | Package 4: hashed tokens, DB-clock expiry, scopes, rate limits and management |
+| Editor Media step and media-aware preview | 4, 7, 13 | Partial | Existing complete 4B editor retained; no upload controls advertised | Package 5: accessible upload/metadata/order/hero/video/social controls, usage, share links and logo UI |
+| Acceptance/hand-testing support | 13 | Partial | New processing/streaming/DB/private API tests; focused same-origin proxy Playwright check; sample-image helper; PHASE_4B_CARRY_OVER.md | Package 6 and each later package: visibility matrix, public/token/role/UI/axe tests and final full regression |
+
+These detailed 4C rows are a progress supplement, not additional rows added to the historical 81-row requirement matrix. No later phase is marked implemented because its supporting schema or policy exists.

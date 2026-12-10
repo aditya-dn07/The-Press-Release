@@ -284,6 +284,8 @@ enum FollowTarget {
 }
 
 model Release {
+  videoUrl String?
+  socialImageAssetId String? @db.Uuid
   revision Int @default(0)
   location String?
   seoTitle String?
@@ -335,6 +337,7 @@ model ReleaseVersion {
   submittedById String @db.Uuid
   release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
   submittedBy AuthUser @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+  versionMediaRows VersionMedia[]
   reviewRecordRows ReviewRecord[]
   publishJobRows PublishJob[]
   @@unique([releaseId, number])
@@ -366,6 +369,11 @@ model City {
 }
 
 model MediaAsset {
+  publicId String @unique @default(dbgenerated("replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')"))
+  processed Boolean @default(false)
+  variants Json @default("{}")
+  rightsAcceptedAt DateTime? @db.Timestamptz(6)
+  versionMediaRows VersionMedia[]
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   storageKey String @unique
   mimeType String
@@ -385,6 +393,11 @@ model MediaAsset {
 }
 
 model ReleaseMedia {
+  altText String @default("")
+  caption String @default("")
+  credit String @default("")
+  position Int @default(0)
+  hero Boolean @default(false)
   organisationId String @db.Uuid
   releaseId String @db.Uuid
   assetId String @db.Uuid
@@ -685,4 +698,15 @@ model OrganisationVerificationDecision {
   reviewer       AuthUser @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
 
   @@index([organisationId, decidedAt])
+}
+
+model VersionMedia {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  versionId String @db.Uuid
+  assetId String @db.Uuid
+  version ReleaseVersion @relation(fields: [organisationId, releaseId, versionId], references: [organisationId, releaseId, id], onDelete: Restrict)
+  asset MediaAsset @relation(fields: [organisationId, assetId], references: [organisationId, id], onDelete: Restrict)
+  @@id([versionId, assetId])
+  @@index([assetId])
 }

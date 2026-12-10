@@ -1,5 +1,94 @@
 # Local verification status
 
+## Phase 4C — Package 1 only
+
+10 December 2026. Started at 6cb23ce on feature/spec-v3-local. **Phase 4C is incomplete.** This run stops at the owner's permitted completed-package boundary: Package 1 supplies the private media API and processing foundation. The media-free 4B editor remains usable and its notice remains truthful. No public media, logo, share-link or later-phase feature is exposed.
+
+### Completed and reused
+
+- Existing MediaAsset/ReleaseMedia and StoragePort/LocalStorage are extended. Sharp 0.35.6 with libvips 8.18.8 was installed from npm and successfully encoded/decoded natively on Windows. No unprocessed fallback exists in the HTTP API.
+- Multipart uploads are bounded while streaming, with early Content-Length checks, exactly one file, required rights acceptance and strict revision/field checks. Bounded memory replaces raw temporary files. Filename and declared MIME are ignored. Container framing/CRC checks reject trailing payloads before Sharp fully decodes; animation, corrupt/unsupported formats, pixel/dimension/minimum/input limits are rejected.
+- Images are oriented, converted to sRGB and reconstructed from decoded pixels as metadata-free static WebP thumb/hero/social variants. The pipeline also supports tested logo processing for the later package; no logo route is exposed. Raw uploads are never written. Generated sample files are separate, deliberately retained local testing fixtures.
+- Membership-derived private APIs cover upload/list/metadata/order/hero/delete/video/social/usage, with existing verified-email, account, membership, suspension and CSRF guards. Text and media mutations share the existing 120/minute release write budget; uploads additionally use 30/hour/user. Every mutation rechecks the existing release revision and editable status under the organisation lock.
+- Alt text is optional for draft storage and required at submission. Media state and video/social selections enter immutable version JSON; VersionMedia prevents deletion of submitted bytes and is itself immutable. Processed asset storage/rights fields cannot be updated. Never-submitted deletion removes rows and variant files after commit. Duplicate starts with no images and retains the video URL, per the owner's follow-up.
+- The existing same-origin Next route now streams multipart input and forwards processed binary bytes and security headers. JSON/auth behavior is preserved. No second body renderer or parallel media model was introduced; the renderer and public DTOs are unchanged until Package 2.
+- The local-only dev:sample-images helper generates harmless release/logo samples and one with demonstrably present fake GPS EXIF under gitignored backend/.local/sample-images/. Development generation passed; production refusal passed.
+
+### Gaps and schema
+
+The old adapter provided signature/size checks but no decoder, metadata stripping, variants or deletion. Existing media joins had no order/hero/credit or revision workflow; versions had no asset-retention references. There was no client media transport/API. The old Next proxy converted all request bodies to text, unsuitable for multipart binary data. Each gap above is filled using existing ownership and version infrastructure.
+
+[PHASE_4C_SCHEMA.md](PHASE_4C_SCHEMA.md) was written before migration 202612100016_private_media. It adds Release.videoUrl/socialImageAssetId, MediaAsset publicId/processed/variants/rightsAcceptedAt, ReleaseMedia alt/caption/credit/order/hero and the immutable tenant-constrained VersionMedia join. Legacy asset rows remain processed=false; their data is preserved and cannot be served or submitted without re-upload. Partial unique index enforces one hero. There are 48 models and 16 migrations. No old migration/table/column or immutable-version trigger was removed or renamed.
+
+Clean-database deploy and seeded head 15 → 16 upgrade are tested, preserving old content/version JSON, repeat deploy and legacy asset rows. The original head 14 → 15 migration test is anchored to its historical target so later migrations cannot change what it tests. No manual/operator database was migrated or seeded during verification.
+
+### Carry-over and changed existing tests
+
+Commit 1179cb4 contains the [4B assertion-change table and browser coverage map](PHASE_4B_CARRY_OVER.md). All requested 4B browser scenarios were already covered; the existing journeys were not extended or relaxed. New 4C browser checks use a separate focused file, frontend/test/media-api.spec.ts, one multipart/private-serving scenario per viewport.
+
+Existing files changed in this 4C run:
+
+| File | Old | New | Reason |
+|---|---|---|---|
+| backend/test/release-migration.e2e.cjs | Used all migrations except the newest and treated the newest as working-copy migration 15 | Explicitly tests predecessors of migration 15 and resolves that exact target from the actual migration list | Preserve the original seeded 14 → 15 assertions when migration 16 exists; no assertion removed |
+| backend/test/public-fixture.cjs | Only isolated the email outbox; retained API instances until suite teardown | Adds an independent temporary upload directory, test-only storage override, and stopApi(base) so new media tests close each API after its case | Keep file tests away from operator uploads/outbox JSON and avoid accumulating server processes; original guards and error checks retained |
+
+No existing frontend assertion file changed. The existing storage signature/path unit test remains unchanged; it tests the internal storage primitive, while new processing tests establish that every exposed upload is fully decoded/re-encoded.
+
+### Ran and passed
+
+| Check | Command | Exact result |
+|---|---|---|
+| Backend static gates | npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build (backend/) | Each exited 0; no ESLint warnings; Prisma generation and Nest production compilation passed |
+| Backend complete regression | node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/*.spec.cjs' '**/test/*.e2e.cjs' --json --outputFile=.local/verification/phase4c-backend.json | Exit 0, attempt 2: 24 suites, 234/234 tests, zero pending, 408.488 seconds; 128 unit and 106 integration (all original 89+89 retained) |
+| Migrations | Included in regression | Clean deploy to head 16, seeded 15 → 16 upgrade, original 14 → 15 upgrade, immutable data preservation and repeat deploy passed |
+| Frontend static gates | npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build (frontend/) | Each exited 0; final build passed after the test-only type cleanup |
+| Browser complete regression | npm.cmd run test:smoke (frontend/) | Both whole commands exited 0; final command passed all 56 desktop/mobile checks across 17 fixture batches with retries=0 |
+| Native processing and helper | New media unit/integration tests; npm.cmd run dev:sample-images; production-mode rejection probe | JPEG/PNG/static WebP, metadata/GPS removal, orientation, variants, alpha, boundary/invalid/animation tests passed; sample GPS directory was parsed and verified; helper refused production |
+| Repository checks | node test/scan-secrets.cjs; git diff --check; local Markdown target check | Exit 0, zero credential-like findings, no whitespace or checked local link errors |
+
+The first complete browser command passed all 56 discovered checks in one uninterrupted command (40 public checks plus 16 isolated private case/project checks), exit 0, retries=0. It includes the original 54 and two new focused proxy checks. The final complete run was repeated after removing an unused non-serialised function property from a private DTO and centralising the storage input-cap default; this was not a failed-browser retry. The final command also exited 0 with all 56 checks passing in one go; neither whole command had an automatic or per-case retry. Its test-only Sharp type annotation was narrowed without changing runtime assertions so frontend typecheck/build remain independent of backend installation order.
+
+Existing axe WCAG 2/2.1 A/AA checks passed on the public, Reader, client and 4B editor routes/steps for desktop/mobile, with zero reported violations on those checked surfaces. There is no new rendered 4C interface to axe yet. This does not establish accessibility of the deferred uploader, social chooser, logo or share pages.
+
+The only 57P01 diagnostic in the complete backend runs is the existing deliberate fixture-lifecycle test, which terminates its own disposable connection and asserts cleanup. No unexpected 57P01 occurred, no application reconnect change was made, and no interruption-driven retry was performed. All observed fixture PostgreSQL start timestamps remained 2026-12-10 11:30:07.676876+00.
+
+### Ran and failed, with corrections
+
+- Initial Prisma validation identified a relation inserted on AuthUser instead of ReleaseVersion; the schema was corrected before migration tests.
+- Initial lint flagged missing test globals/imports. Initial frontend typecheck flagged the Sharp test-only default-export type. Both were corrected; subsequent gates passed.
+- The first processing-only command selected 33 unit checks: 32 passed and one failed because identical animation frames had been collapsed to a static image. The fixture now has distinct frames and asserts two pages before testing rejection.
+- The first four-file media run had 38 passing and 14 failing checks. Busboy signals parts/file-size limits when reached, requiring an extra parser boundary plus explicit authoritative byte counting. An invalid fixture used zero asset bytes, violating the existing positive-size constraint; it now uses positive bytes. Malformed NUL filenames are explicitly rejected. The harness now closes each media API after its test instead of retaining them until suite end; a final hook timeout did not recur. The available evidence does not retrospectively prove pool exhaustion. The corrected four-file run passed 52/52 in 60.780 seconds.
+- Complete backend attempt 1: 233 passed, one new test failed (24 suites, 377.973 seconds). The new status-lock fixture set Published without publishedAt and violated published_has_time. The fixture now supplies a timestamp; no constraint/guard was weakened. Complete backend attempt 2 passed all 234 in one command, as reported above. No failing result has been combined with partial reruns to manufacture a pass.
+- Sandbox process creation initially blocked a Next build, the read-only git-based scan and a redirected helper check. The same authorised local checks passed with sandbox escalation; these were environment permission failures, not application failures.
+- The credential heuristic initially flagged a deliberately invalid video URL fixture containing a literal test password. Its value is now explicitly labelled placeholder. The unchanged scanner then reported zero findings. This is a heuristic, not proof that all possible secrets are absent.
+
+### Could not run / not implemented
+
+Packages 2–6 remain unfinished. Consequently public media visibility/headers/DTO/SEO/image seed, newsroom logo delivery, token expiry/hash/scope/revocation, media-aware previews/editor UI and their focused browser/axe acceptance tests were not run and are not claimed to work. No environment blocker prevented testing the completed Package 1; the limiting factor is the size of the remaining implementation. No partial public/token/logo routes or incomplete editor control is reachable.
+
+### Exact remaining work, in dependency order
+
+1. Package 2: additive current-published-version pointer and shared media visibility scope, public media route with identical 404/security/cache headers, whitelisted DTOs, same ArticleContent image rendering, thumbs, social/JSON-LD metadata, and idempotent locally generated images for at least 12 demo Published releases. Do not expose current working-copy edits.
+2. Package 3: Owner-only logo upload/replace/remove using this pipeline, audited organisation reference, private UI data and eligible public newsroom logo.
+3. Package 4: additive hashed-token share-link model, PostgreSQL-clock expiry/caps, management and scoped read-only SSR page/token media route with privacy/rate/header rules.
+4. Package 5: accessible editor Media step, rights/metadata/order/hero/remove/video/usage, social choice, media previews, share controls and newsroom logo UI. Coordinate all media writes with pending text saves and one revision; preserve failed local text.
+5. Package 6: complete the remaining security/visibility/token/role/UI/axe matrices and demo/sample support, then run both complete regression suites on the finished Phase 4C. Extra integration acceptance should explicitly exercise media resubmission into version N+1, storage-write rollback compensation and all remaining role variants, alongside existing version/concurrency coverage.
+
+Do not start Phase 5. All 17 approved local-development decisions and the duplicate follow-up are in [DECISIONS](DECISIONS.md#phase-4c-owner-decisions). Legal review of rights wording and open retention/storage/scanning/takedown/cache/video/share-link procedures remain launch decisions. There is no automatic purge or external service.
+
+### Local run and hand testing
+
+Use the exact startup/install/migrate/seed commands in [README](../README.md#start-the-local-public-site); preserve existing ignored environments. Start Compose with docker compose -p tpr_phase2b up -d --wait --pull never --no-build postgres redis, build/migrate/seed in backend/, run npm.cmd run start:prod with NODE_ENV=development and SHOW_DEMO_CONTENT=true; run npm.cmd run dev -- --hostname localhost in frontend/ and open http://localhost:3000. The compiled API normally listens on loopback port 3100. No worker is needed or built.
+
+In backend/, NODE_ENV=development plus npm.cmd run dev:sample-images creates the samples. npm.cmd run outbox lists local verification/invitation links. README documents the multipart/API fields and revision flow. The UI uploader and share-link/expiry hand test are not available until the remaining packages are implemented; no unsupported status/expiry backdoor was added.
+
+Cleanup verified: no remaining test_* databases. docker compose -p tpr_phase2b stop postgres redis returned both containers to exited state, preserving tpr_phase2b_reference_data and tpr_phase2b_redis_data. Process inventory showed no remaining test API/Next/Jest/smoke processes; only pre-existing manual servers remained, including the API started at 15:01. The verification helpers stopped every process they started. The generated harmless sample images remain gitignored for hand testing.
+
+Work package commits: 1179cb4 records the carry-over review; the private-media implementation and this final handoff are recorded together in the next local Package 1 commit (see final git log).
+
+No push, fetch, remote/config change, deployment or real external service call was made. Only the authorised npm dependency installation used the registry. The protected branches were untouched. Implementation commit and final branch status appear in the final local git log.
+
 ## Phase 4B release drafts and guided editor
 
 10 December 2026. Started at 9ecf0bf on feature/spec-v3-local. Scope ends at media-free client draft/submission workflows. The [matrix](AUDIT.md#phase-4b-draft-editor-update) has 36 Implemented, 36 Partial, 9 Missing and zero Broken grouped requirements. [Decisions](DECISIONS.md#phase-4b-owner-decisions) record all 18 approvals and technical assumptions. [Schema note](PHASE_4B_SCHEMA.md) was added before the additive migration.
