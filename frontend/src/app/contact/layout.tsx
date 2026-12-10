@@ -1,10 +1,4 @@
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Contact The Press Release | Customer Support & Sales",
-  description: "Get in touch with The Press Release team for support, press release publishing assistance, and service information.",
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
-}
+import {meta} from "@/lib/seo";
+import type {ReactNode} from "react";
+export const metadata=meta("/contact","Contact the team","Send an enquiry to The Press Release.");
+export default function Layout({children}:{children:ReactNode}){return children;}

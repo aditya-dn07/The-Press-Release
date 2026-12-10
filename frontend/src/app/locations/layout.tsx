@@ -1,14 +1,4 @@
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Press Release Distribution By Locations | The Press Release",
-  description: "Explore press release distribution by locations on The Press Release and discover local business news, events, and company updates.",
-};
-
-export default function LocationsLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <>{children}</>;
-}
+import {meta} from "@/lib/seo";
+import type {ReactNode} from "react";
+export const metadata=meta("/locations","Locations","Browse regions and cities.");
+export default function Layout({children}:{children:ReactNode}){return children;}

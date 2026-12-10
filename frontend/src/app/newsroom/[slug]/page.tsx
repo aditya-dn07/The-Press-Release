@@ -1,4 +1,10 @@
 import PublicPage from "@/components/PublicPage";
+import {discoveryMeta} from "@/lib/seo";
+export async function generateMetadata({params,searchParams}:SlugProps & ListProps){
+  const slug=(await params).slug, query=await searchParams;
+  const room=await resource<Room & Results>("newsrooms/"+encodeURIComponent(slug),parameters(query));
+  return discoveryMeta("/newsroom/"+slug,room.name+" newsroom","Published releases from "+room.name+".",query);
+}
 import {Cards,DemoBadge,Pages} from "@/components/ReleaseList";
 import {resource,parameters,type Room,type Results,type SlugProps,type ListProps} from "@/lib/public-api";
 export default async function Newsroom({params,searchParams}:SlugProps & ListProps) {

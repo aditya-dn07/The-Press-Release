@@ -7,8 +7,8 @@ import "./template.css";
 import "./discovery.css";
 
 export const metadata: Metadata = {
-  title: "Top New Zealand Press Release Distribution Service Agency",
-  description: "Boost brand exposure with The Press Release, a trusted New Zealand Press Release Distribution Service Agency. Share your story with confidence.",
+  title: "The Press Release",
+  description: "Read press releases from across New Zealand.",
   icons: {
     icon: "/assets/favicon.png",
     shortcut: "/assets/favicon.png",

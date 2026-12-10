@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {discoveryMeta} from "@/lib/seo";
+export async function generateMetadata(){return discoveryMeta("/","New Zealand press releases","Discover the latest announcements from across Aotearoa New Zealand.");}
 import {api,type Results} from "@/lib/public-api";
 import PublicPage from "@/components/PublicPage";
 import {Cards} from "@/components/ReleaseList";

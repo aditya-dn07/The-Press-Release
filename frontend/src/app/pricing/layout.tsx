@@ -1,10 +1,4 @@
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Press Release Distribution Pricing | The Press Release",
-  description: "View Press Release pricing and distribution packages on The Press Release. Find the right option for your business and budget.",
-};
-
-export default function Layout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
-}
+import {meta} from "@/lib/seo";
+import type {ReactNode} from "react";
+export const metadata=meta("/pricing","Packages and pricing","Availability of publishing packages and prices.");
+export default function Layout({children}:{children:ReactNode}){return children;}

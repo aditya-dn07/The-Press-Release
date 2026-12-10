@@ -1,14 +1,4 @@
-import type { Metadata } from "next";
-
-export const metadata: Metadata = {
-  title: "Featured Press Releases New Zealand | The Press Release",
-  description: "Explore featured press releases from New Zealand businesses on The Press Release. Discover trending news, launches, and company updates.",
-};
-
-export default function FeaturedPressReleasesLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <>{children}</>;
-}
+import {meta} from "@/lib/seo";
+import type {ReactNode} from "react";
+export const metadata=meta("/featured","Featured releases","Selected releases from New Zealand.");
+export default function Layout({children}:{children:ReactNode}){return children;}
