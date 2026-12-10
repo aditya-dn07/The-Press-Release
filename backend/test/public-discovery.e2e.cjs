@@ -9,13 +9,14 @@ async function get(route,base=f.base){
   const res=await fetch(base+'/public/'+route);
   expect(res.status).toBe(200);return res.json();
 }
-const cardKeys=['company','isDemo','newsroom','publishedAt','slug','summary','title'].sort();
+const cardKeys=['image','company','isDemo','newsroom','publishedAt','slug','summary','title'].sort();
 const privateStatuses=['draft','submitted','inreview','changesrequested','resubmitted','approved','scheduled','rejected','withdrawn'];
 it('keeps versioned seeds idempotent and indexed search available',async()=>{
   const rows=()=>f.db.query('SELECT id,slug FROM "Release" ORDER BY slug');
   const before=await rows();f.seed();expect((await rows()).rows).toEqual(before.rows);
   const versions=await f.db.query('SELECT count(*)::int AS n FROM "Release" r JOIN "ReleaseVersion" v ON (v."releaseId",v."organisationId")=(r.id,r."organisationId") WHERE r.status=\'Published\'');
-  expect(versions.rows[0].n).toBe(36);
+  expect(versions.rows[0].n).toBe(48);
+  expect((await f.db.query('SELECT count(DISTINCT r.id)::int AS n FROM "Release" r JOIN "ReleaseVersion" v ON v."releaseId"=r.id WHERE r.status=\'Published\'')).rows[0].n).toBe(36);
   expect((await f.db.query("SELECT indexname FROM pg_indexes WHERE indexname IN ('public_release_search','public_company_search','public_tag_search') AND indexdef LIKE '%gin%'")).rowCount).toBe(3);
 });
 it('excludes every private status, future publication and ineligible organisations from all projections and totals',async()=>{
@@ -56,7 +57,7 @@ it('whitelists every projection and removes demo records and newsrooms with demo
       ['items','next','previous','slug','name','isDemo','description','website','socialLinks']:['items','next','previous']).sort());
     expect(body.items.length).toBeGreaterThan(0);for(const row of body.items)expect(Object.keys(row).sort()).toEqual(cardKeys);
   }
-  expect(Object.keys(await get('releases/'+slug)).sort()).toEqual([...cardKeys,'body'].sort());
+  expect(Object.keys(await get('releases/'+slug)).sort()).toEqual([...cardKeys,'body','media'].sort());
   for(const route of ['industries','locations'])for(const row of await get(route))expect(Object.keys(row).sort()).toEqual(['count','kind','name','slug']);
   for(const row of await get('newsrooms')) expect(Object.keys(row).sort()).toEqual(['isDemo','name','slug']);
   expect(await get('edition')).toEqual({demo:true});

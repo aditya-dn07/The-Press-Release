@@ -284,6 +284,9 @@ enum FollowTarget {
 }
 
 model Release {
+  publishedVersionId String? @db.Uuid
+  @@index([publishedVersionId])
+  publishedVersion ReleaseVersion? @relation("PublishedVersion", fields: [organisationId, id, publishedVersionId], references: [organisationId, releaseId, id], onDelete: Restrict)
   videoUrl String?
   socialImageAssetId String? @db.Uuid
   revision Int @default(0)
@@ -312,7 +315,7 @@ model Release {
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
   organisationId String @db.Uuid
   organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
-  releaseVersionRows ReleaseVersion[]
+  releaseVersionRows ReleaseVersion[] @relation("ReleaseVersions")
   releaseMediaRows ReleaseMedia[]
   bookmarkRows Bookmark[]
   distributionTargetRows DistributionTarget[]
@@ -335,7 +338,8 @@ model ReleaseVersion {
   organisationId String @db.Uuid
   releaseId String @db.Uuid
   submittedById String @db.Uuid
-  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  publishedBy Release[] @relation("PublishedVersion")
+  release Release @relation("ReleaseVersions", fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
   submittedBy AuthUser @relation(fields: [submittedById], references: [id], onDelete: Restrict)
   versionMediaRows VersionMedia[]
   reviewRecordRows ReviewRecord[]
@@ -369,6 +373,7 @@ model City {
 }
 
 model MediaAsset {
+  isDemo Boolean @default(false)
   publicId String @unique @default(dbgenerated("replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')"))
   processed Boolean @default(false)
   variants Json @default("{}")

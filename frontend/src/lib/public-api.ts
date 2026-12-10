@@ -1,13 +1,14 @@
+import type {ArticleMedia} from "./media-types";
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 
-export type Card = { slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
+export type Card = { image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
 export type Results = {items: Card[]; next: string | null; previous: string | null};
 export type Category = {slug: string; name: string; count: number; kind: "region" | "city" | "industry"};
 export type Room = {slug: string; name: string; isDemo: boolean;description?:string;website?:string|null;socialLinks?:string[]};
 export type Query = Record<string, string | string[] | undefined>;
-export type Detail = Card & {body: string | null};
+export type Detail = Card & {body: string | null;media:ArticleMedia};
 export type SlugProps = {params: Promise<{slug:string}>};
 export type ListProps = {searchParams: Promise<Query>};
 

@@ -221,3 +221,7 @@ Only Package 1 is complete. The grouped matrix totals remain 36 Implemented / 36
 | Acceptance/hand-testing support | 13 | Partial | New processing/streaming/DB/private API tests; focused same-origin proxy Playwright check; sample-image helper; PHASE_4B_CARRY_OVER.md | Package 6 and each later package: visibility matrix, public/token/role/UI/axe tests and final full regression |
 
 These detailed 4C rows are a progress supplement, not additional rows added to the historical 81-row requirement matrix. No later phase is marked implemented because its supporting schema or policy exists.
+
+## Phase 4C Run 2 — Package 2
+
+Public media delivery is implemented using the shared Phase 3A visibility relation and explicit Published-version/VersionMedia references. Card, detail, metadata and body rendering use whitelisted snapshot metadata; the working copy cannot leak. Migration 17 adds a nullable Published-version FK and asset demo flag. Twelve demo Published releases have generated local images and immutable references. Logo and client editor UI are still pending at this package boundary. Share links remain deferred and Missing. See PHASE_4C_RUN_2.md for the Package 1 verification and changed-test explanation.

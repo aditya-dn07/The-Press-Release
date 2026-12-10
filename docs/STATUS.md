@@ -1,5 +1,9 @@
 # Local verification status
 
+## Phase 4C Run 2 — Package 2 checkpoint
+
+Package 2 implemented: shared snapshot media scope, visibility-checked 200/304/identical 404 delivery, explicit media DTOs, common article/card rendering, social metadata and local demo seed. Additive migration 202612100017_published_media adds the Published-version reference and asset demo flag. The 28 targeted backend checks passed (public-media, public-discovery and private-media suites); both app lint/typecheck/build gates passed. Four focused desktop public-media browser checks passed; an additional focused check resolved the full absolute og:image URL after aligning SITE_URL with the disposable fixture origin. Packages 3 and 5 remain next; no share-link feature or placeholder exists. Final full-suite results and cleanup will be recorded at handoff.
+
 ## Phase 4C — Package 1 only
 
 10 December 2026. Started at 6cb23ce on feature/spec-v3-local. **Phase 4C is incomplete.** This run stops at the owner's permitted completed-package boundary: Package 1 supplies the private media API and processing foundation. The media-free 4B editor remains usable and its notice remains truthful. No public media, logo, share-link or later-phase feature is exposed.
