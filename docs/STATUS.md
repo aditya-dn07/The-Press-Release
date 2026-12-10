@@ -1,5 +1,75 @@
 # Local verification status
 
+## Phase 4A client setup
+
+10 December 2026. Started at `2fafe3a` on `feature/spec-v3-local`. Scope ends at client setup and the dashboard shell. The [matrix](AUDIT.md#phase-4a-organisation-setup-update) records 35 Implemented, 34 Partial, 12 Missing and zero Broken grouped requirements.
+
+### Baseline gaps and implementation
+
+- Existing OrganisationService.create supplied the same identity and Owner membership, but allowed several organisations and started Pending. It now requires terms, starts Unverified, validates taxonomy, generates a reserved-safe slug and rejects a second active membership under the user lock. Idempotency-key repeats return the original result without another activation slot.
+- Existing TeamService supplied invitations, expiry/reuse checks, role checks and immediate revocation. Acceptance now rechecks single membership and the member cap. The client shell adds listing, leave and removal controls on those services.
+- Existing fresh-MFA Administrator decisions and append-only history are reused. Owner requests and identity edits append Pending transitions. One shared decision function serves both the guarded staff API and the development CLI.
+- Existing storage lacked profile/newsroom fields, contacts and notification read state. The additive migration supplies them. Contacts and public newsroom settings have separate explicit private/public projections.
+- Existing Notification and MailPort supply Owner events, unread state and post-commit send state. Delivery failure preserves the business action.
+- Reader deletion previously refused every historical membership. Former Contributors can now delete after leaving/removal. Owners remain refused. Explicit deletion replaces their historical invitation recipient addresses.
+
+### Schema
+
+`202612100014_client_setup` adds eight organisation fields, ClientContact, Notification.readAt and two indexes. It initialises the slug-lock timestamp for existing active newsrooms. There are 47 models and 14 migrations. Existing tables, columns, reviewer constraints and previous migration files are preserved. Historical multiple memberships are preserved; create/accept enforce the approved rule under locks.
+
+The CLI creates a reserved disabled, credential-free LOCAL DEVELOPMENT SYSTEM identity outside migrations. This satisfies the existing reviewer and verification metadata constraints. It calls the same decision function as staff and labels the audit operator. Production/test mode and non-loopback URLs are refused. Rejection uses the CLI note as its reason.
+
+### Changed existing checks
+
+- backend/test/auth.e2e.cjs creation fixtures accept terms. Activation expects Unverified. Verification fixtures request Pending first. Independent organisations use different Owners. Concurrent Owner self-removal expects both attempts refused and both Owners retained. History expects the Owner request plus six original staff decisions.
+- backend/test/publisher-smoke.e2e.cjs accepts terms, asserts Unverified and requests Pending before its existing staff-MFA approval checks.
+- backend/test/public-discovery.e2e.cjs extends only the exact newsroom detail allowlist by description, website and socialLinks. Release and newsroom-directory allowlists remain intact.
+- frontend/test/public-discovery.spec.ts expects Submit Release at /client/start.
+- Original Reader and other public assertions are unchanged. The browser runner adds isolated client batches and a disposable DB URL for its Node CLI harness.
+
+### Initial failures and corrections
+
+A first CLI attempt violated the existing verification metadata constraint with a null reviewer. The disabled system identity preserves that constraint. Browser testing found empty successful response bodies being parsed as JSON; the request helper now accepts them. Existing fixtures/assertions were reconciled with the approved behavior above. Earlier overlapping builds removed seed files during test startup; delivery verification builds before launching fixtures. Earlier timing failures were rerun without reducing coverage or changing timeouts.
+
+### Work packages
+
+Backend API/schema and shared domain services are in backend/src/client, organisation/team services and migration 14. Frontend routes and guards are in frontend/src/app/client and frontend/src/lib/client-context.ts. Acceptance tests are backend/test/client.e2e.cjs and frontend/test/client.spec.ts. Commit identifiers are recorded in the final local log.
+
+The unchanged Reader outage test exposed a saved-status loading race. Save controls now appear after the account's batched lookup resolves. The unchanged Reader redirect test also caught speculative client-menu prefetch consuming the auth quota. Private client-menu prefetch is disabled, and Reader layouts distinguish session expiry from temporary API failures. The existing auth limit and test assertions are retained.
+
+Backend/schema work is local commit `c1bcad8`. Frontend work is local commit `8a45d81`. The documentation commit identifier appears in the final log.
+
+### Phase 4A verification results
+
+#### Ran and passed
+
+| Scope | Commands | Result |
+|---|---|---|
+| Backend gates | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Each exited 0. Latest compiled-source client regression also passed all ten cases in 70.891 s. |
+| Backend complete regression | `node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/*.spec.cjs' '**/test/*.e2e.cjs'` | Exit 0. 14 suites, 160/160 tests in 212.047 s: existing 85 unit + 65 integration, plus ten client integration cases. |
+| Migrations | Complete regression clean deploy and seeded upgrade tests; local ad hoc `node .local/verify-client-migration.cjs` | Passed. Also explicitly deployed migrations 1–13, inserted an existing active Verified newsroom, deployed 14, verified retained values and backfilled slug lock, then repeated deploy with no pending migration. Temporary database removed. |
+| Frontend gates | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Each exited 0. Next production compilation includes all eight client routes and invitation acceptance. |
+| Browser regression | `npm.cmd run test:smoke`, then `npm.cmd run test:smoke -- client.spec.ts --project=mobile` | All 48 checks passed across completed batches: public 40 (37.8 s), Reader desktop 3 (24.3 s), Reader mobile 3 (23.4 s), client desktop 1 (21.3 s), client mobile 1 (28.9 s). The combined command exited 1 after a database connection interruption in its final batch; the fresh mobile rerun exited 0. |
+| Accessibility | Axe WCAG 2/2.1 A/AA smoke | Zero reported violations on all eight new client routes at desktop/mobile sizes. Existing public and Reader axe checks also passed. Zero bare hash links in the checked routes. |
+| Repository | `node test/scan-secrets.cjs`, `git diff --check`, local Markdown link checks | Scanner exit 0: 302 text files, zero credential-like findings. No whitespace errors or broken local documentation targets. |
+| Cleanup | Disposable DB count, `docker compose -p tpr_phase2b stop postgres redis`, `docker inspect` | Zero remaining named browser/auth/upgrade/smoke test databases. Both containers exited; reference_data and redis_data named volumes retained. |
+
+The complete backend run preceded a small Unicode slug fallback adjustment; the latest strict gates and all ten client integration cases passed after it, including non-Latin organisation names. Tests cover same-identity retention, concurrent activation and slug collisions, cross-tenant tampering, role restrictions, leave/removal/deletion, verification transitions, CLI mode guards, HTTPS/slug locks, private DTOs, notifications/escaped email/failure delivery, quotas and audits. Browser journeys use actual registration and local-outbox verification, the shared development decision CLI, separate Contributor context and the public newsroom.
+
+#### Ran and failed, then corrected or rerun
+
+The implementation failures above were corrected without disabling guards or deleting tests. The final combined browser command completed 47 checks before PostgreSQL terminated its connection during the last mobile client batch. A fresh isolated rerun passed that mobile journey. The interrupted fixture's disconnected database was removed explicitly. The credential scanner initially encountered the sandbox's subprocess EPERM restriction; its approved local rerun passed.
+
+#### Could not run
+
+No requested local gate remains unverified. Remote CI/deployment and real external delivery were outside scope and were not run. Automated axe checks do not establish complete assistive-technology conformance.
+
+The owner reconfirmed stopping containers after noticing concurrent local development processes; both containers are stopped. Manual frontend/backend processes were left untouched. Verification operated on disposable databases; it did not migrate or seed the operator application database.
+
+Phase 4A ends here. Phase 4B needs owner approval. No release editor, media delivery, review UI, worker, scheduling, billing or external distribution was added.
+
+
+
 ## Phase 3B Reader accounts
 
 10 December 2026. This run starts at `94dae68` on `feature/spec-v3-local`. The [matrix](AUDIT.md#phase-3b-reader-update) now has 34 Implemented, 34 Partial, 13 Missing and zero Broken grouped requirements. [Reader data inventory](READER_PRIVACY.md) records storage, export, deletion and required legal review.

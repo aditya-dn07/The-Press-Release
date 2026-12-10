@@ -17,6 +17,14 @@ This local Phase 3B implementation reuses PostgreSQL identity and opaque HttpOnl
 
 The browser holds transient account and saved-status state. PostgreSQL remains authoritative. No Reader view tracking, history, analytics, or third-party scripts are added.
 
+## Client membership and organisation data
+
+Publisher activation retains the same Reader identity and personal records. Organisation profile, contacts, boilerplate, verification requests and newsroom settings live in PostgreSQL and use current membership for access. Only approved public newsroom fields are selected for public reads. Contact-library data stays private.
+
+Notifications belong to individual Owner recipients and have read state plus pending/sent/failed email state. Local outbox messages contain escaped fixed templates and invitation links. No tracking pixels are added. Notification and verification-evidence retention require launch review.
+
+A former Contributor can leave or be removed, then use Reader deletion. Historical invitation addresses are replaced during that deletion. Existing membership/audit references may require an anonymised identity row. Owners remain directed to support until ownership transfer and organisation closure are defined. The Reader JSON export continues to cover personal Reader data; organisation data access and closure policies need separate review.
+
 ## Human legal review
 
 Review Terms and Privacy for actual profile fields, optional newsletter choice, consent wording, export confirmation, account deletion eligibility, security audit tombstones, operator outbox access, and pending retention policy. The existing distribution statements need review before launch. The legal page texts are preserved.

@@ -30,13 +30,34 @@ From a second terminal in `frontend/`, run `npm.cmd run dev -- --hostname localh
 
 For server-rendered reads, `frontend/.env.local` can set `PUBLIC_API_BASE_URL=http://127.0.0.1:3100` and `SITE_URL=http://localhost:3000`. The first variable stays on the server. The second supplies canonical links. Open `/press-releases` for search, date and taxonomy filters, `/featured` for the curated subset, or `/feed.xml` and `/sitemap.xml` for discovery. For a category feed append `/feed.xml` to its industry or location page. Demo pages and feeds carry indexing restrictions.
 
+## Client setup and local verification decisions
+
+Use `/client/start` after Reader email verification and login. The form records publisher terms acceptance and creates an Unverified organisation. From the client portal, the Owner can edit the profile, request verification, manage Contributors, maintain contacts and configure the newsroom. Contributors can manage contacts and boilerplate and can leave from the dashboard. A suspended organisation gets a read-only explanation.
+
+For a local verification decision, copy the generated slug from the client Newsroom settings. Compile the backend and run these commands from `backend/` in a separate terminal using its ignored local environment.
+
+```powershell
+$env:NODE_ENV = 'development'
+$env:MAIL_TRANSPORT = 'local-outbox'
+npm.cmd run dev:decide-org -- 'replace-with-organisation-slug' --decision verified --note "Authority checked locally"
+# Other supported decisions are rejected and suspended.
+```
+
+The CLI accepts a Pending organisation for verified/rejected decisions and uses the same decision function, history, audit and notifications as staff decisions. It refuses test/production mode and non-loopback databases. Its disabled, credential-free LOCAL DEVELOPMENT SYSTEM identity is labelled in audit records. Rejection uses the note as its rejection reason. Staff HTTP decisions still require fresh Administrator MFA.
+
+A public newsroom needs both Verified status and activation. Its slug locks on first activation. Identity or website edits to a Verified organisation require confirmation and return it to Pending. Newsroom logos and release drafting are later work.
+
+Set `CLIENT_MEMBER_LIMIT=10` in the ignored backend environment to change the placeholder member cap. Client mutation limits are 30 per user per minute; activation is three attempts per hour. Explicit verification requests use a rolling 24-hour count of three.
+
+In-app notifications and email cover verification/team events. Use `npm.cmd run outbox`, then `npm.cmd run outbox -- <message-id>` for local notification HTML or invitation links. Open an invitation link while signed in with its invited verified address. Delivery failure is recorded without rolling back the action. Notification retention and retry policy require launch decisions.
+
 ## Reader account testing
 
 Use the local run commands above with `NODE_ENV=development`. Apply migrations and seed after compiling the backend. Start the frontend with `npm.cmd run dev -- --hostname localhost` and open `http://localhost:3000/register`.
 
 Register a display name, email and password. Newsletter consent is optional. In another terminal at `backend/`, run `npm.cmd run outbox` to list local messages. Run `npm.cmd run outbox -- <message-id>` to print the verification link, then open that link and click Verify email. Use `/login` to sign in. Password reset links can be read through the same CLI after visiting `/forgot-password`.
 
-The Reader menu provides saved articles, follows, preferences, profile, sessions, JSON export and deletion. Export requires your password. Deletion also requires `DELETE MY ACCOUNT`. Accounts with staff assignments or organisation memberships must contact support for deletion. The local Reader defaults are `READER_SAVED_LIMIT=500`, `READER_FOLLOW_LIMIT=100` and `READER_WRITES_PER_MINUTE=60`.
+The Reader menu provides saved articles, follows, preferences, profile, sessions, JSON export and deletion. Export requires your password. Deletion also requires `DELETE MY ACCOUNT`. Accounts with staff assignments or an Owner membership must contact support for deletion. Contributors can leave their organisation and then delete as Readers. The local Reader defaults are `READER_SAVED_LIMIT=500`, `READER_FOLLOW_LIMIT=100` and `READER_WRITES_PER_MINUTE=60`.
 
 The same-origin Next handler forwards auth/Reader requests to the loopback backend, including its HttpOnly cookie and CSRF contract. Public article rendering continues to use the server-only API URL. Signed-in header state is resolved in the browser. Run both apps' lint, typecheck and build commands before tests. The browser runner preserves all existing checks and isolates public, desktop Reader and mobile Reader fixtures. It uses only local Postgres/Redis, outbox files and Chromium.
 
@@ -45,7 +66,7 @@ See [Reader privacy](docs/READER_PRIVACY.md) for collected data, export/deletion
 ## Mail, uploads and staff access
 
 - Local challenge/invitation links are stored in individual files under `backend/.local/outbox/`. From `backend/`, run `npm.cmd run outbox` to list message IDs and `npm.cmd run outbox -- <message-id>` to print an individual link. The CLI relies on OS account access. Treat these files as local credentials. No HTTP handler serves the directory. Mail transport refuses production mode. Test mode also supports the original in-memory mailbox.
-- Reader and staff account forms are later work. For local API testing, use the token after `#` in a verification/reset/invitation link. For a contact enquiry, the operator CLI displays its name, reply address and message. The contact handler writes the outbox file without storing the message in PostgreSQL.
+- Reader account forms are available at `/register`, `/login`, `/verify-email`, `/forgot-password` and `/reset-password`. Staff-management UI is later work. For local API testing, use the token after `#` in a verification/reset/invitation link. For a contact enquiry, the operator CLI displays its name, reply address and message. The contact handler writes the outbox file without storing the message in PostgreSQL.
 - `StoragePort` writes accepted image buffers to `backend/.local/uploads/` with server-generated UUID keys. The current adapter compares the declared MIME type to the file signature, accepts PNG/JPEG/WebP and applies `LOCAL_UPLOAD_MAX_BYTES`. No upload, listing or public download endpoint is exposed. The adapter performs signature checks; full media decoding, rights declarations and per-upload authorisation belong to the client-editor package.
 - For the first Administrator, use the original `npm.cmd run staff:bootstrap -- --user-id <verified-user-uuid>`, then enrol and verify MFA. Subsequent grants start at `POST /api/staff/invitations` with email and role. A verified recipient accepts with `POST /api/staff/invitations/accept`. Acceptance revokes prior sessions; the next login requires enrolment/verification before privileged access.
 - An Administrator can use `PATCH /api/staff/:id/role` (role value, or null to revoke), `PATCH /api/staff/:id/status` (active/suspended), and `POST /api/staff/:id/recovery` (action password/reset_mfa). Credentials for a different Administrator are required for recovery. Re-verify using `POST /api/auth/mfa/verify` on `403 step_up_required`; use its new cookie and CSRF token. The default freshness window is 600 seconds.
