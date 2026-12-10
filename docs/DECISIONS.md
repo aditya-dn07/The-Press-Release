@@ -36,6 +36,10 @@
 
 **Pagination and dates.** The shareable page parameter encodes direction and the boundary release's UTC publication time (all six fractional digits) and UUID. Compare that tuple exclusively in either direction. This avoids offsets shifting after insertions or withdrawals and keeps equal timestamps deterministic. Each request reapplies live visibility, so withdrawals disappear immediately and newly published stories above the boundary appear on a fresh first page. Search resets the cursor. Default page size 12, maximum 50. Inclusive calendar-date filters use Pacific/Auckland midnight boundaries.
 
+**Development limits and release follow-up.** ASSUMED - needs approval. Discovery permits 900 GETs per socket peer per minute and contact permits five attempts per peer per minute. The SSR process shares a loopback peer in local development. Messages accept a name up to 120 characters, an email up to 254 and 10–4,000 characters of text. RSS returns the newest 50 per feed. Review operational limits and outbox access before launch. The two inherited placeholder industry labels remain in the approved local seed list. Review their public names before launch.
+
+**Before Phase 3B.** Confirm Reader self-service export assurance, profile fields, consent text, deletion/retention treatment of memberships and audit history, and whether the initial dashboard includes chronological followed items. The taxonomy decision above is settled for local development.
+
 ## Remaining assumptions pending approval
 
 These entries track unresolved policy or proposed behavior from §§3A–3C and 14 and the existing project decisions. They introduce no live settings.
@@ -43,11 +47,11 @@ These entries track unresolved policy or proposed behavior from §§3A–3C and 
 | Topic | Status | Question / effect on future work |
 |---|---|---|
 | Invitations | ASSUMED - needs approval | Preserve the provisional seven-day configurable default and atomic reissue pending confirmation. Contributor invitations never imply staff access. |
-| NZ taxonomy and launch Reader feed | ASSUMED - needs approval | Confirm industries and cities. Keep the 16 seeded regions. §3A mentions a simple interests feed; prior UX decisions defer personalised feeds. Confirm whether a chronological followed-items feed is included separately from later ranking. |
+| Launch Reader feed | ASSUMED - needs approval | The NZ launch taxonomy is approved for local use above. Confirm whether a chronological followed-items feed is included in Phase 3B. Prior UX decisions defer ranked recommendations. |
 | Editorial/scheduling rules | ASSUMED - needs approval | Approve checklist, correction/withdrawal reasons, rejection/re-entry, overrides, lead times, holidays and post-approval edits. Keep private-by-default content and require approval of the actual version. |
 | Reader privacy and rights | ASSUMED - needs approval | Confirm optional profile fields, alert/consent wording, allowed operational access, export/deletion, treatment of audit and legal retention, and upload rights. Do not invent periods or require company/phone for Reader registration. |
 | Reader export assurance | ASSUMED - needs approval | Fresh MFA is required for data exports. Before enabling self-service export, decide how Readers without an enrolled staff factor obtain and demonstrate the required assurance. |
 | Commercial and contractual terms | ASSUMED - needs approval | Prices, GST, credits, expiry, word/media allowances and refunds are unset. Placeholder plans are local config only. Confirm any later partner agreements before adding channels, pricing or reach claims. |
 | Operational ownership and legal text | ASSUMED - needs approval | Name accountable people for support, complaints, moderation, privacy, incidents, backups and recovery. Approve terms/guidelines. Hosting, domains, regions and staging remain future decisions. |
-| Local media limits and seed taxonomy | ASSUMED - needs approval | The configurable 5 MiB ceiling and JPEG/PNG/WebP signature allowlist are development limits. Seeded industries, cities and topics are examples, and demo releases stay Draft. Confirm the launch taxonomy, upload rights and commercial limits separately. |
+| Local media limits | ASSUMED - needs approval | The configurable 5 MiB ceiling and JPEG/PNG/WebP signature allowlist are development limits. Confirm upload rights and commercial limits separately. The Phase 3A demo and taxonomy decisions above supersede the earlier draft-only seed. |
 | Operator identity and infrastructure | ASSUMED - needs approval | Local file access relies on the operator's OS account. The break-glass event records the OS name, supplied operator name and reason. Confirm deployment key custody, recovery proof, reviewers, invitation lifetime, role privileges for Finance/Support and operational evidence retention before launch. |

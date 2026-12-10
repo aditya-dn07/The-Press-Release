@@ -36,7 +36,7 @@ try {
         continue;
       }
       const date = new Date(Date.UTC(2026,1,1+Math.floor(n/2),0,0));
-      const title = n === 35 ? 'Field notes on "estuaries" & wetlands <spring> — a reader’s guide ]]>' :
+      const title = n === 35 ? `Field notes on "estuaries" & wetlands <spring> — a reader's guide ]]>` :
         published ? projects[n%6]+' on '+subjects[Math.floor(n/6)] : 'Private fixture '+status;
       const city = await tx.city.findFirstOrThrow({where:{slug:cities[n%cities.length],region:{country:'NZ'}}});
       const industry = await tx.industry.findUniqueOrThrow({where:{slug:industries[n%4]}});

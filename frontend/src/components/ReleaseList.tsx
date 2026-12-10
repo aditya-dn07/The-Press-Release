@@ -14,7 +14,7 @@ export function Cards({items}:{items:Card[]}) {
 export function Pages({data,path,query}:{data:Results;path:string;query:Query}) {
   const href=(token:string)=>{const p=parameters(query);p.set("page",token);return path+"?"+p;};
   return <nav className="archive-pages" aria-label="Release pages">
-    {data.previous && <Link href={href(data.previous)} rel="prev">Previous page<Pending/></Link>}
-    {data.next && <Link href={href(data.next)} rel="next">Next page<Pending/></Link>}
+    {data.previous && <Link prefetch={false} href={href(data.previous)} rel="prev">Previous page<Pending/></Link>}
+    {data.next && <Link prefetch={false} href={href(data.next)} rel="next">Next page<Pending/></Link>}
   </nav>;
 }

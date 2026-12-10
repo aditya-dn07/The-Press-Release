@@ -1,5 +1,43 @@
 # Local verification status
 
+## Phase 3A public discovery
+
+10 December 2026. The local feature branch began this phase at `b4666ae`. The [current matrix](AUDIT.md#phase-3a-public-discovery-update) contains 27 Implemented, 37 Partial, 17 Missing and 0 Broken grouped requirements. The [run guide](../README.md) includes PowerShell setup and how to enable the sample archive.
+
+| Package | Local evidence |
+|---|---|
+| A. Public data | `9555b9d`. [Visibility and filters](../backend/src/public/query.ts), [queries and DTO projections](../backend/src/public/discovery.service.ts), [demo seed](../backend/src/seed-public.ts). |
+| B. Website | `9e810a2`. [Server-only API client](../frontend/src/lib/public-api.ts), [shared archive](../frontend/src/components/Archive.tsx), [cards and pagination](../frontend/src/components/ReleaseList.tsx), [article](../frontend/src/app/press-releases/%5Bslug%5D/page.tsx). |
+| C. SEO and feeds | `719bda0`. [Metadata](../frontend/src/lib/seo.ts), [RSS and sitemap](../frontend/src/lib/feeds.ts), [robots](../frontend/src/app/robots.ts). |
+| D. Public copy and contact | `2b6fb0c`. [Contact validation](../backend/src/public/contact.controller.ts), [form](../frontend/src/app/contact/ContactForm.tsx), [operator outbox](../backend/src/auth/local-outbox.ts) and public information pages. |
+| E. Acceptance | [HTTP integration](../backend/test/public-discovery.e2e.cjs), [browser and accessibility checks](../frontend/test/public-discovery.spec.ts), [disposable fixture](../backend/test/public-fixture.cjs). The acceptance commit also carries the contrast correction, fixture punctuation case and verification documents. |
+
+[202612100012_public_discovery](../backend/prisma/migrations/202612100012_public_discovery/migration.sql) is the twelfth migration. It adds a unique nullable organisation slug, an inactive-by-default newsroom flag, a release featured flag and timestamp, and four indexes. Three are GIN expression indexes on PostgreSQL text vectors for release text, company name and tag name. The fourth supports the ordered featured selection. The schema still has 46 models. All sample records are inserted by the dev seed.
+
+**Existing tests changed:** none. The 28 original desktop/mobile route checks still use their original assertions. The smoke command now provides a real seeded API and cleans up its database. The manual CI definition supplies the same prerequisites. No workflow was dispatched.
+
+### Phase 3A verification
+
+| Directory | Local command | Evidence |
+|---|---|---|
+| backend | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | Strict ESLint, Prisma generation, TypeScript and Nest build exited 0. |
+| backend | `npm.cmd test`, `npm.cmd run test:e2e` | 85 unit tests in eight suites and 54 integration tests in four suites passed. Includes all 83/48 baseline cases. Clean migration, upgrade and idempotent seed paths exercised on disposable databases. |
+| frontend | `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` | All exited 0. The production site renders public release data at request time. |
+| frontend | `npm.cmd run test:smoke` | Exit 0. 40/40 Chromium checks in 41.1 s, with 28 original cases and six new cases per device. Every seeded archive card resolved to its article; XML parsed, private URLs returned HTTP 404, contact reported success/failure and both axe cases passed. |
+| frontend | Isolated local Next/Chromium outage and keyboard probe | Tab reached Latest with a visible solid outline. An unavailable loopback API returned HTTP 500 and rendered the retry action. |
+| repository | Local redacting scan, YAML parse, Markdown link checks, Git whitespace/ignore checks | 250 text files scanned with zero credential-like findings. The workflow was parsed locally. All referenced local document paths resolved. |
+| backend | `docker compose -p tpr_phase2b stop postgres redis` and `docker inspect` | Both services returned to exited state; volumes tpr_phase2b_reference_data and tpr_phase2b_redis_data were preserved. Zero test_public databases remained. The operator database was not migrated or seeded during verification. |
+
+**Could not run:** no requested local gate was blocked. The manual CI workflow was not dispatched. Axe's WCAG 2/2.1 A/AA rule set found zero violations on 18 public routes per viewport. This automated smoke does not establish full accessibility conformance.
+
+The HTTP suite exercises all nine private statuses, future-dated publication, suspended/rejected companies, inactive/unverified newsrooms, demo-off mode, DTO key allowlists, AND filters, punctuation, size caps, and forward/back pagination through tied timestamps. The contact test observes a single local file after validating lengths, address, consent contract, origin, honeypot and throttling. Public read responses come from the same scope as RSS and sitemap data.
+
+**Initial failures and corrections.** Strict lint flagged missing Node names in the new tests and TypeScript needed the browser-injected axe global declared. The offline npm registry metadata was unavailable, so the test uses the exact cached axe-core 4.11.4 tarball. Initial browser checks exposed weak text contrast in the legal and guidelines banners. The shared style was corrected. Browser selectors were scoped to their accessible roles and the pagination check now waits for the exact URL and new card. A rerun overlapped the backend pretest build, temporarily removing its compiled seed. Subsequent browser runs started after compilation. The legal page text and original test assertions were preserved.
+
+One high-volume browser run reached the discovery quota through speculative navigation requests. Public links now fetch on navigation, and React deduplicates identical API reads within each server render. These changes preserve the configured quota and live visibility checks. The final contrast adjustment targets the older white-background paragraph rule inside the dark legal banners. No legal text was edited.
+
+**Review boundary.** The [decisions](DECISIONS.md#phase-3a-owner-decisions) record all seven approvals, the cursor/date design, provisional development limits, and legal text requiring human review. The site still needs the Phase 4 Submit Release destination. Reader registration screens, bookmarks, follows, preferences and account rights are Phase 3B, pending separate approval.
+
 ## Phase 2 foundation
 
 10 December 2026. Work started at `e9d90c6` on `feature/spec-v3-local`. This section supersedes the audit-only handoff below. The [root README](../README.md) contains the current local setup. The [matrix](AUDIT.md) now records 18 Implemented, 33 Partial, 23 Missing and 7 Broken grouped requirements. The seven Broken rows are the previously identified public-site defects outside the foundation.

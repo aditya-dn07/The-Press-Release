@@ -13,6 +13,24 @@ jobs:
         working-directory: frontend
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      CHECKPOINT_DISABLE: '1'
+      DATABASE_URL: postgresql://press_local:example_ci_only@127.0.0.1:55432/press_release
+      REDIS_URL: redis://127.0.0.1:56379
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: press_release
+          POSTGRES_USER: press_local
+          POSTGRES_PASSWORD: example_ci_only
+        ports:
+          - 127.0.0.1:55432:5432
+        options: --health-cmd "pg_isready -U press_local -d press_release" --health-interval 2s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 127.0.0.1:56379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +43,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npx --no-install playwright install --with-deps chromium
+      - run: npm ci --no-audit
+        working-directory: backend
+      - run: npm run build
+        working-directory: backend
       - run: npm run test:smoke
 
   backend:

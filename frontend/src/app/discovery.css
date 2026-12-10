@@ -1,4 +1,8 @@
 /* Public archive uses the existing logo, typefaces and brand palette. */
+:is(.terms-page,.privacy-page,.guidelines-page) .hero-section {background:#102446}
+:is(.terms-page,.privacy-page,.guidelines-page) .hero-section .hero-eyebrow {color:#b6e8ff}
+/* The legacy .bg-white p rule also applies inside these dark banners. */
+:is(.terms-page,.privacy-page,.guidelines-page) .hero-section .hero-description {color:#fff !important}
 .mast {background:white;border-bottom:1px solid var(--border-color)}
 .mast-inner,.press-width {width:min(100% - 2rem,72rem);margin-inline:auto}
 .mast-inner,.mast nav,.mast form,.press-footer nav,.archive-pages {display:flex;align-items:center;flex-wrap:wrap;gap:1rem}

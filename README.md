@@ -2,7 +2,7 @@
 
 The Next.js site lives in `frontend/`. The NestJS API, Prisma migrations, local adapters and Docker Compose services live in `backend/`. Use Node 24.18.0 with the two independent npm lockfiles. The [V3 audit](docs/AUDIT.md), [local verification](docs/STATUS.md), [schema note](docs/PHASE_2_SCHEMA.md) and [owner decisions](docs/DECISIONS.md) describe the implemented scope.
 
-## Start the local foundation
+## Start the local public site
 
 Run these PowerShell commands from the repository root. The offline installs below use the local npm cache. A fresh machine needs the npm packages, matching Playwright Chromium, and Docker images `postgres:17-alpine` and `redis:7.4-alpine` available locally.
 
@@ -20,17 +20,20 @@ docker compose -p tpr_phase2b up -d --wait --pull never --no-build postgres redi
 npm.cmd run build
 npm.cmd run db:migrate:deploy
 npm.cmd run db:seed
+$env:SHOW_DEMO_CONTENT = 'true'
 npm.cmd run start:prod
 ```
 
-Keep `NODE_ENV=development` for the local API. `start:prod` runs its compiled JavaScript. For an existing ignored `.env`, keep its original local database password and independent auth/MFA values. Add `REDIS_URL=redis://127.0.0.1:56379` and select `MAIL_TRANSPORT=local-outbox` for manual mail testing. Re-running the seed preserves existing taxonomy names and IDs. The two demo organisations and their draft releases carry `isDemo=true`. The seed refuses non-loopback URLs and production mode.
+Keep `NODE_ENV=development` for the local API. `start:prod` runs compiled JavaScript. Preserve the existing local DB password and auth/MFA values. Set `REDIS_URL=redis://127.0.0.1:56379`, `MAIL_TRANSPORT=local-outbox` and `CONTACT_RECIPIENT=operator@example.invalid` in the ignored backend environment. The seed is idempotent and limited to local development/test databases. It adds 36 versioned published demo releases, five featured selections, three active demo newsrooms and fixtures in every private release status. The API hides demo data by default and refuses a production demo configuration.
 
 From a second terminal in `frontend/`, run `npm.cmd run dev -- --hostname localhost` and use `http://localhost:3000`. The development rewrite sends `/api/:path*` to `LOCAL_API_ORIGIN` (default `http://127.0.0.1:3100`). Set the backend `FRONTEND_URL` to the exact browser origin. Cookie-authenticated writes need that Origin, the session cookie and `X-CSRF-Token` from login or `GET /api/me`. The development/test API binds to loopback. Development HTTP uses host-only HttpOnly cookies. The API retains exact-origin CORS. `/api/health` checks liveness; `/api/health/ready` requires both PostgreSQL and Redis PING. The production frontend has no development rewrite. Redis uses append-only persistence; no worker process exists in Phase 2.
+
+For server-rendered reads, `frontend/.env.local` can set `PUBLIC_API_BASE_URL=http://127.0.0.1:3100` and `SITE_URL=http://localhost:3000`. The first variable stays on the server. The second supplies canonical links. Open `/press-releases` for search, date and taxonomy filters, `/featured` for the curated subset, or `/feed.xml` and `/sitemap.xml` for discovery. For a category feed append `/feed.xml` to its industry or location page. Demo pages and feeds carry indexing restrictions.
 
 ## Mail, uploads and staff access
 
 - Local challenge/invitation links are stored in individual files under `backend/.local/outbox/`. From `backend/`, run `npm.cmd run outbox` to list message IDs and `npm.cmd run outbox -- <message-id>` to print an individual link. The CLI relies on OS account access. Treat these files as local credentials. No HTTP handler serves the directory. Mail transport refuses production mode. Test mode also supports the original in-memory mailbox.
-- Browser forms are later work. For local API testing, use the token after `#` in a verification/reset/invitation link as the token field of its POST request. Reader examples are in [the backend HTTP contract](backend/README.md).
+- Reader and staff account forms are later work. For local API testing, use the token after `#` in a verification/reset/invitation link. For a contact enquiry, the operator CLI displays its name, reply address and message. The contact handler writes the outbox file without storing the message in PostgreSQL.
 - `StoragePort` writes accepted image buffers to `backend/.local/uploads/` with server-generated UUID keys. The current adapter compares the declared MIME type to the file signature, accepts PNG/JPEG/WebP and applies `LOCAL_UPLOAD_MAX_BYTES`. No upload, listing or public download endpoint is exposed. The adapter performs signature checks; full media decoding, rights declarations and per-upload authorisation belong to the client-editor package.
 - For the first Administrator, use the original `npm.cmd run staff:bootstrap -- --user-id <verified-user-uuid>`, then enrol and verify MFA. Subsequent grants start at `POST /api/staff/invitations` with email and role. A verified recipient accepts with `POST /api/staff/invitations/accept`. Acceptance revokes prior sessions; the next login requires enrolment/verification before privileged access.
 - An Administrator can use `PATCH /api/staff/:id/role` (role value, or null to revoke), `PATCH /api/staff/:id/status` (active/suspended), and `POST /api/staff/:id/recovery` (action password/reset_mfa). Credentials for a different Administrator are required for recovery. Re-verify using `POST /api/auth/mfa/verify` on `403 step_up_required`; use its new cookie and CSRF token. The default freshness window is 600 seconds.
@@ -39,6 +42,6 @@ From a second terminal in `frontend/`, run `npm.cmd run dev -- --hostname localh
 
 ## Verify and stop
 
-In `backend/` run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd test` and `npm.cmd run test:e2e` serially. Integration suites create and remove their own named loopback databases. In `frontend/` run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` and `npm.cmd run test:smoke`. The Chromium smoke test uses its own loopback server and blocks external resources. Normal prototype pages still reference external photos.
+In `backend/`, run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd test` and `npm.cmd run test:e2e`. In `frontend/`, run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build` and `npm.cmd run test:smoke`. The browser suite needs the built backend, both Compose services and the local Chromium installation. It creates, seeds and removes a disposable database, runs the real API and uses the production Next server on loopback. Browser requests to other origins are blocked.
 
 Stop application servers with Ctrl+C. From `backend/`, use `docker compose -p tpr_phase2b stop postgres redis` to preserve both local volumes. The manual-only [CI definition](.github/workflows/foundation.yml) describes the two verification jobs.

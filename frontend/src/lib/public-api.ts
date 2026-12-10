@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 
 export type Card = { slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
@@ -27,12 +28,16 @@ export function parameters(query: Query) {
   }
   return p;
 }
-export async function api<T>(path: string, params?: URLSearchParams): Promise<T> {
-  const res = await fetch(apiOrigin()+"/public/"+path+(params?.size ? "?"+params : ""), {
+// React deduplicates identical reads within a server render; visibility is checked again on the next request.
+const read = cache(async (url: string): Promise<unknown> => {
+  const res = await fetch(url, {
     cache:"no-store", signal:AbortSignal.timeout(8000), redirect:"error",
   });
   if (!res.ok) throw new PublicApiError(res.status);
   return res.json();
+});
+export async function api<T>(path: string, params?: URLSearchParams): Promise<T> {
+  return await read(apiOrigin()+"/public/"+path+(params?.size ? "?"+params : "")) as T;
 }
 export async function resource<T>(path: string, params?: URLSearchParams) {
   try { return await api<T>(path,params); }

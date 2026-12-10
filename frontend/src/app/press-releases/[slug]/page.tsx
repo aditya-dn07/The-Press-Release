@@ -1,8 +1,9 @@
 import Link from "next/link";
 import {meta,siteUrl} from "@/lib/seo";
 export async function generateMetadata({params}:SlugProps){
-  const r=await resource<Detail>("releases/"+encodeURIComponent((await params).slug));
-  return meta("/press-releases/"+r.slug,r.title,r.summary??r.title,r.isDemo,true);
+  const path="releases/"+encodeURIComponent((await params).slug);
+  const [r,related]=await Promise.all([resource<Detail>(path),resource<Results>(path+"/related")]);
+  return meta("/press-releases/"+r.slug,r.title,r.summary??r.title,r.isDemo || related.items.some(item=>item.isDemo),true);
 }
 import PublicPage from "@/components/PublicPage";
 import {Cards,DemoBadge} from "@/components/ReleaseList";
@@ -16,7 +17,7 @@ export default async function Release({params}:SlugProps) {
       "@context":"https://schema.org","@type":"Article",headline:release.title,description:release.summary,
       datePublished:release.publishedAt,mainEntityOfPage:siteUrl("/press-releases/"+release.slug),
       author:{"@type":"Organization",name:release.company}}).replaceAll("<","\\u003c")}}/>
-    {release.isDemo && <DemoBadge/>}<p>{release.newsroom?<Link href={"/newsroom/"+release.newsroom}>{release.company}</Link>:release.company} · <ReleaseDate value={release.publishedAt}/></p>
+    {release.isDemo && <DemoBadge/>}<p>{release.newsroom?<Link prefetch={false} href={"/newsroom/"+release.newsroom}>{release.company}</Link>:release.company} · <ReleaseDate value={release.publishedAt}/></p>
     <div className="press-placeholder story-art" aria-hidden="true"/><p className="press-intro">{release.summary}</p>
     {(release.body??"").split(/\n\s*\n/).map((p,i)=><p key={i}>{p}</p>)}</article>
     {related.items.length>0 && <section><h2 className="section-title">Related releases</h2><Cards items={related.items}/></section>}

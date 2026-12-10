@@ -9,7 +9,7 @@ export default async function Archive({title,path,query,fixed={},filterForm=fals
   try { data=await api<Results>(path==="/featured"?"featured":"releases",selected); }
   catch(e) {
     if (!(e instanceof PublicApiError) || e.status!==400) throw e;
-    return <PublicPage title={title}><p>Check the search terms, dates or page link.</p><Link href={path}>Clear filters</Link></PublicPage>;
+    return <PublicPage title={title}><p>Check the search terms, dates or page link.</p><Link prefetch={false} href={path}>Clear filters</Link></PublicPage>;
   }
   const [industries,places] = filterForm ? await Promise.all([api<Category[]>("industries"),api<Category[]>("locations")]) : [[],[]];
   return <PublicPage title={title}>
@@ -21,7 +21,7 @@ export default async function Archive({title,path,query,fixed={},filterForm=fals
       <label>From<input name="from" type="date" defaultValue={selected.get("from")??""}/></label>
       <label>To<input name="to" type="date" defaultValue={selected.get("to")??""}/></label>
       <label><input type="checkbox" name="featured" value="true" defaultChecked={selected.get("featured")==="true"}/> Featured only</label>
-      <button>Apply filters</button><Link href={path}>Clear filters</Link></form>}
+      <button>Apply filters</button><Link prefetch={false} href={path}>Clear filters</Link></form>}
     {feed && <p><a href={feed}>RSS feed</a></p>}
     <Cards items={data.items}/><Pages data={data} path={path} query={query}/>
   </PublicPage>;
