@@ -1,0 +1,46 @@
+import "server-only";
+import { notFound } from "next/navigation";
+
+export type Card = { slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
+export type Results = {items: Card[]; next: string | null; previous: string | null};
+export type Category = {slug: string; name: string; count: number; kind: "region" | "city" | "industry"};
+export type Room = {slug: string; name: string; isDemo: boolean};
+export type Query = Record<string, string | string[] | undefined>;
+export type Detail = Card & {body: string | null};
+export type SlugProps = {params: Promise<{slug:string}>};
+export type ListProps = {searchParams: Promise<Query>};
+
+export function apiOrigin() {
+  const url = new URL(process.env.PUBLIC_API_BASE_URL ?? "http://127.0.0.1:3100");
+  if (url.protocol !== "http:" || !["127.0.0.1","localhost","[::1]"].includes(url.hostname) ||
+      url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw Error("Invalid PUBLIC_API_BASE_URL");
+  return url.origin;
+}
+export class PublicApiError extends Error {
+  constructor(readonly status: number) { super("Public archive request failed"); }
+}
+export function parameters(query: Query) {
+  const p = new URLSearchParams();
+  for (const k of ["q","industry","region","city","from","to","featured","page"]) {
+    const value = query[k];
+    if (typeof value === "string" && value) p.set(k,value);
+  }
+  return p;
+}
+export async function api<T>(path: string, params?: URLSearchParams): Promise<T> {
+  const res = await fetch(apiOrigin()+"/public/"+path+(params?.size ? "?"+params : ""), {
+    cache:"no-store", signal:AbortSignal.timeout(8000), redirect:"error",
+  });
+  if (!res.ok) throw new PublicApiError(res.status);
+  return res.json();
+}
+export async function resource<T>(path: string, params?: URLSearchParams) {
+  try { return await api<T>(path,params); }
+  catch (e) { if (e instanceof PublicApiError && e.status === 404) notFound(); throw e; }
+}
+export async function category(type: "industries" | "locations", slug: string) {
+  const all = await api<Category[]>(type);
+  const selected = all.find(item => item.slug === slug);
+  if (!selected) notFound();
+  return selected;
+}

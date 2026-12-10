@@ -4,6 +4,7 @@ import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import "./template.css";
+import "./discovery.css";
 
 export const metadata: Metadata = {
   title: "Top New Zealand Press Release Distribution Service Agency",

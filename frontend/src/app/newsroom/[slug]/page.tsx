@@ -1,0 +1,9 @@
+import PublicPage from "@/components/PublicPage";
+import {Cards,DemoBadge,Pages} from "@/components/ReleaseList";
+import {resource,parameters,type Room,type Results,type SlugProps,type ListProps} from "@/lib/public-api";
+export default async function Newsroom({params,searchParams}:SlugProps & ListProps) {
+  const slug=(await params).slug,query=await searchParams;
+  const room=await resource<Room & Results>("newsrooms/"+encodeURIComponent(slug),parameters(query));
+  return <PublicPage title={room.name+" newsroom"}>{room.isDemo && <DemoBadge/>}<Cards items={room.items}/>
+    <Pages data={room} path={"/newsroom/"+slug} query={query}/></PublicPage>;
+}

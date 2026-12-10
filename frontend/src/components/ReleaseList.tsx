@@ -1,0 +1,20 @@
+import Link from "next/link";
+import { parameters, type Card, type Query, type Results } from "@/lib/public-api";
+import { ReleaseDate, Pending } from "./ReleaseNavigation";
+
+export function DemoBadge() { return <span className="demo-badge">Demo content</span>; }
+export function Cards({items}:{items:Card[]}) {
+  if (!items.length) return <p className="archive-empty">No releases match this selection.</p>;
+  return <div className="press-grid">{items.map(r=><article key={r.slug} className="press-card">
+    <div aria-hidden="true" className="press-placeholder" />
+    <div className="card-copy"><p className="card-meta">{r.company} · <ReleaseDate value={r.publishedAt}/></p>
+    <h2><Link data-release={r.slug} href={"/press-releases/"+r.slug} prefetch={false}>{r.title}<Pending/></Link></h2>
+    {r.isDemo && <DemoBadge/>}{r.summary && <p>{r.summary}</p>}</div></article>)}</div>;
+}
+export function Pages({data,path,query}:{data:Results;path:string;query:Query}) {
+  const href=(token:string)=>{const p=parameters(query);p.set("page",token);return path+"?"+p;};
+  return <nav className="archive-pages" aria-label="Release pages">
+    {data.previous && <Link href={href(data.previous)} rel="prev">Previous page<Pending/></Link>}
+    {data.next && <Link href={href(data.next)} rel="next">Next page<Pending/></Link>}
+  </nav>;
+}
