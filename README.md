@@ -7,6 +7,7 @@ The Next.js site lives in `frontend/`. The NestJS API, Prisma migrations, local 
 Stop older manual frontend/API terminals with Ctrl+C first, then run these PowerShell commands from the repository root. Preserve existing ignored environment files. The offline installs below use the local npm cache. A fresh machine needs the npm packages, matching Playwright Chromium, and Docker images `postgres:17-alpine` and `redis:7.4-alpine` available locally.
 
 ```powershell
+$env:NODE_ENV = 'development'
 Push-Location frontend
 npm.cmd ci --offline --no-audit --no-fund
 if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
@@ -45,17 +46,17 @@ npm.cmd run dev:decide-org -- 'replace-with-organisation-slug' --decision verifi
 
 The CLI accepts a Pending organisation for verified/rejected decisions and uses the same decision function, history, audit and notifications as staff decisions. It refuses test/production mode and non-loopback databases. Its disabled, credential-free LOCAL DEVELOPMENT SYSTEM identity is labelled in audit records. Rejection uses the note as its rejection reason. Staff HTTP decisions still require fresh Administrator MFA.
 
-A public newsroom needs both Verified status and activation. Its slug locks on first activation. Identity or website edits to a Verified organisation require confirmation and return it to Pending. Newsroom logos remain Phase 4C; release drafting is available in Phase 4B.
+A public newsroom needs both Verified status and activation. Its slug locks on first activation. Identity or website edits to a Verified organisation require confirmation and return it to Pending. Newsroom logos are available to Owners in Phase 4C Run 2; release drafting remains the Phase 4B workflow.
 
 Set `CLIENT_MEMBER_LIMIT=10` in the ignored backend environment to change the placeholder member cap. Client mutation limits are 30 per user per minute; activation is three attempts per hour. Explicit verification requests use a rolling 24-hour count of three.
 
 In-app notifications and email cover verification/team events. Use `npm.cmd run outbox`, then `npm.cmd run outbox -- <message-id>` for local notification HTML or invitation links. Open an invitation link while signed in with its invited verified address. Delivery failure is recorded without rolling back the action. Notification retention and retry policy require launch decisions.
 
-## Private release media foundation (4C Package 1)
+## Release media and organisation logos (Phase 4C Run 2)
 
-Packages 1–3 are complete: private processing, Published-snapshot public images and Owner-only logo API. The editor and logo controls are next in Package 5. Share links remain deferred. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
+Phase 4C Run 2 implements Packages 2, 3 and 5 on top of Package 1: Published-snapshot public images, organisation logos and the editor/client media UI. Share links are deferred; no token route or management control exists. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
 
-MediaAsset/ReleaseMedia are reused. The additive migration 202612100016_private_media adds processed variants and immutable VersionMedia references. Run the usual local build and db:migrate:deploy before starting the API. Never run a migration reset against the manual database.
+MediaAsset/ReleaseMedia are reused. Migration 202612100016_private_media adds processed variants and immutable VersionMedia references; 202612100017_published_media adds the explicit Published-version pointer and asset demo flag; 202612100018_organisation_logo adds the same-organisation logo reference. Run the usual local build and db:migrate:deploy before starting the API. Never run a migration reset against the manual database.
 
 From backend/, generate harmless sample images locally:
 
@@ -64,7 +65,7 @@ $env:NODE_ENV = 'development'
 npm.cmd run dev:sample-images
 ```
 
-Files appear in backend/.local/sample-images/: sample-release.png, sample-fake-gps.jpg (invented GPS coordinates), and sample-logo.png. This folder and processed uploads under backend/.local/uploads/ are gitignored. The helper refuses other NODE_ENV values. No image downloads occur. The logo sample is prepared for the later logo package; no logo endpoint exists yet.
+Files appear in backend/.local/sample-images/: sample-release.png, sample-fake-gps.jpg (invented GPS coordinates), and sample-logo.png. This folder and processed uploads under backend/.local/uploads/ are gitignored. The helper refuses other NODE_ENV values. No image downloads occur. Use the logo sample in the Owner-only organisation-logo section on /client/newsroom.
 
 With an existing authenticated local cookie and CSRF token, the client release API is:
 
@@ -79,17 +80,45 @@ With an existing authenticated local cookie and CSRF token, the client release A
 | PATCH /client/releases/:id/media/social | revision and social asset ID, or null for hero default |
 | PATCH /client/releases/:id/media/video | revision and video HTTPS URL, or empty string to remove |
 | DELETE /client/releases/:id/media/:assetId | revision; referenced submitted assets cannot be deleted |
-| GET /client/media/:assetId/:variant | Authenticated private bytes; thumb, hero or social only |
+| GET /client/media/:assetId/:variant | Authenticated private bytes; thumb, hero, social, or logo for an organisation logo |
+| GET /client/logo | Own organisation logo metadata and private URL |
+| POST /client/logo | Owner-only multipart: one file and rights=true; no release revision |
+| DELETE /client/logo | Owner-only, empty JSON object |
+| GET /public/media/:publicId/:variant | Visibility-checked public bytes; opaque ID and approved variant from a public DTO only |
 
 Use each successful response's revision for the next write. Other-organisation or unknown IDs return 404. Existing session cookies, exact Origin and X-CSRF-Token are required for writes, including uploads. LOCAL_UPLOAD_MAX_BYTES may lower the 5 MiB input limit; larger values fail startup. All other placeholder media limits are in backend/src/media/policy.ts. Actual processed storage includes all variants, not the discarded raw upload. Alt text is required on submission even though drafts permit it to be empty. Duplicates keep the video URL and start without images.
 
-Share links and expiry cannot be tested manually yet: no share token endpoint or public preview route has been added. Remaining work and verification limits are listed in docs/STATUS.md. No public media URL should be inferred from a private asset ID.
+Share links and expiry remain deferred: no share token endpoint or anonymous preview route exists. Public image URLs come from the Published snapshot DTO; private asset IDs cannot be used as public media IDs.
+
+
+### Hand-test Phase 4C Run 2
+
+1. Restart older manual API/frontend terminals with Ctrl+C, then use the startup commands above (including migrations and db:seed). Preserve existing ignored environment files. Set backend NODE_ENV=development and SHOW_DEMO_CONTENT=true, frontend SITE_URL=http://localhost:3000 and PUBLIC_API_BASE_URL=http://127.0.0.1:3100. The server-only API origin stays private. No external service is used.
+2. Register and verify using npm.cmd run outbox in backend/, then use /client/start. Create the organisation, request verification in the portal, and run the existing dev:decide-org command above against its slug. Drafting/uploading is permitted before verification; submission requires Verified.
+3. In backend/, run npm.cmd run dev:sample-images with NODE_ENV=development. In /client/releases/new, create a draft, open Media and choose .local/sample-images/sample-fake-gps.jpg (or sample-release.png). Accept the placeholder rights declaration for each upload. The server decodes/re-encodes and strips GPS/other metadata; the original upload is not retained. Attachments appear only after server success.
+4. Enter alt text, caption and credit and use Save image metadata. Add another image, choose the hero radio and use Move up/down by mouse or keyboard. The counters show release images, organisation assets and processed storage. Save failures preserve the selected file/text. Text Save draft and per-image metadata saving are separate; an unsaved-media warning protects navigation.
+5. Enter an HTTPS YouTube/Vimeo URL and Save video link. Invalid hosts/schemes are refused and the text remains available for correction. Preview renders an external text link, with no iframe or third-party request.
+6. In SEO and sharing, select a social image from the release's images or leave Use hero image (default). Preview and submit shows the saved media summary/checklist; every image needs saved alt text. Authenticated preview shows current media with the not-published banner and noindex. It shows no contacts/boilerplate. All media operations use the release revision; a conflict requires an explicit reload, preserving local input until then.
+7. On the release status page, Duplicate as draft shows “Images are not copied. Add images to the new draft.” The new draft retains the video URL, copies no images and consumes no copied storage allowance. Contributors can edit media but cannot submit or access logo controls.
+8. On /client/newsroom as Owner, use Logo image and the rights checkbox to upload/replace/remove a logo. A logo change does not reset verification. The public newsroom shows it only while Verified and active; inactive, Pending, Rejected or Suspended newsrooms expose no logo. Logos use the same processor and quota budget.
+9. Open /press-releases/demo-bulletin-01 to inspect a locally generated demo image, Demo content badge, noindex, dimensions/alt and og/twitter/JSON-LD image URLs. /press-releases/demo-bulletin-36 has no images and uses a summary card. The seed creates at least twelve demo Published image snapshots and is idempotent. It never updates an immutable version; no application publish command is introduced.
+
+Only the explicit Published snapshot's media is public. Images added or edited in a working copy do not change that snapshot. Public image responses include nosniff, sandbox CSP, validated MIME, ETag/304, public max-age=300, cross-origin resource policy and a generic inline filename. Withdrawal changes the origin to 404 immediately, but browsers/caches can retain bytes for five minutes. At launch, validate same-origin proxy/API domain reachability for absolute image URLs; the development rewrite alone is insufficient.
+
+There is no in-app withdrawal control in this phase, and no new status-changing dev endpoint was added. Safely verify withdrawal through the disposable backend visibility test, which changes only its test database and restores/cleans it:
+
+```powershell
+# backend/, with Docker Postgres/Redis running and the backend already built
+node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/public-media.e2e.cjs' --testNamePattern 'identical uncached 404'
+```
+
+This is an automated fixture check, not a manual publication/withdrawal feature. Do not alter the operator database's statuses to imitate editorial decisions. Share links and expiry will be a separate approved run.
 
 ## Release drafts (Phase 4B)
 
 After the startup/migrate/seed commands above, use /client/releases. Both client roles can create, save, preview and duplicate their organisation's release content. Only the Owner submits, recalls or deletes. The seed now idempotently applies the Launch placeholder package to existing organisations; activation and draft writes also ensure it. Entitlement reads do not write.
 
-Use New release → Create draft, then the seven steps. Media is a skippable notice. Headline, 50–800-word story, one to three industries, a region and one current library contact are required at submission; summary is optional within its maximum. Contact and boilerplate remain private. All placeholder limits live in backend/src/releases/format.ts.
+Use New release → Create draft, then the seven steps. Media is optional; step 3 now provides uploads, metadata, hero/order and video controls. Headline, 50–800-word story, one to three industries, a region and one current library contact are required at submission; summary is optional within its maximum. Contact and boilerplate remain private. All placeholder limits live in backend/src/releases/format.ts.
 
 Save draft is explicit; dirty changes also debounce for 1.8 seconds. Failed saves keep local text and offer retry. A stale revision shows a conflict and requires an explicit reload before more writes. Preview shows the last saved working copy with a not-published banner. Slugs lock at first submission, including after recall. Requested Auckland time is advisory and rejects DST gaps/overlaps. No scheduling occurs.
 
@@ -151,7 +180,7 @@ See [Reader privacy](docs/READER_PRIVACY.md) for collected data, export/deletion
 
 - Local challenge/invitation links are stored in individual files under `backend/.local/outbox/`. From `backend/`, run `npm.cmd run outbox` to list message IDs and `npm.cmd run outbox -- <message-id>` to print an individual link. The CLI relies on OS account access. Treat these files as local credentials. No HTTP handler serves the directory. Mail transport refuses production mode. Test mode also supports the original in-memory mailbox.
 - Reader account forms are available at `/register`, `/login`, `/verify-email`, `/forgot-password` and `/reset-password`. Staff-management UI is later work. For local API testing, use the token after `#` in a verification/reset/invitation link. For a contact enquiry, the operator CLI displays its name, reply address and message. The contact handler writes the outbox file without storing the message in PostgreSQL.
-- `StoragePort` writes accepted image buffers to `backend/.local/uploads/` with server-generated UUID keys. The current adapter compares the declared MIME type to the file signature, accepts PNG/JPEG/WebP and applies `LOCAL_UPLOAD_MAX_BYTES`. No upload, listing or public download endpoint is exposed. The adapter performs signature checks; full media decoding, rights declarations and per-upload authorisation belong to the client-editor package.
+- `StoragePort` stores only processed variants under `backend/.local/uploads/` using server-generated UUID keys. Client uploads pass the shared streaming, rights, ownership, quota and Sharp decode/re-encode pipeline before storage. Raw uploads and client filenames are never retained. Private delivery requires membership; public delivery requires the current Published snapshot or an eligible public newsroom logo. There is no storage directory listing or direct static folder exposure.
 - For the first Administrator, use the original `npm.cmd run staff:bootstrap -- --user-id <verified-user-uuid>`, then enrol and verify MFA. Subsequent grants start at `POST /api/staff/invitations` with email and role. A verified recipient accepts with `POST /api/staff/invitations/accept`. Acceptance revokes prior sessions; the next login requires enrolment/verification before privileged access.
 - An Administrator can use `PATCH /api/staff/:id/role` (role value, or null to revoke), `PATCH /api/staff/:id/status` (active/suspended), and `POST /api/staff/:id/recovery` (action password/reset_mfa). Credentials for a different Administrator are required for recovery. Re-verify using `POST /api/auth/mfa/verify` on `403 step_up_required`; use its new cookie and CSRF token. The default freshness window is 600 seconds.
 - If the sole remaining active Administrator loses access, from `backend/` run `npm.cmd run staff:break-glass -- <user-uuid> "Operator name" "Reason"` with the local outbox enabled. Retrieve the password reset link, set a new password, sign in, enrol a replacement factor, then verify it. The CLI requires local DB access, writes an audit event with OS/operator identity and reason, revokes all target sessions and refuses production or a target with another active Administrator.

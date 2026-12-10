@@ -227,3 +227,17 @@ These detailed 4C rows are a progress supplement, not additional rows added to t
 Public media delivery is implemented using the shared Phase 3A visibility relation and explicit Published-version/VersionMedia references. Card, detail, metadata and body rendering use whitelisted snapshot metadata; the working copy cannot leak. Migration 17 adds a nullable Published-version FK and asset demo flag. Twelve demo Published releases have generated local images and immutable references. Logo and client editor UI are still pending at this package boundary. Share links remain deferred and Missing. See PHASE_4C_RUN_2.md for the Package 1 verification and changed-test explanation.
 
 Package 3 checkpoint: Logo API/public newsroom delivery Implemented; Owner-only rights-confirmed mutations, shared quota/processor, no verification reset, same-organisation FK and safe audits are covered by logo.e2e.cjs. Migration 18 adds only Organisation.logoAssetId. Client logo controls remain Package 5.
+
+## Phase 4C Run 2 final progress
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| Published-snapshot media visibility, delivery and DTOs | Implemented | backend/src/public/media.scope.ts, media.service.ts, media.controller.ts; public-media.e2e.cjs |
+| Local demo image seed | Implemented | backend/src/seed-media.ts; idempotency/version-reference checks |
+| Owner logo API and eligible public newsroom | Implemented | backend/src/media/logo.service.ts, logo.controller.ts; logo.e2e.cjs |
+| Editor media, social choice, summary and authenticated preview | Implemented | ReleaseMedia.tsx, ReleaseEditor.tsx, ArticleContent.tsx; media-editor.spec.ts |
+| Client logo controls and no-image-copy confirmation | Implemented | OrganisationLogo.tsx, ClientReleases.tsx; focused browser checks |
+| Share-preview links | Missing — explicitly deferred | No token model/API/page/media route/management UI or placeholder |
+| Worker, scheduling, publishing and staff takedown | Missing — outside this run | No new release-status backdoor or delivery claim |
+
+These supplement the grouped matrix; broader workflows remain Partial where their share-link/editorial/worker requirements are deferred. There are 48 models and 18 migrations. Final command outcomes are in STATUS.md; legal/launch items remain in DECISIONS.md.

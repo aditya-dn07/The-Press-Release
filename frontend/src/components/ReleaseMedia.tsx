@@ -1,0 +1,380 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { request, ApiError } from "@/lib/reader-client";
+import type { MediaState, ClientImage } from "@/lib/client-media";
+import { mib } from "@/lib/client-media";
+type Fields = Pick<ClientImage, "altText" | "caption" | "credit">;
+const fields = (i: ClientImage): Fields => ({
+  altText: i.altText,
+  caption: i.caption,
+  credit: i.credit,
+});
+export default function ReleaseMedia({
+  id,
+  mode = "edit",
+  locked = false,
+  before,
+  after,
+  onDirty,
+  onValidated,
+}: {
+  id: string;
+  mode?: "edit" | "social" | "summary";
+  locked?: boolean;
+  before?: () => Promise<number | null>;
+  after?: (revision?: number, error?: ApiError) => void;
+  onDirty?: (dirty: boolean) => void;
+  onValidated?: (missing: boolean | null) => void;
+}) {
+  const [data, setData] = useState<MediaState>(),
+    [error, setError] = useState(""),
+    [status, setStatus] = useState(""),
+    [busy, setBusy] = useState(false),
+    [file, setFile] = useState<File | null>(null),
+    [rights, setRights] = useState(false),
+    [values, setValues] = useState<Record<string, Fields>>({}),
+    [video, setVideo] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const path = "client/releases/" + id + "/media";
+  const load = useCallback(
+    () =>
+      request<MediaState>("client/releases/" + id + "/media")
+        .then((r) => {
+          setData(r);
+          setValues(Object.fromEntries(r.images.map((i) => [i.id, fields(i)])));
+          setVideo(r.videoUrl ?? "");
+          setError("");
+          onValidated?.(r.images.some((i) => !i.altText.trim()));
+        })
+        .catch(() => {
+          onValidated?.(null);
+          setError("Media unavailable. Reload to retry.");
+        }),
+    [id, onValidated],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useEffect(() => {
+    const dirty =
+      mode === "edit" &&
+      !!data &&
+      (!!file ||
+        video !== (data.videoUrl ?? "") ||
+        data.images.some(
+          (i) => JSON.stringify(values[i.id]) !== JSON.stringify(fields(i)),
+        ));
+    onDirty?.(dirty);
+  }, [file, video, values, data, mode, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
+  async function action(
+    suffix: string,
+    method: string,
+    body: Record<string, unknown> | FormData,
+    savedId?: string,
+  ) {
+    if (busy || locked || !before) return;
+    setBusy(true);
+    setError("");
+    setStatus("Saving media…");
+    let started = false;
+    try {
+      const revision = await before();
+      if (revision === null) {
+        setStatus("Save or reload the draft before changing media.");
+        return;
+      }
+      started = true;
+      const payload = body instanceof FormData ? body : { ...body, revision };
+      if (payload instanceof FormData)
+        payload.set("revision", String(revision));
+      const r = await request<MediaState>(path + suffix, method, payload);
+      setData(r);
+      setValues((prev) =>
+        Object.fromEntries(
+          r.images.map((i) => [
+            i.id,
+            i.id === savedId ? fields(i) : (prev[i.id] ?? fields(i)),
+          ]),
+        ),
+      );
+      if (suffix === "/video") setVideo(r.videoUrl ?? "");
+      if (method === "POST") {
+        setFile(null);
+        setRights(false);
+        if (input.current) input.current.value = "";
+      }
+      onValidated?.(r.images.some((i) => !i.altText.trim()));
+      after?.(r.revision);
+      setStatus("Media saved.");
+    } catch (e) {
+      const problem =
+        e instanceof ApiError
+          ? e
+          : new ApiError(
+              "Media request failed. Retry; your form is preserved.",
+              503,
+            );
+      setError(problem.message + " Your form is preserved. Please retry.");
+      setStatus("Media save failed.");
+      if (started) after?.(undefined, problem);
+    } finally {
+      setBusy(false);
+    }
+  }
+  function upload() {
+    if (!file) {
+      setError("Choose an image to upload.");
+      return;
+    }
+    if (!rights) {
+      setError("Confirm image rights before uploading.");
+      return;
+    }
+    const form = new FormData();
+    form.append("file", file);
+    form.append("rights", "true");
+    void action("", "POST", form);
+  }
+  const Title = mode === "summary" ? "h3" : "h4";
+  const ItemTitle = mode === "summary" ? "h4" : "h5";
+  const label =
+    mode === "summary"
+      ? "Media summary"
+      : mode === "social"
+        ? "Social image"
+        : "Release media";
+  return (
+    <section aria-label={label} className="release-media">
+      <Title>{label}</Title>
+      <p aria-live="polite">{busy ? "Saving media…" : status}</p>
+      {error && (
+        <p role="alert" id={"media-error-" + mode}>
+          {error}
+        </p>
+      )}
+      {!data ? (
+        <>
+          <p>Loading media…</p>
+          <button type="button" onClick={() => void load()}>
+            Reload media
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            Release images: {data.images.length} of {data.limits.images}.
+            Organisation assets: {data.usage.assets} of {data.limits.assets}.
+            Processed storage: {mib(data.usage.storageBytes)} of{" "}
+            {mib(data.limits.storageBytes)} MiB.
+          </p>
+          {mode === "edit" && (
+            <fieldset disabled={busy || locked}>
+              <legend>Upload a release image</legend>
+              <p>
+                JPEG, PNG or static WebP. Maximum {mib(data.limits.fileBytes)}{" "}
+                MiB; at least {data.limits.releaseWidth} × {data.limits.releaseHeight} pixels. Maximum {data.limits.dimension} × {data.limits.dimension}, {data.limits.pixels/1000000} megapixels. Up to{" "}
+                {data.limits.uploadsPerHour} uploads per hour.
+              </p>
+              <label htmlFor="release-image">Release image</label>
+              <input
+                ref={input}
+                id="release-image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby={error ? "media-error-edit" : undefined}
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              />
+              <label>
+                <input
+                  type="checkbox"
+                  checked={rights}
+                  onChange={(e) => setRights(e.target.checked)}
+                  aria-describedby={error ? "media-error-edit" : undefined}
+                />
+                Image rights declaration (placeholder): {data.rightsWording}
+              </label>
+              <button type="button" onClick={upload}>
+                Upload image
+              </button>
+            </fieldset>
+          )}
+          {mode === "social" ? (
+            <label>
+              Social image
+              <select
+                value={data.socialImageAssetId ?? ""}
+                disabled={busy || locked}
+                onChange={(e) =>
+                  void action("/social", "PATCH", {
+                    social: e.target.value || null,
+                  })
+                }
+              >
+                <option value="">Use hero image (default)</option>
+                {data.images.map((i, n) => (
+                  <option key={i.id} value={i.id}>
+                    Image {n + 1}: {i.altText || "alt text needed"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <>
+              {!data.images.length && (
+                <p>No images attached. A release without media is valid.</p>
+              )}
+              {data.images.map((i, n) => (
+                <article
+                  className="media-item"
+                  key={i.id}
+                  aria-label={"Image " + (n + 1)}
+                >
+                  <ItemTitle>
+                    Image {n + 1}
+                    {i.hero ? " · Hero" : ""}
+                  </ItemTitle>
+                  {i.variants.thumb && (
+                    <Image
+                      unoptimized
+                      src={i.variants.thumb.url}
+                      width={i.variants.thumb.width}
+                      height={i.variants.thumb.height}
+                      alt={i.altText || "Uploaded image awaiting alt text"}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  {mode === "edit" ? (
+                    <fieldset disabled={busy || locked}>
+                      <legend>Image {n + 1} metadata</legend>
+                      {(["altText", "caption", "credit"] as const).map(
+                        (key) => (
+                          <label key={key}>
+                            {key === "altText"
+                              ? "Alt text (required before submit)"
+                              : key === "caption"
+                                ? "Caption"
+                                : "Credit"}
+                            <input
+                              value={values[i.id]?.[key] ?? ""}
+                              maxLength={
+                                data.limits[key === "altText" ? "alt" : key]
+                              }
+                              aria-describedby={
+                                error ? "media-error-edit" : undefined
+                              }
+                              onChange={(e) =>
+                                setValues((v) => ({
+                                  ...v,
+                                  [i.id]: { ...v[i.id], [key]: e.target.value },
+                                }))
+                              }
+                            />
+                          </label>
+                        ),
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void action("/" + i.id, "PATCH", values[i.id], i.id)
+                        }
+                      >
+                        Save image {n + 1} metadata
+                      </button>
+                      <label>
+                        <input
+                          type="radio"
+                          name="hero-image"
+                          checked={i.hero}
+                          onChange={() =>
+                            void action("/hero", "PATCH", { hero: i.id })
+                          }
+                        />
+                        Use image {n + 1} as hero
+                      </label>
+                      <button
+                        type="button"
+                        disabled={n === 0}
+                        onClick={() => {
+                          const order = data.images.map((i) => i.id);
+                          [order[n - 1], order[n]] = [order[n], order[n - 1]];
+                          void action("/order", "PATCH", { order });
+                        }}
+                      >
+                        Move image {n + 1} up
+                      </button>
+                      <button
+                        type="button"
+                        disabled={n === data.images.length - 1}
+                        onClick={() => {
+                          const order = data.images.map((i) => i.id);
+                          [order[n + 1], order[n]] = [order[n], order[n + 1]];
+                          void action("/order", "PATCH", { order });
+                        }}
+                      >
+                        Move image {n + 1} down
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void action("/" + i.id, "DELETE", {})}
+                      >
+                        Remove image {n + 1}
+                      </button>
+                    </fieldset>
+                  ) : (
+                    <p>
+                      {i.altText || "Alt text required before submit."}
+                      {i.caption && " · " + i.caption}
+                      {i.credit && " · " + i.credit}
+                    </p>
+                  )}
+                </article>
+              ))}
+              {mode === "edit" ? (
+                <fieldset disabled={busy || locked}>
+                  <legend>Optional video link</legend>
+                  <label>
+                    Video link (HTTPS YouTube or Vimeo)
+                    <input
+                      type="url"
+                      value={video}
+                      maxLength={data.limits.videoLength}
+                      aria-describedby={error ? "media-error-edit" : undefined}
+                      onChange={(e) => setVideo(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void action("/video", "PATCH", { video })}
+                  >
+                    Save video link
+                  </button>
+                  <p>External text link only. No upload or embed.</p>
+                </fieldset>
+              ) : (
+                data.videoUrl && (
+                  <p>
+                    <a href={data.videoUrl} rel="nofollow noopener noreferrer">
+                      Video link
+                    </a>
+                  </p>
+                )
+              )}
+              {mode === "summary" && (
+                <p>
+                  Checklist: every attached image needs saved alt text before
+                  submission.{" "}
+                  {data.images.some((i) => !i.altText.trim())
+                    ? "Alt text is missing. Return to Media."
+                    : "Image alt text is complete."}
+                </p>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

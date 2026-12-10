@@ -347,6 +347,9 @@ it("persists metadata at limits, hero, order and social choice; rejects one over
 it("canonicalises video without a network fetch and starts duplicates without images while retaining video", async () => {
   await upload();
   await patch("/video", { video: "https://youtu.be/local-demo#fragment" });
+  const { usage: usageBefore } = await json("client/media/usage");
+  expect(usageBefore.assets).toBe(1);
+  expect(usageBefore.storageBytes).toBeGreaterThan(0);
   const copy = await json(
     "client/releases/" + r.id + "/duplicate",
     "POST",
@@ -355,8 +358,20 @@ it("canonicalises video without a network fetch and starts duplicates without im
     201,
   );
   const media = await json("client/releases/" + copy.id + "/media");
+  expect(copy.status).toBe("Draft");
   expect(media.images).toEqual([]);
   expect(media.videoUrl).toBe("https://youtu.be/local-demo");
+  expect(
+    (
+      await f.db.query(
+        'SELECT count(*)::int AS count FROM "ReleaseMedia" WHERE "releaseId"=$1',
+        [copy.id],
+      )
+    ).rows[0].count,
+  ).toBe(0);
+  const { usage: usageAfter } = await json("client/media/usage");
+  expect(usageAfter.assets).toBe(usageBefore.assets);
+  expect(usageAfter.storageBytes).toBe(usageBefore.storageBytes);
   expect(
     (
       await call(route("/video"), "PATCH", {

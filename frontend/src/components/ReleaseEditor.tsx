@@ -1,6 +1,13 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import Link from "next/link";
+import ReleaseMedia from "./ReleaseMedia";
 import { request, ApiError } from "@/lib/reader-client";
 import {
   type Draft,
@@ -31,6 +38,10 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
     [message, setMessage] = useState("Saved"),
     [fields, setFields] = useState<Record<string, string>>({}),
     [dirty, setDirty] = useState(false),
+    [mediaDirty, setMediaDirty] = useState(false),
+    [mediaReady, setMediaReady] = useState(false),
+    [mediaBusy, setMediaBusy] = useState(false),
+    [missingAlt, setMissingAlt] = useState(false),
     [busy, setBusy] = useState(false),
     [conflict, setConflict] = useState(false),
     [consent, setConsent] = useState([false, false, false, false]);
@@ -58,15 +69,15 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
     heading.current?.focus();
   }, [step]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !mediaDirty) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [dirty, mediaDirty]);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !mediaDirty) return;
     const warn = (e: MouseEvent) => {
       const a = (e.target as Element).closest?.("a");
       if (
@@ -79,7 +90,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
     };
     document.addEventListener("click", warn, true);
     return () => document.removeEventListener("click", warn, true);
-  }, [dirty]);
+  }, [dirty, mediaDirty]);
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
     failed.current = false;
     changeNumber.current++;
@@ -137,7 +148,13 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
             },
       );
       setDirty(changeNumber.current !== number);
-      setMessage(changeNumber.current === number ? "Saved" : "Unsaved changes");
+      setMessage(
+        changeNumber.current === number
+          ? mediaDirty
+            ? "Saved text. Media changes still need saving."
+            : "Saved"
+          : "Unsaved changes",
+      );
       return true;
     } catch (e) {
       failed.current = true;
@@ -162,8 +179,58 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
     }, 1800);
     return () => clearTimeout(timer);
   });
+  const mediaValidated = useCallback((missing: boolean | null) => {
+    setMediaReady(missing !== null);
+    setMissingAlt(missing === true);
+  }, []);
+  async function beforeMedia() {
+    if (saving.current || conflict || locked) return null;
+    if (dirty && !(await save())) return null;
+    saving.current = true;
+    setBusy(true);
+    setMediaBusy(true);
+    setMessage("Saving media");
+    return revision.current;
+  }
+  function afterMedia(value?: number, error?: ApiError) {
+    setMediaBusy(false);
+    saving.current = false;
+    setBusy(false);
+    if (value !== undefined) {
+      revision.current = value;
+      setDraft((d) => ({ ...d, revision: value }));
+      setMessage("Saved");
+    }
+    if (error) {
+      if (error.code === "stale_revision") setConflict(true);
+      setMessage(
+        error.code === "stale_revision"
+          ? "Conflict: reload before more changes. Your local text is preserved."
+          : "Media save failed. Your local text is preserved.",
+      );
+    }
+  }
+  function changeStep(value: number) {
+    if (value === step || mediaBusy) return;
+    if (
+      mediaDirty &&
+      !window.confirm("You have unsaved media changes. Leave this step?")
+    )
+      return;
+    setMediaReady(false);
+    setStep(value);
+  }
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (
+      step !== 6 ||
+      !owner ||
+      locked ||
+      mediaDirty ||
+      !mediaReady ||
+      missingAlt
+    )
+      return;
     if (dirty && !(await save())) return;
     if (saving.current || conflict) return;
     setBusy(true);
@@ -213,7 +280,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
       onChange: (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
       ) => update(key, e.target.value),
-      disabled: locked || (key === "slug" && draft.slugLocked),
+      disabled: locked || mediaBusy || (key === "slug" && draft.slugLocked),
       "aria-describedby": fields[key] ? key + "-error" : undefined,
       "aria-invalid": !!fields[key],
     };
@@ -284,9 +351,10 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
                   type="button"
                   onClick={() => {
                     const key = name.split(".")[0];
-                    setStep(
+                    changeStep(
                       (
                         {
+                          media: 2,
                           body: 1,
                           contactId: 1,
                           boilerplate: 1,
@@ -336,6 +404,11 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
           </button>
         </div>
       )}
+      {mediaDirty && (
+        <p role="note">
+          Unsaved media changes: save them in the Media step before leaving.
+        </p>
+      )}
       <nav aria-label="Editor steps">
         {steps.map((s, i) => (
           <button
@@ -343,7 +416,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
             key={s}
             aria-current={step === i ? "step" : undefined}
             onClick={() => {
-              setStep(i);
+              changeStep(i);
               heading.current?.focus();
             }}
           >
@@ -390,10 +463,14 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
           </>
         )}
         {step === 2 && (
-          <p>
-            Media is available in the next update. Skip this step; a release
-            without media is valid.
-          </p>
+          <ReleaseMedia
+            id={draft.id}
+            locked={locked || busy || conflict}
+            before={beforeMedia}
+            after={afterMedia}
+            onDirty={setMediaDirty}
+            onValidated={mediaValidated}
+          />
         )}
         {step === 3 &&
           (!options ? (
@@ -475,7 +552,14 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
               limits.seoDescription,
               true,
             )}
-            <p>Social images arrive in a later update.</p>
+            <ReleaseMedia
+              id={draft.id}
+              mode="social"
+              locked={locked || busy || conflict}
+              before={beforeMedia}
+              after={afterMedia}
+              onValidated={mediaValidated}
+            />
           </>
         )}
         {step === 6 && (
@@ -488,6 +572,11 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
                 Open authenticated preview
               </Link>
             </p>
+            <ReleaseMedia
+              id={draft.id}
+              mode="summary"
+              onValidated={mediaValidated}
+            />
             {initial.organisationStatus !== "verified" && (
               <p role="note">
                 Only Verified organisations can submit. You can save and edit
@@ -518,6 +607,9 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
                 disabled={
                   busy ||
                   conflict ||
+                  !mediaReady ||
+                  missingAlt ||
+                  mediaDirty ||
                   initial.organisationStatus !== "verified" ||
                   !consent.every(Boolean)
                 }
@@ -538,12 +630,12 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
             Save draft
           </button>
           {step > 0 && (
-            <button type="button" onClick={() => setStep((s) => s - 1)}>
+            <button type="button" onClick={() => changeStep(step - 1)}>
               Previous step
             </button>
           )}
           {step < 6 && (
-            <button type="button" onClick={() => setStep((s) => s + 1)}>
+            <button type="button" onClick={() => changeStep(step + 1)}>
               Next step
             </button>
           )}

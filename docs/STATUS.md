@@ -1,8 +1,73 @@
 # Local verification status
 
-## Phase 4C Run 2 — Package 2 checkpoint
+## Phase 4C Run 2 — Packages 2, 3 and 5
 
-Package 2 implemented: shared snapshot media scope, visibility-checked 200/304/identical 404 delivery, explicit media DTOs, common article/card rendering, social metadata and local demo seed. Additive migration 202612100017_published_media adds the Published-version reference and asset demo flag. The 28 targeted backend checks passed (public-media, public-discovery and private-media suites); both app lint/typecheck/build gates passed. Four focused desktop public-media browser checks passed; an additional focused check resolved the full absolute og:image URL after aligning SITE_URL with the disposable fixture origin. Package 3 is now implemented: Owner-only logo API, shared processing/quota budget, same-organisation FK, public newsroom scope and safe replacement/removal. The 19 targeted logo/public/streaming checks passed in 62.411 seconds and both app static/build gates passed. Package 5 remains next; no share-link feature or placeholder exists. Final full-suite results and cleanup will be recorded at handoff.
+10 December 2026. Continued feature/spec-v3-local from actual HEAD 1caa069 (the completed Package 1), following 1179cb4. No reset or protected-branch change. Public delivery, organisation logos and the media editor/client UI are complete. Share links are explicitly deferred: no token model/API, anonymous preview page, token media route, management UI or placeholder was built. No Phase 5/6, billing or external distribution feature was added.
+
+### Completed packages and gaps filled
+
+| Package / local commit | Result and evidence |
+|---|---|
+| 2 · 876a979 | One public-media scope reuses the unchanged Phase 3A scope and explicit Published-version/VersionMedia references. Shared public bytes/DTOs, ETag/304, uniform 404, article/card imagery, OG/Twitter/JSON-LD and twelve idempotently seeded local image snapshots. backend/src/public/media.{scope,service,controller}.ts; backend/src/seed-media.ts; frontend ArticleContent/ReleaseList and article metadata; public-media.e2e.cjs/public-media.spec.ts. |
+| 3 · 5d3b8e7 | Owner-only, rights-confirmed logo upload/replace/remove; existing processor, storage and quota budget; private member read and eligible public newsroom logo. No verification reset; safe audit and replacement cleanup. backend/src/media/logo.{service,controller}.ts; logo.e2e.cjs. |
+| 5 · final local commit (see git log) | ReleaseMedia, ReleaseEditor, OrganisationLogo and ClientReleases provide server-confirmed uploads, alt/caption/credit, keyboard order/hero, video, social selection, limits/usage, summaries, duplicate note and authenticated media preview. Pending input survives failure; media/text share the existing revision and save lock. Focused media-editor.spec.ts covers both viewports. |
+
+The existing processor/private API were reused. Missing public version selection required an explicit nullable pointer: no automatic “latest version” inference. The old organisation model lacked a logo pointer. The editor had only a Media-step notice; preview/DTOs/cards/social metadata had no image path. These gaps are filled without a second media model, storage adapter, auth system or article-body renderer. Sharp 0.35.6/libvips 8.18.8 from Package 1 remains the image library; no dependency was installed in this run.
+
+### Additive schema and seed
+
+- 202612100017_published_media: Release.publishedVersionId with same-release/organisation composite FK and index; MediaAsset.isDemo. A missing pointer fails closed. No existing Published row is assigned automatically.
+- 202612100018_organisation_logo: nullable Organisation.logoAssetId with same-organisation MediaAsset FK. No old table/column is dropped or renamed. Total: 48 models, 18 migrations.
+- Release → selected immutable ReleaseVersion → immutable VersionMedia → processed MediaAsset is the public release-image relation. Organisation → its processed logo is visible only with a Verified, active eligible newsroom. Working-copy ReleaseMedia changes do not alter Published snapshots.
+- The dev seed locally generates harmless images for twelve demo Published releases. It creates new version 2 snapshots and VersionMedia rows, leaving version 1 byte-identical; repeat seed creates no extra files/rows. No binary/hostile fixture is committed. Test hostile bytes are generated at runtime; uploads/samples/outbox remain gitignored.
+
+### Package 1 verification and changed checks
+
+At the start of Run 2, git diff 6cb23ce..HEAD --stat -- backend/src/public printed nothing (HEAD=1caa069). Package 1 did not change the public scope. Run 2 also leaves backend/src/public/query.ts unchanged. The old 233/234 failure was fixed by adding publishedAt to the new Published fixture; published_has_time and every visibility guard remained intact.
+
+[PHASE_4C_RUN_2.md](PHASE_4C_RUN_2.md) records the requested old/new/reason table, including the historical migration test. It still constructs migration-head-14 data and applies the actual migration 15, preserving content/version bytes, checking backfill, repeat deploy and immutable-version UPDATE rejection. The strengthened test “canonicalises video without a network fetch and starts duplicates without images while retaining video” now checks Draft, zero images/ReleaseMedia rows, retained video, positive original usage and unchanged organisation asset/storage counters.
+
+Existing test changes in Run 2 are limited to the documented additive DTO whitelists, twelve new immutable seed versions (48 versions but still 36 distinct Published releases), seed inclusion, duplicate assertions and fixture SITE_URL. No existing frontend assertion file was modified, skipped or relaxed; no long journey was extended. Eight new focused media-editor cases and four focused public-media cases run in each viewport. The [4B carry-over table/map](PHASE_4B_CARRY_OVER.md) remains valid.
+
+### Ran and passed
+
+| Check | Exact command/result |
+|---|---|
+| Backend lint/typecheck/build | In backend/: npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build. Each exited 0; no ESLint warnings. |
+| Complete backend regression | node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/*.spec.cjs' '**/test/*.e2e.cjs' --json --outputFile=.local/verification/run2-backend.json. Exit 0: 26 suites, 243/243 passed, zero pending, 445.508 seconds; 128 unit and 115 integration, including all original 128+106 and the strengthened duplicate assertions. |
+| Migration/seed checks | Included in the backend suite: clean head deploy, historical seeded 14→15 and 15→16 upgrade preservation, current-head constraints, and idempotent image seed with twelve Published image snapshots. |
+| Targeted P2 | public-media/public-discovery/media: 28/28 passed, 110.208 seconds. |
+| Targeted P3 | logo/public-media/media-stream/public-discovery: 19/19 passed, 62.411 seconds. |
+| Frontend lint/typecheck/build | In frontend/: npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build. Each exited 0; final production build passed with the completed UI. |
+| Complete browser regression | In frontend/: npm.cmd run test:smoke. Exit 0 on complete attempt 2: all 80 desktop/mobile checks passed across 41 fixture batches, zero failed, retries=0; all original 56 retained. |
+| Targeted browser checks | Public media four desktop checks passed; full absolute OG image proxy check passed. Upload, keyboard gallery/social, logo, escaped preview and duplicate focused rechecks passed after the corrections below. |
+| Sample helper | In backend/, NODE_ENV=development plus npm.cmd run dev:sample-images: exit 0; harmless release, fake-GPS and logo samples generated under the gitignored local directory. |
+| Repository checks | node test/scan-secrets.cjs: exit 0, 364 text files and zero credential-like findings. git diff --check passed; 114 local Markdown targets resolved; all 17 decision rows retain their exact approval label; no changed binary, Terms or Privacy file. |
+
+The final browser command includes all original 56 checks plus 24 focused new desktop/mobile checks, with retries disabled. Axe WCAG 2/2.1 A/AA assertions cover media step, social choice, authenticated preview, logo section and a public image article in both viewports, alongside the existing routes/steps. Zero violations were reported by these assertions. This is an automated smoke result, not a complete accessibility certification. Public tests block non-local origins and assert no remote request; the absolute og:image URL is requested intact through the local proxy, checking image/security/cache headers.
+
+### Ran and failed, root causes and corrections
+
+- First complete backend run: 242 passed, one failed. The pre-existing client.e2e.cjs exact newsroom DTO whitelist omitted the approved logo field. Added only logo and an explicit null assertion; no forbidden field or guard was relaxed. The next complete run passed 243/243 in 404.454 seconds. Final review then added the explicitly requested duplicate usage/row assertions and reran the complete suite; final outcome is above.
+- First complete browser run: 51 passed, one new duplicate-confirmation test failed. Next's hidden streamed paragraph and visible paragraph both matched an unscoped text selector. The accessibility snapshot showed one visible note. Scoped the new assertion to the visible main landmark, retaining the exact text, visibility and native confirmation checks. The isolated recheck passed (8.1 seconds), then the entire command was restarted from the beginning. Complete attempt 2 passed all 80 in one uninterrupted command, with no case or automatic retry.
+- Earlier focused new-test failures: the test helper parsed a successful empty 204 as JSON; it now handles the empty body. A preview CSS selector matched hidden streamed markup plus the visible article; the new test now uses the accessible article landmark, still requiring exactly one image, escaped hostile text and no execution. Corrected focused rechecks passed.
+- Initial UI lint caught a synchronous load-state effect; load now updates through the request completion callback. No lint rule was disabled. Subsequent lint/typecheck/build passed.
+
+All failures and retries above are retained separately in gitignored backend/.local/verification/ logs/JSON; partial runs are not combined to claim a whole-suite pass. No unexpected PostgreSQL 57P01 occurred. The deliberate existing fixture-lifecycle test still terminates its own idle connection and verifies teardown; that expected diagnostic is not an interruption recurrence. The shared PostgreSQL postmaster timestamp remained 2026-12-10 12:29:03.099933+00 across observed fixtures. No reconnect/visibility rule was weakened.
+
+### Could not run / deliberately outside scope
+
+No environment blocker prevented testing the completed packages. Share-link hash/expiry/token routes and their UI/tests were not built or run because the owner deferred Package 4. No manual production deployment, CDN purge, malware scan, remote crawler access, staff takedown or publication/withdrawal UI is claimed. Production proxy/domain reachability for absolute image URLs remains a launch check. Existing manual database contents were not migrated/seeded as part of verification.
+
+### Local handoff and cleanup
+
+Use the exact install, Docker, migrate/seed, frontend/API startup and sample commands in [README](../README.md#start-the-local-public-site), then its [Run 2 hand-test guide](../README.md#hand-test-phase-4c-run-2). Test the fake-GPS sample, rights, saved alt/caption/credit, hero/order, text-only video, social selection, private preview and Owner logo. Demo bulletin 01 shows public imagery; bulletin 36 has no image. No safe in-app manual withdrawal exists yet; README gives the safe disposable visibility test rather than a status-changing application backdoor. Share links/expiry are unavailable in this run.
+
+Cleanup verified: zero remaining test_* databases. docker compose -p tpr_phase2b stop postgres redis returned both containers to exited (0), preserving tpr_phase2b_reference_data and tpr_phase2b_redis_data. No test API, Jest, smoke runner or test Next server remained. The only matching remaining process was the pre-existing Next server started at 16:38, which was not stopped. The helper-generated harmless sample files remain gitignored.
+
+[DECISIONS](DECISIONS.md#phase-4c-run-2-authoritative-scope) preserves all 17 approvals. No new commercial/legal assumption was added. Human review is still required for rights wording, privacy/legal text, orphan/abandoned-upload and share retention, storage growth, malware scanning, takedown/CDN purge and production URL routing; video embeds remain undecided. Terms and Privacy were unchanged. Stop here for approval of the share-link run; no Phase 5 work was started.
+
+Nothing was pushed, fetched, deployed or sent to a real external service. Git remotes/config and both protected branches were untouched. Final local log/status are provided with the handoff.
 
 ## Phase 4C — Package 1 only
 

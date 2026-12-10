@@ -36,8 +36,10 @@ Run both lockfile installs when manifests change, both strict lint and type chec
 
 ## Owner-approved Phase 4 split
 
-4A supplies organisation setup. 4B implements release working copies, the media-free editor, limits, authenticated preview and immutable client transitions. The Media step is a notice. Media, logos, public media and shareable preview links remain 4C and require separate approval. Review and worker/publication remain 5/6. See STATUS.md for actual execution evidence.
+4A supplies organisation setup. 4B implements release working copies, the media-free editor, limits, authenticated preview and immutable client transitions. The original 4B Media step was a notice; the separately approved 4C Run 2 now implements media, logos and public media. Shareable preview links remain deferred. Review and worker/publication remain 5/6. See STATUS.md for actual execution evidence.
 
 ## Phase 4C execution boundary
 
-The owner approved 4C on 10 December 2026. Package 1 (additive media schema, processing, private delivery and client API) is complete; Packages 2–6 remain authorised but unfinished. See STATUS.md for verification evidence and exact remaining tasks. Public delivery must introduce one current-published-version media scope before rendering any media publicly. No logo, public media or share-preview route is exposed by Package 1. The editor remains the complete, media-free 4B editor until its 4C package is implemented.
+Package 1 is complete. The owner separately approved Run 2 for Packages 2 (Published-snapshot public delivery), 3 (organisation logos) and 5 (editor/client media UI without share controls); these are implemented. The shared Phase 3A release scope remains unchanged. Additive migrations 17 and 18 provide explicit current-Published-version and same-organisation logo references. See [STATUS](STATUS.md) for full regression evidence, cleanup and limitations.
+
+Package 4 (share links) is explicitly deferred to a separate approval/run. No token model, API, anonymous preview page, token media route, management UI or placeholder exists. The existing authenticated preview now renders private media using the same article component. Phase 5/6 remain outside this approval. Launch decisions for legal wording, retention, scanning, takedown/cache purge, production image URL reachability and video embeds remain open.

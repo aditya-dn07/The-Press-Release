@@ -1,6 +1,6 @@
 import "server-only";
 import Image from "next/image";
-import type { ArticleMedia, PublicImage } from "@/lib/media-types";
+import type { PublicImage } from "@/lib/media-types";
 import { renderBody } from "../../../backend/src/releases/format";
 export default function ArticleContent({
   title,
@@ -11,20 +11,26 @@ export default function ArticleContent({
   title: string;
   summary: string | null;
   body: string | null;
-  media?: ArticleMedia;
+  media?: {
+    images: (PublicImage | (Omit<PublicImage, "publicId"> & { id: string }))[];
+    videoUrl: string | null;
+  };
 }) {
   const hero = media?.images.find((i) => i.hero);
-  const figure = (image: PublicImage, eager = false) => {
+  const figure = (
+    image: PublicImage | (Omit<PublicImage, "publicId"> & { id: string }),
+    eager = false,
+  ) => {
     const v = image.variants.hero;
     if (!v) return null;
     return (
-      <figure key={image.publicId}>
+      <figure key={"publicId" in image ? image.publicId : image.id}>
         <Image
           unoptimized
           src={v.url}
           width={v.width}
           height={v.height}
-          alt={image.altText}
+          alt={image.altText||"Image awaiting alt text"}
           loading={eager ? "eager" : "lazy"}
           decoding="async"
           className="release-image"

@@ -345,6 +345,7 @@ it("requests verification, shares CLI transitions/history and re-verifies identi
   expect(room.description).toBe(settings.description);
   expect(Object.keys(room).sort()).toEqual(
     [
+      "logo",
       "slug",
       "name",
       "isDemo",
@@ -356,6 +357,7 @@ it("requests verification, shares CLI transitions/history and re-verifies identi
       "previous",
     ].sort(),
   );
+  expect(room.logo).toBeNull();
   expect(
     (await call("client/newsroom", "PATCH", { ...settings, slug: "new-slug" }))
       .status,

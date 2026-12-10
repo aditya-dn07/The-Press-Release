@@ -1,4 +1,4 @@
-import { releaseData } from "@/lib/client-release-server";
+import { releaseData, releaseMediaData } from "@/lib/client-release-server";
 import ArticleContent from "@/components/ArticleContent";
 export const metadata = {
   title: "Private release preview",
@@ -9,7 +9,8 @@ export default async function Page({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const r = await releaseData((await params).id);
+  const id = (await params).id;
+  const [r, media] = await Promise.all([releaseData(id), releaseMediaData(id)]);
   return (
     <section>
       <p role="note">Preview - not published</p>
@@ -19,6 +20,7 @@ export default async function Page({
         title={r.title || "Untitled release"}
         summary={r.summary}
         body={r.body}
+        media={{ images: media.images, videoUrl: media.videoUrl }}
       />
     </section>
   );

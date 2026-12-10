@@ -1,4 +1,5 @@
 "use client";
+import ReleaseMedia from "./ReleaseMedia";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ReleaseDate } from "./ReleaseNavigation";
@@ -171,7 +172,17 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
           </p>
         </>
       )}
-      <button disabled={busy} onClick={() => void action("duplicate")}>
+      <button
+        disabled={busy}
+        onClick={() => {
+          if (
+            window.confirm(
+              "Duplicate as draft? Images are not copied. Add images to the new draft.",
+            )
+          )
+            void action("duplicate");
+        }}
+      >
         Duplicate as draft
       </button>
       {draft.role === "client_owner" && (
@@ -198,6 +209,8 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
           )}
         </>
       )}
+      <p>Images are not copied. Add images to the new draft.</p>
+      <ReleaseMedia id={draft.id} mode="summary" />
       <h3>Submitted versions</h3>
       {draft.versions.length ? (
         <ol>
