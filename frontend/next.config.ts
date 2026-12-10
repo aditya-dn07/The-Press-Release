@@ -12,6 +12,6 @@ export default function nextConfig(phase: string): NextConfig {
     throw new Error("LOCAL_API_ORIGIN must be a loopback HTTP origin");
   }
   return { ...common, async rewrites() {
-    return [{ source: "/api/:path*", destination: `${api.origin}/:path*` }];
+    return [{ source: "/api/public/:path*", destination: `${api.origin}/public/:path*` }];
   } };
 }

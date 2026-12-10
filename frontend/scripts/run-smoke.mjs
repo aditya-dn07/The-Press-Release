@@ -6,13 +6,21 @@ import fixtures from "../../backend/test/public-fixture.cjs";
 
 const cwd=fileURLToPath(new URL("../",import.meta.url));
 const origin="http://127.0.0.1:32179";
-const suite=await fixtures.fixture(origin);
-try {
-  await fixtures.seedVisibilityEdges(suite.db);
-  const cli=createRequire(import.meta.url).resolve("@playwright/test/cli");
-  const child=spawn(process.execPath,[cli,"test",...process.argv.slice(2)],{cwd,stdio:"inherit",env:{
-    ...process.env,PUBLIC_API_BASE_URL:suite.base,NEXT_TELEMETRY_DISABLED:"1"
-  }});
-  const [code]=await once(child,"exit");
-  process.exitCode=code??1;
-}finally{await suite.close();}
+const requested=process.argv.slice(2);
+const batches=requested.length?[requested]:[
+  ["public-pages.spec.ts","public-discovery.spec.ts"],
+  ["reader.spec.ts","--project=desktop"],
+  ["reader.spec.ts","--project=mobile"]
+];
+for(const args of batches){
+  const suite=await fixtures.fixture(origin);
+  try{
+    await fixtures.seedVisibilityEdges(suite.db);
+    const cli=createRequire(import.meta.url).resolve("@playwright/test/cli");
+    const child=spawn(process.execPath,[cli,"test",...args],{cwd,stdio:"inherit",env:{
+      ...process.env,PUBLIC_API_BASE_URL:suite.base,READER_TEST_OUTBOX:suite.dir,NEXT_TELEMETRY_DISABLED:"1"
+    }});
+    const [code]=await once(child,"exit");
+    if(code!==0){process.exitCode=code??1;break;}
+  }finally{await suite.close();}
+}

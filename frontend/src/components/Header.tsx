@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import {AccountMenu} from "./ReaderSession";
 
 export default function Header() {
   return <header className="mast"><div className="mast-inner">
@@ -9,5 +10,6 @@ export default function Header() {
     <form action="/press-releases" role="search"><label className="sr-only" htmlFor="header-search">Search releases</label>
       <input id="header-search" type="search" name="q" maxLength={160} placeholder="Search releases" /><button>Search</button></form>
     <Link prefetch={false} className="submit-link" href="/how-it-works">Submit Release</Link>
+    <AccountMenu/>
   </div></header>;
 }

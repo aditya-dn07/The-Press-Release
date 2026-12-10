@@ -8,6 +8,7 @@ export async function generateMetadata({params}:SlugProps){
 import PublicPage from "@/components/PublicPage";
 import {Cards,DemoBadge} from "@/components/ReleaseList";
 import {ReleaseDate} from "@/components/ReleaseNavigation";
+import {SaveButtons} from "@/components/ReaderButtons";
 import {resource,type Detail,type Results,type SlugProps} from "@/lib/public-api";
 export default async function Release({params}:SlugProps) {
   const path="releases/"+encodeURIComponent((await params).slug);
@@ -18,7 +19,7 @@ export default async function Release({params}:SlugProps) {
       datePublished:release.publishedAt,mainEntityOfPage:siteUrl("/press-releases/"+release.slug),
       author:{"@type":"Organization",name:release.company}}).replaceAll("<","\\u003c")}}/>
     {release.isDemo && <DemoBadge/>}<p>{release.newsroom?<Link prefetch={false} href={"/newsroom/"+release.newsroom}>{release.company}</Link>:release.company} · <ReleaseDate value={release.publishedAt}/></p>
-    <div className="press-placeholder story-art" aria-hidden="true"/><p className="press-intro">{release.summary}</p>
+    <SaveButtons slugs={[release.slug]}/><div className="press-placeholder story-art" aria-hidden="true"/><p className="press-intro">{release.summary}</p>
     {(release.body??"").split(/\n\s*\n/).map((p,i)=><p key={i}>{p}</p>)}</article>
     {related.items.length>0 && <section><h2 className="section-title">Related releases</h2><Cards items={related.items}/></section>}
   </PublicPage>;

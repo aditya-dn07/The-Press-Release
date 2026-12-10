@@ -5,6 +5,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import "./template.css";
 import "./discovery.css";
+import {ReaderSession} from "@/components/ReaderSession";
 
 export const metadata: Metadata = {
   title: "The Press Release",
@@ -24,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light">
       <body className="antialiased">
-        {children}
+        <ReaderSession>{children}</ReaderSession>
       </body>
     </html>
   );
