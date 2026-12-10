@@ -108,6 +108,14 @@ it('migrates an empty disposable database, preserves identities and edits on res
       seed();
       expect((await readRegions()).rows).toEqual(regions);
       expect((await readIndustries()).rows).toEqual(industries);
+      run(['dist/seed-demo.js']);
+      const demoRows = () => db.query('SELECT id, slug, status FROM "Release" WHERE "isDemo" ORDER BY slug');
+      const examples = (await demoRows()).rows;
+      expect(examples).toHaveLength(2);
+      run(['dist/seed-demo.js']);
+      expect((await demoRows()).rows).toEqual(examples);
+      expect(examples.every(row => row.status === 'Draft')).toBe(true);
+      expect((await db.query('SELECT id FROM "City"')).rowCount).toBe(5);
       await withApi(url.href, async base => {
         await checkHealth(base, '/health', 200, 'ok');
         await checkHealth(base, '/health/ready', 200, 'ok');

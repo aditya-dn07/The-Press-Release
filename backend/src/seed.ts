@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { localSeedUrl } from './seed-environment.js';
 import { PrismaClient } from './generated/prisma/client.js';
 import { createAdapter } from './prisma.service.js';
 
@@ -15,8 +16,7 @@ const industries = [
   { slug: 'placeholder-industry-b', name: '[Placeholder] Industry B' },
 ];
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error('Missing DATABASE_URL');
+const url = localSeedUrl();
 const db = new PrismaClient({ adapter: createAdapter(url) });
 try {
   await db.$transaction(async (tx) => {
