@@ -1,0 +1,9 @@
+# Phase 2 schema review note
+
+Start from the 15 models and nine migrations at e9d90c6. Preserve existing physical tables, columns, identities and migration checksums. Use PostgreSQL timestamptz for all instants. Domain rows belong to the existing Organisation. Composite foreign keys pair organisationId with releaseId on children to prevent cross-tenant associations. Slugs identify canonical releases. Submitted ReleaseVersion rows are append-only snapshots. ReviewRecord and PublishJob refer to a specific revision. Status, organisation, publishedAt and taxonomy joins support later queries.
+
+The planned lifecycle is Draft → Submitted → In Review → Changes Requested → Resubmitted → In Review, or In Review → Approved/Rejected. Approved → Scheduled/Published, Scheduled → Approved on cancellation or Published after an execution-time approval check; Published → Withdrawn/Unpublished with a reason. Phase 2 defines data only. No transitions publish content or run a job.
+
+Reuse Region/Industry. Add City, Topic, Tag, release joins, MediaAsset, notifications, ReaderProfile, Bookmark, Follow, ReaderPreference and ConsentEvent. Reader activity belongs to AuthUser, including a unique user/release bookmark and user/type/target follow. Private staff invitations bind the verified recipient to a role. Audit extensions hold old/new values. Global packages and destination definitions are inert. Organisation entitlements, invoice/payment/credit records and release delivery/placement evidence carry tenant keys. No live prices, deliveries or metrics are seeded.
+
+Existing pending_verification and denied values remain the stored encodings of Pending and Rejected. Add Unverified and Suspended without changing committed records. Existing account-scoped organisation creation continues to enter Pending. New verification decisions record reviewer, time, evidence and rejection reason.

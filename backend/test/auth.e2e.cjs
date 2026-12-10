@@ -65,12 +65,16 @@ beforeAll(async () => {
       fs.cpSync(path.resolve('prisma/migrations', name), path.join(scratch, 'migrations', name), { recursive: true });
     }
     expect(migrate(['--config', configFile])).toContain('202612090007_organisation_team');
-    const upgraded = migrate([]);
+    for (const name of ['202612090008_invitation_issuance', '202612090009_staff_mfa']) {
+      fs.cpSync(path.resolve('prisma/migrations',name),path.join(scratch,'migrations',name),{recursive:true});
+    }
+    const upgraded = migrate(['--config',configFile]);
     expect(upgraded).toContain('202612090008_invitation_issuance');
     expect((await sql.query('SELECT granted_by, granted_at, revoked_at FROM staff_assignment WHERE "userId"=$1', [existingReader.id])).rows)
       .toEqual([{granted_by:null, granted_at:previousCreated, revoked_at:null}]);
     await sql.query('DELETE FROM staff_assignment WHERE "userId"=$1', [existingReader.id]);
     console.info(upgraded.split('\n').filter(line=>/Applying migration|successfully applied/.test(line)).join('\n'));
+    expect(migrate([])).toContain('202612100010_phase2_foundation');
     expect(migrate([])).toMatch(/no pending migrations/i);
     expect(await count('"Region"')).toBe(16);
     expect(await count('"Industry"')).toBe(2);
@@ -983,4 +987,27 @@ it('rejects a timed-out pending enrolment without activating it or creating back
   expect((await api('/auth/mfa/enrol/confirm',{code:otp.generate()},session)).status).toBe(401);
   expect(await count('mfa_credential',"WHERE user_id=$1 AND state='active'",[user.id])).toBe(0);
   expect(await count('mfa_backup_code','WHERE credential_id=(SELECT id FROM mfa_credential WHERE user_id=$1)',[user.id])).toBe(0);
+});
+
+it('enforces release ownership, tenant joins, unique slugs, private relationship keys and immutable submitted snapshots',async()=>{
+  const user=await verified();
+  const org=(await sql.query("INSERT INTO organisation(name) VALUES ('Constraint fixture') RETURNING id")).rows[0].id;
+  const other=(await sql.query("INSERT INTO organisation(name) VALUES ('Second fixture') RETURNING id")).rows[0].id;
+  const insert='INSERT INTO "Release"(title,slug,"organisationId","updatedAt") VALUES ($1,$2,$3,now()) RETURNING id';
+  const slug=randomUUID();
+  const release=(await sql.query(insert,['Demo',slug,org])).rows[0].id;
+  await expect(sql.query(insert,['Demo',slug,other])).rejects.toMatchObject({code:'23505'});
+  await expect(sql.query(insert,['Demo',randomUUID(),null])).rejects.toMatchObject({code:'23502'});
+  await expect(sql.query(insert,['Demo',randomUUID(),randomUUID()])).rejects.toMatchObject({code:'23503'});
+  const bookmark='INSERT INTO "Bookmark"("userId","releaseId") VALUES ($1,$2)';
+  await sql.query(bookmark,[user.id,release]);
+  await expect(sql.query(bookmark,[user.id,release])).rejects.toMatchObject({code:'23505'});
+  const follow='INSERT INTO "Follow"("userId","targetId","targetType") VALUES ($1,$2,$3)';
+  await sql.query(follow,[user.id,org,'company']);
+  await expect(sql.query(follow,[user.id,org,'company'])).rejects.toMatchObject({code:'23505'});
+  const snapshot='INSERT INTO "ReleaseVersion"(number,snapshot,"submittedById","organisationId","releaseId") VALUES (1,$1,$2,$3,$4) RETURNING id';
+  await expect(sql.query(snapshot,[{},user.id,other,release])).rejects.toMatchObject({code:'23503'});
+  const version=(await sql.query(snapshot,[{},user.id,org,release])).rows[0].id;
+  await expect(sql.query('UPDATE "ReleaseVersion" SET snapshot=$1 WHERE id=$2',[{},version])).rejects.toThrow(/immutable/);
+  await expect(sql.query('DELETE FROM "ReleaseVersion" WHERE id=$1',[version])).rejects.toThrow(/immutable/);
 });

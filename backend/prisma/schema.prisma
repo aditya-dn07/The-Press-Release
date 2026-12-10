@@ -10,6 +10,8 @@ datasource db {
 }
 
 model Region {
+  cityRows City[]
+  releaseRegionRows ReleaseRegion[]
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   country   String   @db.Char(2)
   slug      String
@@ -21,6 +23,7 @@ model Region {
 }
 
 model Industry {
+  releaseIndustryRows ReleaseIndustry[]
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug      String   @unique
   name      String
@@ -29,6 +32,16 @@ model Industry {
 }
 
 model AuthUser {
+  releaseVersionRows ReleaseVersion[]
+  mediaAssetRows MediaAsset[]
+  reviewRecordRows ReviewRecord[]
+  notificationRows Notification[]
+  readerProfile ReaderProfile?
+  readerPreference ReaderPreference?
+  bookmarkRows Bookmark[]
+  followRows Follow[]
+  consentEventRows ConsentEvent[]
+  staffInvitationRows StaffInvitation[]
   id              String    @id @default(uuid()) @db.Uuid
   email           String    @unique
   name            String
@@ -86,6 +99,9 @@ model AuthChallenge {
 }
 
 model AuditEvent {
+  oldValues Json?
+  newValues Json?
+  operator String?
   id        String   @id @default(uuid()) @db.Uuid
   actor     String?  @db.Uuid
   action    String
@@ -98,6 +114,8 @@ model AuditEvent {
 }
 
 enum OrganisationVerification {
+  unverified
+  suspended
   pending_verification
   verified
   denied
@@ -109,6 +127,15 @@ enum ClientRole {
 }
 
 model Organisation {
+  isDemo Boolean @default(false)
+  rejectionReason String?
+  releaseRows Release[]
+  mediaAssetRows MediaAsset[]
+  notificationRows Notification[]
+  entitlementRows Entitlement[]
+  invoiceRows Invoice[]
+  paymentRows Payment[]
+  creditLedgerEntryRows CreditLedgerEntry[]
   id                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name               String
   verificationStatus OrganisationVerification @default(pending_verification)
@@ -221,4 +248,385 @@ model MfaAttempt {
   failedCount Int @default(0) @map("failed_count")
 
   @@map("mfa_attempt")
+}
+
+enum ReleaseStatus {
+  Draft
+  Submitted
+  InReview @map("In Review")
+  ChangesRequested @map("Changes Requested")
+  Resubmitted
+  Approved
+  Scheduled
+  Published
+  Rejected
+  Withdrawn @map("Withdrawn/Unpublished")
+}
+
+enum FollowTarget {
+  company
+  industry
+  location
+}
+
+model Release {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title String
+  slug String @unique
+  summary String?
+  body String?
+  language String?
+  byline String?
+  contact Json?
+  status ReleaseStatus @default(Draft)
+  isDemo Boolean @default(false)
+  publishedAt DateTime? @db.Timestamptz(6)
+  publicationUrl String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  releaseVersionRows ReleaseVersion[]
+  releaseMediaRows ReleaseMedia[]
+  bookmarkRows Bookmark[]
+  distributionTargetRows DistributionTarget[]
+  releaseIndustryRows ReleaseIndustry[]
+  releaseRegionRows ReleaseRegion[]
+  releaseCityRows ReleaseCity[]
+  releaseTopicRows ReleaseTopic[]
+  releaseTagRows ReleaseTag[]
+  @@unique([organisationId, id])
+  @@index([status, publishedAt, id])
+  @@index([organisationId, status])
+}
+
+model ReleaseVersion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number Int
+  snapshot Json
+  submittedAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  submittedById String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  submittedBy AuthUser @relation(fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewRecordRows ReviewRecord[]
+  publishJobRows PublishJob[]
+  @@unique([releaseId, number])
+  @@unique([organisationId, releaseId, id])
+}
+
+model Topic {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @unique
+  name String
+  releaseTopicRows ReleaseTopic[]
+}
+
+model Tag {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String @unique
+  name String
+  releaseTagRows ReleaseTag[]
+}
+
+model City {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug String
+  name String
+  regionId String @db.Uuid
+  region Region @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  releaseCityRows ReleaseCity[]
+  @@unique([regionId, slug])
+}
+
+model MediaAsset {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  storageKey String @unique
+  mimeType String
+  sizeBytes BigInt
+  width Int?
+  height Int?
+  caption String?
+  altText String
+  rightsDeclaration String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  uploaderId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  uploader AuthUser @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
+  releaseMediaRows ReleaseMedia[]
+  @@unique([organisationId, id])
+}
+
+model ReleaseMedia {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  assetId String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  asset MediaAsset @relation(fields: [organisationId, assetId], references: [organisationId, id], onDelete: Restrict)
+  @@id([releaseId, assetId])
+}
+
+model ReviewRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  decision String
+  comment String?
+  checklist Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  versionId String @db.Uuid
+  reviewerId String @db.Uuid
+  version ReleaseVersion @relation(fields: [organisationId, releaseId, versionId], references: [organisationId, releaseId, id], onDelete: Restrict)
+  reviewer AuthUser @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+}
+
+model PublishJob {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  idempotencyKey String @unique
+  scheduledAt DateTime @db.Timestamptz(6)
+  timezone String
+  state String
+  attempts Int @default(0)
+  lockToken String? @db.Uuid
+  lockedUntil DateTime? @db.Timestamptz(6)
+  error String?
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  versionId String @db.Uuid
+  version ReleaseVersion @relation(fields: [organisationId, releaseId, versionId], references: [organisationId, releaseId, id], onDelete: Restrict)
+  @@index([state, scheduledAt])
+}
+
+model Notification {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  event String
+  channel String
+  template String
+  state String
+  attempts Int @default(0)
+  sentAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String? @db.Uuid
+  recipientId String @db.Uuid
+  organisation Organisation? @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  recipient AuthUser @relation(fields: [recipientId], references: [id], onDelete: Restrict)
+}
+
+model ReaderProfile {
+  userId String @id @db.Uuid
+  avatarKey String?
+  location String?
+  timezone String @default("Pacific/Auckland")
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ReaderPreference {
+  userId String @id @db.Uuid
+  topics String[] @default([])
+  alertFrequency String?
+  newsletterOptIn Boolean @default(false)
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Bookmark {
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId String @db.Uuid
+  releaseId String @db.Uuid
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  release Release @relation(fields: [releaseId], references: [id], onDelete: Restrict)
+  @@id([userId, releaseId])
+}
+
+model Follow {
+  targetType FollowTarget
+  targetId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId String @db.Uuid
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([userId, targetType, targetId])
+}
+
+model ConsentEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  purpose String
+  granted Boolean
+  noticeVersion String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId String @db.Uuid
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model Package {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @unique
+  configuration Json
+  active Boolean @default(false)
+  entitlementRows Entitlement[]
+}
+
+model Entitlement {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  validFrom DateTime? @db.Timestamptz(6)
+  validUntil DateTime? @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  packageId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  package Package @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  distributionTargetRows DistributionTarget[]
+  @@unique([organisationId, id])
+}
+
+model Invoice {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reference String
+  state String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  paymentRows Payment[]
+  @@unique([organisationId, reference])
+  @@unique([organisationId, id])
+}
+
+model Payment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerReference String?
+  state String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  invoiceId String @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  invoice Invoice @relation(fields: [organisationId, invoiceId], references: [organisationId, id], onDelete: Restrict)
+  creditLedgerEntryRows CreditLedgerEntry[]
+  @@unique([organisationId, id])
+}
+
+model CreditLedgerEntry {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  movement String
+  quantity Int
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  paymentId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  payment Payment? @relation(fields: [organisationId, paymentId], references: [organisationId, id], onDelete: Restrict)
+}
+
+model Destination {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String
+  channel String
+  region String?
+  industry String?
+  agreementStatus String
+  distributionTargetRows DistributionTarget[]
+}
+
+model DistributionTarget {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  selectedAt DateTime @default(now()) @db.Timestamptz(6)
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  destinationId String @db.Uuid
+  entitlementId String? @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Restrict)
+  entitlement Entitlement? @relation(fields: [organisationId, entitlementId], references: [organisationId, id], onDelete: Restrict)
+  deliveryRecordRows DeliveryRecord[]
+  @@unique([organisationId, id])
+  @@unique([releaseId, destinationId])
+}
+
+model DeliveryRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attemptedAt DateTime @db.Timestamptz(6)
+  state String
+  reference String?
+  attempt Int
+  error String?
+  organisationId String @db.Uuid
+  targetId String @db.Uuid
+  target DistributionTarget @relation(fields: [organisationId, targetId], references: [organisationId, id], onDelete: Restrict)
+  placementRecordRows PlacementRecord[]
+  @@unique([targetId, attempt])
+  @@unique([organisationId, id])
+}
+
+model PlacementRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  url String
+  publishedAt DateTime? @db.Timestamptz(6)
+  method String
+  checkedAt DateTime @db.Timestamptz(6)
+  status String
+  organisationId String @db.Uuid
+  deliveryId String @db.Uuid
+  delivery DeliveryRecord @relation(fields: [organisationId, deliveryId], references: [organisationId, id], onDelete: Restrict)
+}
+
+model StaffInvitation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email String
+  role String
+  digest String @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime @db.Timestamptz(6)
+  consumedAt DateTime? @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  invitedById String @db.Uuid
+  invitedBy AuthUser @relation(fields: [invitedById], references: [id], onDelete: Restrict)
+  @@index([email])
+}
+
+model ReleaseIndustry {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  industryId String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  industry Industry @relation(fields: [industryId], references: [id], onDelete: Restrict)
+  @@id([releaseId, industryId])
+  @@index([industryId, releaseId])
+}
+
+model ReleaseRegion {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  regionId String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  region Region @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  @@id([releaseId, regionId])
+  @@index([regionId, releaseId])
+}
+
+model ReleaseCity {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  cityId String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  city City @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  @@id([releaseId, cityId])
+  @@index([cityId, releaseId])
+}
+
+model ReleaseTopic {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  topicId String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Restrict)
+  @@id([releaseId, topicId])
+  @@index([topicId, releaseId])
+}
+
+model ReleaseTag {
+  organisationId String @db.Uuid
+  releaseId String @db.Uuid
+  tagId String @db.Uuid
+  release Release @relation(fields: [organisationId, releaseId], references: [organisationId, id], onDelete: Restrict)
+  tag Tag @relation(fields: [tagId], references: [id], onDelete: Restrict)
+  @@id([releaseId, tagId])
+  @@index([tagId, releaseId])
 }
