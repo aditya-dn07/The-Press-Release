@@ -1,6 +1,7 @@
 /* global __dirname */
 // Disposable, loopback-only fixture shared by the HTTP suite and Playwright.
 const {Client}=require('pg');
+const console=require('node:console');
 const {randomUUID,randomBytes}=require('node:crypto');
 const {execFileSync,spawn}=require('node:child_process');
 const {once}=require('node:events');
@@ -19,7 +20,9 @@ async function fixture(origin){
   await admin.connect();
   const name='test_public_'+randomUUID().replaceAll('-','');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'press-public-outbox-'));
-  let created=false,db;
+  let created=false,db,connectionFailure;
+  const databaseError=error=>{connectionFailure??=error;console.error("Disposable PostgreSQL connection interrupted", {database:name,code:error.code,message:error.message});};
+  admin.on("error",databaseError);
   const servers=[];
   async function close(){
     try{
@@ -38,6 +41,8 @@ async function fixture(origin){
     function seed(){ for(const script of ['seed','seed-demo','seed-public']) run(['dist/'+script+'.js']); }
     seed();
     db=new Client({connectionString:url.href});await db.connect();
+    db.on("error",databaseError);
+    console.info("Disposable PostgreSQL fixture",name,(await db.query("SELECT pg_postmaster_start_time()::text AS started")).rows[0].started);
     async function api(demo){
       const listener=createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');
       const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
@@ -51,7 +56,7 @@ async function fixture(origin){
       }
       throw Error('Local fixture API did not become ready');
     }
-    return {db,dir,seed,api,close,base:await api(true)};
+    return {db,dir,seed,api,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
   }catch(error){await close();throw error;}
 }
 // Additional private records for rendered RSS, sitemap, newsroom and detail checks.
