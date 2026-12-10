@@ -81,6 +81,37 @@ Before Phase 4, approve company-member/staff deletion procedures, launch legal t
 
 **Implementation assumptions.** ASSUMED - needs approval. Verification throttling uses a rolling 24-hour window. Other local request quotas remain process-local. Slugs use an eight-character random suffix. Notification mail has sent/failed/pending states; there is no automatic resend before the queue phase. TEST_OUTBOX_DIRECTORY may isolate the development CLI's messages during local tests. Existing organisation default values and historical multiple memberships are preserved; the new entry points enforce the approved single active membership. Input bounds also limit organisation names to 200 characters, URLs to 500, contact names/roles to 120, emails to 254, phone text to 60 and optional verification contact text to 300. These are local validation bounds requiring launch review.
 
+## Phase 4B owner decisions
+
+Each row is APPROVED by owner for local dev; revisit before launch.
+
+| Decision | Approved local implementation |
+|---|---|
+| 1 Roles | Owner/Contributor may work on any own-organisation draft; assigned-drafts wording in spec §8 is deliberately deferred. Only Owner submits, recalls and deletes; historical Contributor submit grants do not apply. |
+| 2 Organisation state | Unverified/Pending/Rejected may draft. Only Verified submits, otherwise organisation_not_verified. Suspended is read-only. Verified email is mandatory. |
+| 3 Status | One state module lists all ten statuses and reviewer/publisher transitions. Client endpoints expose only Draft→Submitted, Submitted→Draft and Changes Requested→Resubmitted. There is no client status setter. |
+| 4 Limits | Single shared placeholder config: headline 150, summary 300, body 50–800 words, byline/location 100, industries 1–3 (existing many-to-many schema), one region/optional city, topics 5, tags 10 of 30 characters, SEO 70/170, drafts 50, organisation submissions 5/rolling 24h. Language en-NZ and type press release are fixed. Tags normalise to lowercase ASCII letters/digits/hyphens. |
+| 5 Body | Restricted Markdown-like blocks, no stored raw HTML: paragraphs, bold/italic, h2/h3, lists, attributed quotes, https/mailto links. Shared server allowlist renderer is used by preview and public ArticleContent. Legacy demo paragraphs remain valid. |
+| 6 Copies/versions | Working-copy edits increment revision without versions. Submit/resubmit snapshots content, taxonomy, SEO, slug, requested UTC time, contact, boilerplate and declaration. Transactions serialise on the organisation and stale revisions return 409 with the current scoped state. Existing immutable SQL trigger is retained. |
+| 7 Save | Explicit Save draft plus 1.8-second dirty-only debounce. Saved/saving/failed status, manual retry, conflict banner and unsaved warning; failed/conflicting saves retain text. Autosave pauses after failure until an edit or explicit retry. |
+| 8 Slug | First headline save generates a collision-suffixed slug; explicit edits allowed until the first submission. Global uniqueness uses the existing DB constraint plus a transaction advisory lock. Organisation reserved list is reused. |
+| 9 Requested time | Optional advisory Pacific/Auckland input, converted with one shared helper; gaps/overlaps are rejected, future required at submit. It creates no schedule/job. |
+| 10 Contact | One current library contact is required at submit; per-release boilerplate starts from the library and is editable. Both are private and snapshotted. Deleted library contacts require reselection on unsubmitted working copies. |
+| 11 Declarations | release-declarations-v1-placeholder contains all four owner-supplied statements. Snapshot stores version, user, time and submitted version number. Wording needs legal review. |
+| 12 Distribution | Read-only owned-site/newsroom/RSS description. No external selection, placement or reach claim. |
+| 13 Entitlements | One Launch placeholder Package/Entitlement with no price or credits; shared config is authoritative. New organisation activation and draft writes provision it; dev seed applies it idempotently to existing organisations. Entitlement GET remains read-only. |
+| 14 Actions | Duplicate copies own release content/classification into an independent Draft with a new slug, no versions/history. Owner may hard-delete only never-submitted Drafts. Recall retains existing versions and is audited. |
+| 15 Notifications | Submitted/recalled/resubmitted use the existing Owner in-app and escaped best-effort post-commit mail mechanism. No queue or sending retry job. |
+| 16 Preview | Current organisation members only, same ArticleContent as public article, Preview - not published banner, noindex and no-store. Unknown/cross-organisation IDs are 404. |
+| 17 Security | Membership-derived scope, whitelist bodies/queries, CSRF, 120 draft writes/min/user and 5 submit attempts/hour/user, plus unchanged transport limits. Audit old/new headline/slug/status/classification/requested time; no body text. |
+| 18 Retention | No purge. Draft retention and abandoned-draft handling are open launch decisions. |
+
+Word counting is defined once: link destinations are excluded, then Unicode letter/number runs are words, with internal apostrophes and hyphens retained in one word. Formatting markers do not count. Plain URLs follow the same token rule. String bounds use JavaScript/HTML UTF-16 length consistently. Quote blocks use an attribution line. The renderer always escapes text, including legacy rows that predate API validation.
+
+**ASSUMED - needs approval.** Private release lists use 12-item forward cursors ordered by immutable createdAt DESC/id DESC; the database resolves cursor timestamps exactly. Creation is an explicit POST from the New release route, never a GET/prefetch side effect. Empty drafts initially receive an untitled-release slug, regenerated on their first headline save unless the client chooses one. Draft caps count Draft and Changes Requested, including recalled drafts; recall refuses if capacity is full. Submission caps count immutable version timestamps. Local rate counters remain process-local and charge domain attempts; invalid DTOs remain covered by the unchanged transport limiter. Summary remains optional (maximum 300) as in the nullable existing model. Draft body storage has a 30,000-character technical ceiling in the shared config; the submission word range remains authoritative. Release boilerplate keeps the existing 1500-character bound. Shared pure policy lives under backend/src/releases and is imported by the frontend; Turbopack root is the repository, not the home directory. selectedContactId has no FK so library deletion remains available; same-organisation existence is rechecked at submit.
+
+Before 4C: approve media rights declarations, supported types/size/count limits, private upload/public delivery policy and safe preview-link expiry/revocation. Publisher/release declarations, privacy, retention, abandoned drafts, organisation closure/transfer and support processes still need human legal/operational review. Terms and Privacy page texts are unchanged.
+
 ## Remaining assumptions pending approval
 
 These entries track unresolved policy or proposed behavior from §§3A–3C and 14 and the existing project decisions. They introduce no live settings.

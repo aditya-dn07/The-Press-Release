@@ -4,7 +4,7 @@ The Next.js site lives in `frontend/`. The NestJS API, Prisma migrations, local 
 
 ## Start the local public site
 
-Run these PowerShell commands from the repository root. The offline installs below use the local npm cache. A fresh machine needs the npm packages, matching Playwright Chromium, and Docker images `postgres:17-alpine` and `redis:7.4-alpine` available locally.
+Stop older manual frontend/API terminals with Ctrl+C first, then run these PowerShell commands from the repository root. Preserve existing ignored environment files. The offline installs below use the local npm cache. A fresh machine needs the npm packages, matching Playwright Chromium, and Docker images `postgres:17-alpine` and `redis:7.4-alpine` available locally.
 
 ```powershell
 Push-Location frontend
@@ -45,11 +45,61 @@ npm.cmd run dev:decide-org -- 'replace-with-organisation-slug' --decision verifi
 
 The CLI accepts a Pending organisation for verified/rejected decisions and uses the same decision function, history, audit and notifications as staff decisions. It refuses test/production mode and non-loopback databases. Its disabled, credential-free LOCAL DEVELOPMENT SYSTEM identity is labelled in audit records. Rejection uses the note as its rejection reason. Staff HTTP decisions still require fresh Administrator MFA.
 
-A public newsroom needs both Verified status and activation. Its slug locks on first activation. Identity or website edits to a Verified organisation require confirmation and return it to Pending. Newsroom logos and release drafting are later work.
+A public newsroom needs both Verified status and activation. Its slug locks on first activation. Identity or website edits to a Verified organisation require confirmation and return it to Pending. Newsroom logos remain Phase 4C; release drafting is available in Phase 4B.
 
 Set `CLIENT_MEMBER_LIMIT=10` in the ignored backend environment to change the placeholder member cap. Client mutation limits are 30 per user per minute; activation is three attempts per hour. Explicit verification requests use a rolling 24-hour count of three.
 
 In-app notifications and email cover verification/team events. Use `npm.cmd run outbox`, then `npm.cmd run outbox -- <message-id>` for local notification HTML or invitation links. Open an invitation link while signed in with its invited verified address. Delivery failure is recorded without rolling back the action. Notification retention and retry policy require launch decisions.
+
+## Release drafts (Phase 4B)
+
+After the startup/migrate/seed commands above, use /client/releases. Both client roles can create, save, preview and duplicate their organisation's release content. Only the Owner submits, recalls or deletes. The seed now idempotently applies the Launch placeholder package to existing organisations; activation and draft writes also ensure it. Entitlement reads do not write.
+
+Use New release → Create draft, then the seven steps. Media is a skippable notice. Headline, 50–800-word story, one to three industries, a region and one current library contact are required at submission; summary is optional within its maximum. Contact and boilerplate remain private. All placeholder limits live in backend/src/releases/format.ts.
+
+Save draft is explicit; dirty changes also debounce for 1.8 seconds. Failed saves keep local text and offer retry. A stale revision shows a conflict and requires an explicit reload before more writes. Preview shows the last saved working copy with a not-published banner. Slugs lock at first submission, including after recall. Requested Auckland time is advisory and rejects DST gaps/overlaps. No scheduling occurs.
+
+For verification, request Pending from the portal and use the existing development CLI shown above. Submitted releases are locked. Recall is available only while Submitted; a recalled draft keeps its immutable versions. Duplicate creates a new Draft with a new slug and no versions, without changing its source. Owner deletion applies only to never-submitted Drafts.
+
+### Testing Changes Requested safely
+
+There is no status-changing client/dev endpoint or release-decision CLI. The browser journey performs its reviewer-state setup directly inside a disposable test database. To inspect it interactively, from frontend/ run:
+
+```powershell
+npm.cmd run test:smoke -- releases.spec.ts --project=desktop --grep 'Owner and Contributor draft lifecycle' --debug
+```
+
+Use Playwright Inspector to pause around the fixture-only Changes Requested setup and then inspect the editor/resubmission. The printed database name starts test_public_; it is removed when the fixture ends. This headed/manual debug session was not part of automated verification.
+
+If manually changing that held fixture, connect from backend/ to the exact printed test_public_ database using psql and set release_id to the UUID in the editor URL. Run the transaction below only there. The guard refuses the operator application database.
+
+```powershell
+# Replace both placeholders using the held browser fixture and its editor URL.
+docker compose -p tpr_phase2b exec postgres psql -U press_local -d 'replace-with-printed-test_public-database' -v ON_ERROR_STOP=1 -v release_id='replace-with-test-release-uuid'
+```
+
+```sql
+BEGIN;
+DO $guard$
+BEGIN
+  IF current_database() !~ '^test_public_[0-9a-f]{32}$' THEN
+    RAISE EXCEPTION 'Disposable browser fixture required';
+  END IF;
+END;
+$guard$;
+-- In psql first use: \set release_id 'replace-with-test-release-uuid'
+UPDATE "Release"
+SET status='Changes Requested', revision=revision+1, "updatedAt"=now()
+WHERE id=:'release_id'::uuid
+  AND status IN ('Submitted','Resubmitted','In Review')
+  AND EXISTS (SELECT 1 FROM "ReleaseVersion" v WHERE v."releaseId"="Release".id)
+RETURNING id,status,revision;
+COMMIT;
+```
+
+Reload the editor after the fixture change. Manual modifications can invalidate that automated scenario's later assertions; they are exploratory setup, not evidence of an editorial workflow. Never use this transaction against press_release. Editorial decisions and their UI remain Phase 5.
+
+The complete browser command discovers every check, batches public templates together and isolates each private journey with a fresh fixture to preserve the unchanged auth quotas. Retries are disabled.
 
 ## Reader account testing
 

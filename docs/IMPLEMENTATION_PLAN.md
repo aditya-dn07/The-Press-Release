@@ -33,3 +33,7 @@ The decision-gated staff package need not delay independent public schema/discov
 ## Verification after each approved phase
 
 Run both lockfile installs when manifests change, both strict lint and type checks, backend Jest unit and real PostgreSQL integration suites, production builds and the local Playwright smoke. Add tests against each phase's new normal entry points. Extend DB fixtures through forward migrations and reuse the current disposable DB pattern. Add a real local Redis worker integration in P6. Record commands, counts and any unavailable dependencies in [STATUS](STATUS.md), and update the relevant rows in [AUDIT](AUDIT.md). Approval of a design or a passing narrower unit test does not close a broader workflow gate.
+
+## Owner-approved Phase 4 split
+
+4A supplies organisation setup. 4B implements release working copies, the media-free editor, limits, authenticated preview and immutable client transitions. The Media step is a notice. Media, logos, public media and shareable preview links remain 4C and require separate approval. Review and worker/publication remain 5/6. See STATUS.md for actual execution evidence.

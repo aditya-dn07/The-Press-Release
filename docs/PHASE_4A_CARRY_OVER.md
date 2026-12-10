@@ -39,3 +39,7 @@ Both desktop and mobile projects execute frontend/test/client.spec.ts, test "Pub
 | New release controls | Separate releases.spec.ts covers 4B; existing 4A assertions remain |
 
 The final single-command whole-suite result and every development retry are recorded in STATUS.md. The command retains isolated fixture batches to preserve the existing auth quotas. There are no Playwright retries.
+
+## Whole-suite isolation correction in 4B
+
+The first complete 4B browser command passed 50 checks before the third desktop release journey hit the unchanged identity transport quota. A diagnostic reproduction returned rate_limited from /api/me. Default execution now discovers all 54 tests and gives every private journey/project a fresh fixture; public template tests remain grouped. No guard threshold or assertion was relaxed, no tests are omitted, and Playwright retries are zero. See STATUS.md for the final single-command result.

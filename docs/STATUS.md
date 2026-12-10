@@ -1,5 +1,91 @@
 # Local verification status
 
+## Phase 4B release drafts and guided editor
+
+10 December 2026. Started at 9ecf0bf on feature/spec-v3-local. Scope ends at media-free client draft/submission workflows. The [matrix](AUDIT.md#phase-4b-draft-editor-update) has 36 Implemented, 36 Partial, 9 Missing and zero Broken grouped requirements. [Decisions](DECISIONS.md#phase-4b-owner-decisions) record all 18 approvals and technical assumptions. [Schema note](PHASE_4B_SCHEMA.md) was added before the additive migration.
+
+### Gaps found and reused foundations
+
+- Release and organisation-scoped taxonomy joins already existed. Missing working-copy revision, SEO/location/boilerplate/contact selection, advisory time and first-submission marker required eight additive columns. No parallel release model or new auth system.
+- ReleaseVersion already had immutable SQL enforcement and tenant/version uniqueness. New submit/resubmit transactions reuse it; edits never create versions. Snapshots contain content, taxonomy, SEO, slug, UTC requested time, contact, boilerplate and versioned declarations.
+- The existing release policy and canonical catalogue allowed historical Contributor submit grants and denied Rejected organisations all draft access. Both now implement the approved Owner-only submission and private drafting rules. Historical flags/columns and their audit endpoints remain, but confer no submission authority.
+- There were no scoped client release CRUD/lifecycle APIs or editor routes. They now reuse ClientContextGuard and ClientService.own with actor/organisation locks, ownership checks, CSRF, rate budgets and strict DTOs. Cursor rows are resolved in the same organisation and use database ordering precision.
+- Public body rendering was plain paragraph splitting. One extracted server ArticleContent and one allowlist formatter now serve public articles and authenticated previews, including legacy demo paragraphs. Raw HTML is rejected on writes and escaped on legacy reads. Quote markers are allowed as controlled Markdown.
+- Package/Entitlement were inert. Launch placeholder configuration now enforces word, draft and rolling submission caps. New organisations and draft writes install it; dev seed applies it idempotently to every organisation. Entitlement GET is read-only. No price or credit consumption.
+- The 4A dashboard already grouped real Release rows. It was reused and exercised through live transitions, without replacing it with another counter.
+
+### Schema and work packages
+
+Migration 202612100015_release_working_copy adds revision, location, seoTitle, seoDescription, boilerplate, selectedContactId, requestedAt and firstSubmittedAt to Release, a nonnegative revision check and a tenant/createdAt/id paging index. It backfills firstSubmittedAt from existing versions. There are 47 models and 15 migrations. No old table/column/migration or immutable-version trigger was removed or renamed.
+
+selectedContactId is a validated private library reference without a restrictive FK, allowing library deletion. Submission rechecks the same-organisation contact and snapshots its details. Deleted contacts require reselection; submitted snapshots stay immutable.
+
+- bc191af: interruption diagnostics, controlled 57P01 reproduction and the complete [4A assertion/coverage review](PHASE_4A_CARRY_OVER.md).
+- 2b32dca: backend schema, shared policy, client release API, limits, dev seed and integration coverage, principally backend/src/releases/ and backend/test/releases.e2e.cjs.
+- 5577176: frontend routes under frontend/src/app/client/(portal)/releases/, ReleaseEditor, ClientReleases, shared ArticleContent, role navigation and whole-suite fixture isolation.
+- Documentation handoff commit appears in the final local log.
+
+### 4A carry-over and whole-browser run
+
+The original 57P01 was an administrative PostgreSQL interruption on the fixture's raw idle Client, with contemporaneous newly recreated containers. The originating external process cannot be identified retrospectively. Normal harness DROP DATABASE was non-forced and followed connection closure; it does not terminate open clients. The harness lacked an idle-client error listener. The new listener preserves the first diagnostic, records postmaster start time, and makes the runner fail cleanly after child close. A test deliberately terminates only its own disposable connection, reproduces 57P01 and verifies cleanup. This justified a harness resilience fix, not an application pool/reconnect change.
+
+The [carry-over document](PHASE_4A_CARRY_OVER.md) contains a table for every pre-existing assertion file changed in 4A, including old/new assertions and decision numbers, and maps the entire Owner/Contributor journey, guards, newsroom visibility/escaping, axe on all eight routes and both viewports. The 4A test now additionally activates a Pending newsroom and verifies it stays 404 before approval.
+
+Whole-browser attempt 1 passed 50 checks, then failed in the third desktop release journey; the mobile release batch did not run. A diagnostic reproduction logged rate_limited on GET /api/me. Three dense authenticated journeys shared the same unchanged 120-per-peer identity window. The runner now discovers every test using Playwright JSON listing, keeps the public template batch, and gives each private journey/project its own fixture. No threshold or assertion was relaxed and retries are explicitly zero. This avoids manual partial-rerun aggregation and includes future discovered private checks.
+
+Whole-browser attempt 2 exited 0 in one uninterrupted npm.cmd run test:smoke command: all 54 discovered checks passed across 15 fixture batches (40 public checks together, then 14 isolated private journey/project checks). No automatic or manual per-case retry occurred inside that run. The original 48 checks and six new checks all ran. The first whole attempt and diagnostic remain failed runs, not merged into this result.
+
+### Changed existing tests in 4B
+
+| File | Change | Reason |
+|---|---|---|
+| backend/test/release-policy.spec.cjs | Private create/edit/preview also accept Unverified and Rejected; granted Contributor submission now denied; suspended/unknown/non-client checks retained | Approved decisions 1–2; same six cases retained |
+| backend/test/permissions.spec.cjs | Both legacy Contributor submit/resubmit grant expectations true → false; unknown/global-role denials retained | Decision 1 applied in the canonical catalogue |
+| backend/test/auth.e2e.cjs | Legacy flag still stores true and stays Owner-controlled/audited, but permission lookup now rejects Contributor submission with 403 | Decision 1; no invitation, revocation or rollback checks removed |
+| frontend/test/client.spec.ts | Adds Pending-active newsroom 404 and deactivation before the original Verified activation checks | Carry-over visibility coverage gap; original assertions retained |
+| backend/test/public-fixture.cjs | Adds controlled connection diagnostics and dev package seed; no assertions removed | Carry-over and universal-package verification |
+| frontend/scripts/run-smoke.mjs | Discovers all tests and isolates private journeys; waits for child close; retries zero | Confirmed transport-quota coupling in attempt 1 |
+
+Original Reader and public assertion files are unchanged in 4B. The 4A table is separate and linked above.
+
+### Ran and passed
+
+| Scope | Exact commands | Result |
+|---|---|---|
+| Backend gates | npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build | Each exited 0; Prisma generation and Nest production compilation passed. |
+| Backend complete regression | node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/*.spec.cjs' '**/test/*.e2e.cjs' | Exit 0. 19 suites, 178/178 tests, 281.942 s: 89 unit and 89 integration, retaining the original 85/75 cases. |
+| Migrations/seed | Included in complete regression | Clean deploy and explicit seeded head 14 → 15 upgrade passed; old content/version JSON retained, first-submission marker backfilled, repeat deploy has no pending migration. Launch package/entitlement reseeding retains IDs and covers every organisation. |
+| Frontend gates | npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build | Each exited 0; production build includes all five release routes. |
+| Browser | npm.cmd run test:smoke | Exit 0, final whole attempt 2: 54/54 across desktop/mobile, with retries zero. |
+| Accessibility | @axe-core/playwright WCAG 2/2.1 A/AA | Zero reported violations on every new route and all seven editor steps in both viewports; original public/Reader/client axe cases passed. Zero bare hash links in checked routes. |
+| Repository | node test/scan-secrets.cjs; git diff --check; local Markdown link checks | Exit 0. 329 text files scanned, zero credential-like findings; no whitespace errors; all checked local Markdown targets resolve. |
+| Cleanup | Disposable database count; docker compose -p tpr_phase2b stop postgres redis; docker inspect | No remaining test_* databases. Both Postgres/Redis containers exited with reference_data and redis_data named volumes preserved. All harness API/Next/Playwright processes stopped. The pre-existing manual API process was left untouched. |
+
+Backend acceptance includes cross-tenant CRUD/preview/submit/recall isolation and tampering, role and suspended/unverified account guards, incomplete drafts and field bounds, exact word limits, actual maximum field combinations, invalid taxonomy, concurrent slug creation and competing writers, ten parallel submissions/one version, declaration records, immutable SQL rejection, recall/resubmission preserving version 1, locked slugs, independent copies from submitted sources, deletion refusal with versions, live public projections/counts, quotas, UTC/DST cases, escaped notifications, send failure preserving commit, and safe audits without body text.
+
+Browser coverage adds the Owner/Contributor full lifecycle and byline persistence, keyboard stepper focus, all seven steps, private preview/no-store/noindex, role controls on edit/status pages, URL filters/counts, recall/new submission/resubmission, autosave states and outage text preservation, conflict without overwrite, unsaved-navigation cancellation, signed-out guards, identical public/preview body output, hostile legacy text escaping and private lifecycle exclusion from RSS/sitemap.
+
+### Ran and failed, then corrected or rerun
+
+- New fixture setup initially expected the wrong existing auth status codes; corrected to 202/204/200. A migration fixture needed its explicit AuthUser UUID. A revoked membership fixture used the wrong physical column name; corrected to revokedAt.
+- Advisory-lock SELECT returned PostgreSQL void, which Prisma cannot deserialize. Selecting integer 1 from the lock function retains the lock and uses a supported result type.
+- Turbopack initially rejected imports outside frontend; the installed guide requires the common repository root for the shared pure source. No folders moved.
+- New browser tests initially used ESM import.meta in Playwright's CommonJS test setup; the loader now uses createRequire with the package path. One attempted edit used the wrong working directory and did not apply; the same discovery error remained until corrected.
+- Empty successful mutation responses were corrected in the new test helper. Alert assertions were scoped away from Next's announcer. Explicit field labels prevent option/textarea text from contaminating label selectors. Retained hidden routes are excluded using accessible-role locators, and the rendering assertion targets the main article rather than related cards.
+- A focused run stalled on new test actions; only its owned process tree was stopped. Bounded new action diagnostics exposed label lookup issues, and a test dialog handler had awaited the click before handling the dialog. Corrected without increasing existing timeouts. Current-step activation now focuses the step heading too.
+- The application unsaved guard originally ran after Next's bubbling handler; capture-phase interception now prevents unwanted navigation. Failure/conflict text is retained and tested.
+- Review found quote markers incorrectly rejected as HTML and an unnecessary locked-source duplication restriction; corrected and covered by quote submission and submitted-source duplication. Duplication audits now carry the requested safe metadata.
+- Intermediate lint/type checks found Zod refine typing, explicit Node globals and an unnecessary regex escape. Formatting hit a directory glob mismatch once. A documentation edit needed explicit UTF-8. Corrected; final gates pass.
+- Whole attempt 1 and its quota diagnostic failed as recorded above. The final result is separately recorded, without silently combining partial retries.
+
+### Could not run
+
+No local dependency or requested automated gate remained unavailable. The headed Inspector/manual SQL exploration and full assistive-technology testing were not run; automated axe is a smoke check. Remote CI/deployment and real external delivery were outside scope and were not dispatched.
+
+[README](../README.md#release-drafts-phase-4b) contains local startup, outbox/organisation CLI use and a guarded disposable-fixture-only way to inspect Changes Requested. There is no production/dev status-changing release endpoint or CLI. The operator application database was not migrated or seeded by verification.
+
+Phase 4B stops here. Media, logos, public media delivery and share-preview links remain 4C. Review UI, scheduling, publication, billing/credits, external distribution and AI drafting were not added. Required next decisions are media rights/limits/public delivery and preview-link policy; draft/snapshot retention, abandoned drafts, legal wording and organisation closure/support rules remain launch review items.
+
 ## Phase 4A client setup
 
 10 December 2026. Started at `2fafe3a` on `feature/spec-v3-local`. Scope ends at client setup and the dashboard shell. The [matrix](AUDIT.md#phase-4a-organisation-setup-update) records 35 Implemented, 34 Partial, 12 Missing and zero Broken grouped requirements.

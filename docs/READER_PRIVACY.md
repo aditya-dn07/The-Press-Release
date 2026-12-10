@@ -25,6 +25,12 @@ Notifications belong to individual Owner recipients and have read state plus pen
 
 A former Contributor can leave or be removed, then use Reader deletion. Historical invitation addresses are replaced during that deletion. Existing membership/audit references may require an anonymised identity row. Owners remain directed to support until ownership transfer and organisation closure are defined. The Reader JSON export continues to cover personal Reader data; organisation data access and closure policies need separate review.
 
+## Release drafts and submitted versions
+
+Release working copies and their taxonomy selections, byline, selected contact reference, boilerplate and advisory UTC time are organisation data in PostgreSQL. Immutable ReleaseVersion snapshots retain submitted content, contact details, declarations and the submitting identity's opaque ID. Only the current organisation membership grants private access; contact/boilerplate are not added to public projections.
+
+The Reader export continues to cover personal Reader records, not organisation business content. Legal review must define retention and treatment of author/contact personal data within organisation content, alongside abandoned drafts and immutable snapshots. No automatic purge is added.
+
 ## Human legal review
 
 Review Terms and Privacy for actual profile fields, optional newsletter choice, consent wording, export confirmation, account deletion eligibility, security audit tombstones, operator outbox access, and pending retention policy. The existing distribution statements need review before launch. The legal page texts are preserved.
