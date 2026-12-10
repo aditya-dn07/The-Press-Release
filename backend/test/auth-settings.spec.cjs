@@ -57,3 +57,11 @@ it('defaults invitation lifetime to seven days and accepts a configured technica
   expect(authSettings(env).INVITATION_TTL_SECONDS).toBe(604800);
   expect(authSettings({...env, INVITATION_TTL_SECONDS:'120'}).INVITATION_TTL_SECONDS).toBe(120);
 });
+
+it('blocks the local break-glass executable in production before database access',()=>{
+  const {spawnSync}=require('node:child_process');
+  const child=spawnSync(process.execPath,['dist/staff/break-glass.js',require('node:crypto').randomUUID(),'Test operator','Test recovery'],{
+    env:{...process.env,NODE_ENV:'production',MAIL_TRANSPORT:'local-outbox'},encoding:'utf8',timeout:10000});
+  expect(child.status).toBe(1);
+  expect(child.stderr).toContain('Recovery refused');
+});

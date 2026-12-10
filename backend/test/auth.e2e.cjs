@@ -150,7 +150,7 @@ function bootstrap(id, env = process.env) {
 async function checkUnusedBootstrapPreconditions() {
   const unverified = await signup();
   const suspended = await verified();
-  await identity.suspend(suspended.id, randomUUID());
+  await sql.query("UPDATE auth_user SET status='suspended' WHERE id=$1",[suspended.id]);
   for (const id of [unverified.id, suspended.id, randomUUID()]) {
     expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('active, verified') });
   }
@@ -220,11 +220,11 @@ it('rolls bootstrap back on audit failure and commits exactly once across concur
   expect((await (await api('/me', undefined, readerSession)).json()).role).toBe('Reader');
   expect((await (await api('/me', undefined, readerSession)).json()).session.restricted).toBe(true);
   expect((await createOrg(readerSession)).status).toBe(403);
-  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:''},readerSession)).status).toBe(403);
+  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:'Local test evidence'},readerSession)).status).toBe(403);
   const assured=await enrolAndAssure(readerSession);
   expect((await (await api('/me',undefined,assured.session)).json()).session.assuranceLevel).toBe('mfa');
   const publisher=await (await createOrg(sessions[loser])).json();
-  expect((await api('/admin/organisations/'+publisher.id+'/verify',{note:''},assured.session)).status).toBe(201);
+  expect((await api('/admin/organisations/'+publisher.id+'/verify',{note:'Local test evidence'},assured.session)).status).toBe(201);
 
   await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1', [id]);
   expect(await bootstrap(id)).toMatchObject({ code: 1, stderr: expect.stringContaining('closed') });
@@ -389,7 +389,8 @@ it('rolls back registration, reset, change and revocation on audit failure',asyn
 
 it('audits suspension, denies existing sessions on next request, and protects audit rows',async()=>{
   const u=await verified(),s=await login(u);
-  await identity.suspend(u.id,randomUUID());
+  const supervisor=await assuredStaff();
+  await identity.suspend(u.id,await identity.resolve(supervisor.session.cookie.split('=')[1]));
   expect(await statusOf(api('/auth/login',loginBody(u)))).toBe(401);
   expect(await statusOf(api('/me',undefined,s))).toBe(401);
   expect(await count('audit_event',"WHERE object=$1 AND action='account_suspended'",[u.id])).toBe(1);
@@ -551,22 +552,22 @@ it('gates verification by assured current staff, denies self-verification, and s
   const reader=await verified(), owner=await login(reader), org=await (await createOrg(owner)).json();
   const contributor=await verified(), c=await login(contributor);
   await sql.query('INSERT INTO organisation_membership ("organisationId","userId",role) VALUES ($1,$2,$3)',[org.id,contributor.id,'client_contributor']);
-  for(const session of [owner,c]) expect((await api('/admin/organisations/'+org.id+'/verify',{note:''},session)).status).toBe(403);
+  for(const session of [owner,c]) expect((await api('/admin/organisations/'+org.id+'/verify',{note:'Local test evidence'},session)).status).toBe(403);
   const {user,session}=await assuredStaff();
   const own=await (await createOrg(session)).json();
-  expect((await api('/admin/organisations/'+own.id+'/verify',{note:''},session)).status).toBe(403);
+  expect((await api('/admin/organisations/'+own.id+'/verify',{note:'Local test evidence'},session)).status).toBe(403);
   const note='Synthetic private verification note '+randomUUID();
   expect((await api('/admin/organisations/'+org.id+'/verify',{note},session)).status).toBe(201);
   const stored=(await sql.query('SELECT "verificationStatus","verificationBy","verificationAt","verificationNote" FROM organisation WHERE id=$1',[org.id])).rows[0];
   expect(stored).toMatchObject({verificationStatus:'verified',verificationBy:user.id,verificationNote:note});
   expect(stored.verificationAt).toBeInstanceOf(Date);
   expect((await sql.query("SELECT actor,object FROM audit_event WHERE action='organisation_verification_approved' AND object=$1",[org.id])).rows).toEqual([{actor:user.id,object:org.id}]);
-  expect((await api('/admin/organisations/'+org.id+'/reject-verification',{note:''},session)).status).toBe(409);
+  expect((await api('/admin/organisations/'+org.id+'/reject-verification',{note:'Local test evidence',reason:'Test rejection'},session)).status).toBe(409);
   const denied=await (await createOrg(owner,'Another synthetic publisher')).json();
-  expect((await api('/admin/organisations/'+denied.id+'/reject-verification',{note:''},session)).status).toBe(201);
-  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:''},session)).status).toBe(404);
+  expect((await api('/admin/organisations/'+denied.id+'/reject-verification',{note:'Local test evidence',reason:'Test rejection'},session)).status).toBe(201);
+  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:'Local test evidence'},session)).status).toBe(404);
   await sql.query('UPDATE staff_assignment SET revoked_at=clock_timestamp() WHERE "userId"=$1',[user.id]);
-  expect((await api('/admin/organisations/'+own.id+'/verify',{note:''},session)).status).toBe(403);
+  expect((await api('/admin/organisations/'+own.id+'/verify',{note:'Local test evidence'},session)).status).toBe(403);
 });
 
 it('rolls organisation activation and verification back with a failed audit insert', async () => {
@@ -580,7 +581,7 @@ it('rolls organisation activation and verification back with a failed audit inse
   const org=await (await createOrg(owner)).json(),{session}=await assuredStaff();
   for(const [action,route] of [['organisation_verification_approved','verify'],['organisation_verification_rejected','reject-verification']]) {
     await auditFailure(action,async()=>{
-      expect((await api('/admin/organisations/'+org.id+'/'+route,{note:'Synthetic'},session)).status).toBe(500);
+      expect((await api('/admin/organisations/'+org.id+'/'+route,route==='verify'?{note:'Synthetic'}:{note:'Synthetic',reason:'Test rejection'},session)).status).toBe(500);
       expect((await sql.query('SELECT "verificationStatus","verificationBy" FROM organisation WHERE id=$1',[org.id])).rows[0])
         .toEqual({verificationStatus:'pending_verification',verificationBy:null});
     });
@@ -834,8 +835,12 @@ it('requires existing assurance for both replacement endpoints and password rese
   const {URI}=await import('otpauth'),otp=URI.parse((await begin.json()).otpauthUri);
   expect((await api('/auth/mfa/enrol/confirm',{code:otp.generate()},stolen)).status).toBe(403);
   expect((await sql.query("SELECT * FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows).toEqual(before);
-  const password=pass();
-  expect((await api('/auth/password-reset/confirm',{token:await resetToken(user),newPassword:password})).status).toBe(204);
+  const password=pass(), reviewer=await assuredStaff();
+  expect((await api('/auth/password-reset/request',{email:user.email})).status).toBe(202);
+  expect(mailbox.take(user.email,'reset_password')).toBeUndefined();
+  expect((await api('/staff/'+user.id+'/recovery',{action:'password'},reviewer.session)).status).toBe(204);
+  const token=tokenOf(mailbox.take(user.email,'reset_password'));
+  expect((await api('/auth/password-reset/confirm',{token,newPassword:password})).status).toBe(204);
   const resetSession=await login({...user,password});
   expect((await api('/auth/mfa/enrol/begin',{},resetSession)).status).toBe(403);
   expect((await sql.query("SELECT id FROM mfa_credential WHERE user_id=$1 AND state='active'",[user.id])).rows[0].id).toBe(before[0].id);
@@ -976,7 +981,7 @@ it('preserves the active credential on restart and replacement rolls old factor,
   const upgraded=await rotatedMfa(await api('/auth/mfa/verify',{code:otp.generate()},session));
   await sql.query('UPDATE staff_assignment SET granted_at=clock_timestamp() WHERE "userId"=$1',[user.id]);
   expect((await createOrg(upgraded)).status).toBe(403);
-  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:''},upgraded)).status).toBe(403);
+  expect((await api('/admin/organisations/'+randomUUID()+'/verify',{note:'Local test evidence'},upgraded)).status).toBe(403);
 });
 
 it('rejects a timed-out pending enrolment without activating it or creating backup codes',async()=>{
@@ -1010,4 +1015,109 @@ it('enforces release ownership, tenant joins, unique slugs, private relationship
   const version=(await sql.query(snapshot,[{},user.id,org,release])).rows[0].id;
   await expect(sql.query('UPDATE "ReleaseVersion" SET snapshot=$1 WHERE id=$2',[{},version])).rejects.toThrow(/immutable/);
   await expect(sql.query('DELETE FROM "ReleaseVersion" WHERE id=$1',[version])).rejects.toThrow(/immutable/);
+});
+
+it('requires recent administrator MFA, binds invitations to a verified recipient and audits role and status changes', async () => {
+  const admin = await assuredStaff(), candidate = await verified(), unrelated = await verified();
+  const invite = { email: candidate.email, role: 'editor' };
+  expect((await api('/staff/invitations',invite,await login(unrelated))).status).toBe(403);
+  const restricted = await api('/staff/invitations',invite,await login(admin.user));
+  expect(restricted.status).toBe(403);
+  expect((await restricted.json()).code).toBe('step_up_required');
+  await sql.query('UPDATE auth_session SET "createdAt"=now()-interval \'12 minutes\', mfa_verified_at=now()-interval \'11 minutes\' WHERE "userId"=$1 AND restricted=false',[admin.user.id]);
+  await sql.query('UPDATE staff_assignment SET granted_at=now()-interval \'1 hour\' WHERE "userId"=$1',[admin.user.id]);
+  const stale = await api('/staff/invitations',invite,admin.session);
+  expect((await stale.json()).code).toBe('step_up_required');
+  for (const [method, path, body] of [
+    ['PATCH','/staff/'+candidate.id+'/role',{role:'finance'}],
+    ['PATCH','/staff/'+candidate.id+'/status',{status:'suspended'}],
+    ['PATCH','/staff/'+candidate.id+'/status',{status:'active'}],
+    ['POST','/staff/'+candidate.id+'/recovery',{action:'reset_mfa'}],
+    ['PATCH','/admin/organisations/'+randomUUID()+'/verification',{status:'Pending',note:'Fixture'}],
+  ]) {
+    const denied=await api(path,body,admin.session,{method});
+    expect(denied.status).toBe(403);
+    expect((await denied.json()).code).toBe('step_up_required');
+  }
+  const {PermissionService}=await import('../dist/permissions/permission.service.js');
+  const actor=await identity.resolve(admin.session.cookie.split('=')[1]);
+  await expect(app.get(PermissionService).require(actor,'reader.export')).rejects.toThrow('Recent MFA required');
+  const fresh = await rotatedMfa(await api('/auth/mfa/verify',{backupCode:admin.backupCodes[0]},admin.session));
+  expect((await api('/staff/invitations',invite,fresh)).status).toBe(202);
+  const token = tokenOf(mailbox.take(candidate.email,'staff_invite'));
+  expect((await api('/staff/invitations/accept',{token},await login(unrelated))).status).toBe(400);
+  const prior = await login(candidate);
+  expect((await api('/staff/invitations/accept',{token},prior)).status).toBe(204);
+  expect((await api('/me',undefined,prior)).status).toBe(401);
+  const editor = await enrolAndAssure(await login(candidate));
+  expect((await api('/staff/invitations',{email:unrelated.email,role:'administrator'},editor.session)).status).toBe(403);
+  for (const role of ['finance','support','administrator']) {
+    expect((await api('/staff/'+candidate.id+'/role',{role},fresh,{method:'PATCH'})).status).toBe(204);
+  }
+  for (const status of ['suspended','active']) {
+    expect((await api('/staff/'+candidate.id+'/status',{status},fresh,{method:'PATCH'})).status).toBe(204);
+  }
+  const events = await sql.query('SELECT "oldValues","newValues" FROM audit_event WHERE actor=$1 AND object=$2 AND action IN (\'staff_granted\',\'staff_role_changed\',\'staff_status_changed\')',[admin.user.id,candidate.id]);
+  expect(events.rowCount).toBe(6);
+  expect(events.rows.every(e=>e.oldValues && e.newValues)).toBe(true);
+});
+
+it('requires a different Administrator for factor recovery and revokes all target sessions and factors',async()=>{
+  const target=await assuredStaff(), admin=await assuredStaff();
+  const route='/staff/'+target.user.id+'/recovery';
+  expect((await api(route,{action:'reset_mfa'},target.session)).status).toBe(403);
+  expect((await api(route,{action:'reset_mfa'},admin.session)).status).toBe(204);
+  expect(await count('auth_session','WHERE "userId"=$1',[target.user.id])).toBe(0);
+  expect(await count('mfa_credential','WHERE user_id=$1',[target.user.id])).toBe(0);
+  expect((await api('/auth/login',{email:target.user.email,password:target.user.password})).status).toBe(401);
+  const password=pass(), token=tokenOf(mailbox.take(target.user.email,'reset_password'));
+  expect((await api('/auth/password-reset/confirm',{token,newPassword:password})).status).toBe(204);
+  const session=await login({...target.user,password});
+  expect((await api('/staff/invitations',{email:admin.user.email,role:'editor'},session)).status).toBe(403);
+  expect(await count('audit_event',"WHERE actor=$1 AND object=$2 AND action='staff_mfa_reset'",[admin.user.id,target.user.id])).toBe(1);
+});
+
+it('stores each manual organisation decision and denies rejection without a reason', async()=>{
+  const owner=await login(await verified()), admin=await assuredStaff();
+  const org=await (await createOrg(owner)).json();
+  const route='/admin/organisations/'+org.id+'/verification';
+  expect((await api(route,{status:'Rejected', note:'Evidence'},admin.session,{method:'PATCH'})).status).toBe(400);
+  for(const status of ['Unverified','Pending','Rejected','Pending','Verified','Suspended']) {
+    const body={status,note:'Synthetic evidence',...(status==='Rejected'?{reason:'Synthetic reason'}:{})};
+    expect((await api(route,body,admin.session,{method:'PATCH'})).status).toBe(200);
+    const row=(await sql.query('SELECT "verificationBy","verificationAt","verificationNote","rejectionReason" FROM organisation WHERE id=$1',[org.id])).rows[0];
+    expect(row.verificationBy).toBe(admin.user.id);
+    expect(row.verificationAt).toBeTruthy();
+    expect(row.verificationNote).toBe(body.note);
+    expect(row.rejectionReason).toBe(body.reason??null);
+  }
+  const history=await sql.query('SELECT "rejectionReason" FROM "OrganisationVerificationDecision" WHERE "organisationId"=$1',[org.id]);
+  expect(history.rowCount).toBe(6);
+  expect(history.rows.some(row=>row.rejectionReason==='Synthetic reason')).toBe(true);
+});
+
+it('routes verify, reset and invite messages into the private file outbox and denies anonymous HTTP reads',async()=>{
+  const admin=await assuredStaff();
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'tpr-private-mail-'));
+  const email=randomUUID()+'@example.invalid', password=pass();
+  await app.close(); app=undefined;
+  process.env.MAIL_TRANSPORT='local-outbox';
+  process.env.TEST_OUTBOX_DIRECTORY=dir;
+  try {
+    app=await createApplication(); await app.listen(0,'127.0.0.1');
+    base='http://127.0.0.1:'+app.getHttpServer().address().port;
+    const messages=()=>fs.readdirSync(dir).map(f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')));
+    expect((await api('/auth/register',{name:'Demo',email,password})).status).toBe(202);
+    expect((await api('/auth/verify-email',{token:tokenOf(messages()[0])})).status).toBe(204);
+    expect((await api('/auth/password-reset/request',{email})).status).toBe(202);
+    expect((await api('/staff/invitations',{email,role:'support'},admin.session)).status).toBe(202);
+    expect(messages().map(m=>m.purpose).sort()).toEqual(['reset_password','staff_invite','verify_email']);
+    for(const url of ['/outbox','/.local/outbox/'+fs.readdirSync(dir)[0]]) {
+      expect((await api(url)).status).toBe(404);
+    }
+  } finally {
+    process.env.MAIL_TRANSPORT='test';
+    delete process.env.TEST_OUTBOX_DIRECTORY;
+    fs.rmSync(dir,{recursive:true,force:true});
+  }
 });

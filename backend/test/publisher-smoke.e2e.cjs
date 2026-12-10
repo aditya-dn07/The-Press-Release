@@ -111,7 +111,7 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
     const restricted=await staffLogin();
     expect((await (await api('/me',undefined,restricted)).json()).session.restricted).toBe(true);
     console.info('BUILT staff fixture password login -> 200; GET /me restricted=true');
-    r=await api('/admin/organisations/'+org.id+'/verify',{note:''},restricted);
+    r=await api('/admin/organisations/'+org.id+'/verify',{note:'Test evidence'},restricted);
     expect(r.status).toBe(403);console.info('BUILT staff fixture without MFA assurance POST /admin/organisations/:id/verify -> '+r.status);
     if(Date.now()%30000>27000) await delay(31000-Date.now()%30000);
     r=await api('/auth/mfa/enrol/begin',{},restricted);expect(r.status).toBe(200);
@@ -126,7 +126,7 @@ it('starts the built API and demonstrates publisher isolation, staff denial and 
     const assured=rotated(r,await r.json());expect(assured.cookie).not.toBe(restricted.cookie);
     expect((await api('/me',undefined,restricted)).status).toBe(401);
     console.info('BUILT POST /auth/mfa/verify code=[MASKED] -> 200; new token, old token -> 401');
-    r=await api('/admin/organisations/'+org.id+'/verify',{note:''},assured);
+    r=await api('/admin/organisations/'+org.id+'/verify',{note:'Test evidence'},assured);
     expect(r.status).toBe(201);console.info('BUILT MFA-assured POST /admin/organisations/:id/verify -> 201');
     let wrong='000000';
     const valid=[-1,0,1].map(n=>otp.generate({timestamp:Date.now()+n*30000}));

@@ -1,4 +1,5 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { OrganisationVerification } from '../generated/prisma/client.js';
 import type { Subject } from '../auth/identity.service.js';
 import { PermissionService } from '../permissions/permission.service.js';
 import { PrismaService } from '../prisma.service.js';
@@ -35,7 +36,7 @@ export class OrganisationService {
     });
   }
 
-  verify(subject: Subject, organisationId: string, approved: boolean, note: string) {
+  verify(subject: Subject, organisationId: string, status: OrganisationVerification, note: string, reason?: string) {
     return this.db.$transaction(async tx => {
       const session = await this.permissions.lockActor(tx, subject);
       await this.permissions.require(subject, 'org.verify', tx);
@@ -44,12 +45,19 @@ export class OrganisationService {
       if (!organisation) throw new NotFoundException();
       if (organisation.createdBy === subject.userId || session.user.memberships.some(m =>
         m.organisationId === organisationId && m.role === 'client_owner')) throw new ForbiddenException();
-      if (organisation.verificationStatus !== 'pending_verification') throw new ConflictException();
+      if (organisation.verificationStatus === status || (['verified','denied'].includes(status) &&
+          organisation.verificationStatus !== 'pending_verification')) throw new ConflictException();
+      const decision = await tx.organisationVerificationDecision.create({ data: {
+        organisationId, reviewerId: subject.userId, previousStatus: organisation.verificationStatus,
+        status, evidenceNote: note, rejectionReason: status === 'denied' ? reason : null,
+      } });
       const result = await tx.organisation.update({ where: { id: organisationId }, data: {
-        verificationStatus: approved ? 'verified' : 'denied', verificationBy: subject.userId,
-        verificationAt: new Date(), verificationNote: note,
+        verificationStatus: status, rejectionReason: status === 'denied' ? reason : null, verificationBy: subject.userId,
+        verificationAt: decision.decidedAt, verificationNote: note,
       }, select: summary });
-      await tx.auditEvent.create({ data: { action: approved ? 'organisation_verification_approved' : 'organisation_verification_rejected',
+      await tx.auditEvent.create({ data: { action: status === 'verified' ? 'organisation_verification_approved' :
+          status === 'denied' ? 'organisation_verification_rejected' : 'organisation_verification_changed',
+        oldValues: { status: organisation.verificationStatus }, newValues: { status, decisionId: decision.id },
         actor: subject.userId, object: organisationId, organisationId } });
       return result;
     });

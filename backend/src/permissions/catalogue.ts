@@ -10,7 +10,8 @@ export const CLIENT_PERMISSIONS = {
   client_contributor: ['org.profile', 'release.create', 'release.edit', 'release.preview', 'media.upload', 'receipt.read'],
 } as const;
 export const STAFF_PERMISSIONS = {
-  administrator: ['org.verify', 'receipt.read', 'release.review', 'release.approve', 'release.reject',
+  finance: [], support: [],
+  administrator: ['staff.invite', 'staff.changeRole', 'staff.status', 'staff.recovery', 'org.verify', 'receipt.read', 'release.review', 'release.approve', 'release.reject',
     'release.requestChanges', 'release.publish', 'release.schedule', 'release.cancel', 'release.withdraw',
     'release.legalRemove', 'release.feature', 'taxonomy.manage', 'reader.aggregate', 'reader.suspend',
     'reader.restore', 'audit.read'],

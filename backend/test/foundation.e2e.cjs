@@ -17,11 +17,11 @@ async function unusedPort() {
   return port;
 }
 
-async function withApi(databaseUrl, run) {
+async function withApi(databaseUrl, run, redisUrl = process.env.REDIS_URL) {
   const port = await unusedPort();
   const base = 'http://127.0.0.1:' + port;
   const child = spawn(process.execPath, ['dist/main.js'], {
-    env: { ...process.env, NODE_ENV: 'test', AUTH_SECRET: randomUUID() + randomUUID(), MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'), MAIL_TRANSPORT: 'test', COOKIE_SECURE: 'false', PORT: String(port), FRONTEND_URL: origin, DATABASE_URL: databaseUrl },
+    env: { ...process.env, REDIS_URL: redisUrl, NODE_ENV: 'test', AUTH_SECRET: randomUUID() + randomUUID(), MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'), MAIL_TRANSPORT: 'test', COOKIE_SECURE: 'false', PORT: String(port), FRONTEND_URL: origin, DATABASE_URL: databaseUrl },
     stdio: 'ignore',
   });
   const stopped = once(child, 'exit');
@@ -116,10 +116,36 @@ it('migrates an empty disposable database, preserves identities and edits on res
       expect((await demoRows()).rows).toEqual(examples);
       expect(examples.every(row => row.status === 'Draft')).toBe(true);
       expect((await db.query('SELECT id FROM "City"')).rowCount).toBe(5);
+      // The break-glass CLI must work only for the last active Administrator of this disposable DB.
+      const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tpr-operator-'));
+      try {
+        const target = randomUUID(), peer = randomUUID();
+        for (const id of [target,peer]) {
+          await db.query('INSERT INTO auth_user(id,name,email,"emailVerifiedAt") VALUES ($1,$2,$3,now())',[id,'Fixture',id+'@example.invalid']);
+          await db.query('INSERT INTO staff_assignment ("userId",role) VALUES ($1,$2)',[id,'administrator']);
+          await db.query('INSERT INTO credential ("userId","passwordHash") VALUES ($1,$2)',[id,'unused fixture']);
+        }
+        const cli = () => execFileSync(process.execPath,['dist/staff/break-glass.js',target,'Named tester','Local recovery test'],{
+          env:{...env,NODE_ENV:'test',FRONTEND_URL:origin,PORT:'3100',COOKIE_SECURE:'false',MAIL_TRANSPORT:'local-outbox',
+            AUTH_SECRET:randomBytes(48).toString('base64url'), MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'), TEST_OUTBOX_DIRECTORY:dir},
+          encoding:'utf8',stdio:'pipe',timeout:15000});
+        expect(cli).toThrow();
+        await db.query('UPDATE staff_assignment SET revoked_at=now() WHERE "userId"=$1',[peer]);
+        expect(cli()).toContain('Recovery recorded');
+        const event=await db.query("SELECT operator,object FROM audit_event WHERE action='last_admin_break_glass'");
+        expect(event.rows[0].object).toBe(target);
+        expect(event.rows[0].operator).toContain('Named tester');
+        expect(fs.readdirSync(dir)).toHaveLength(1);
+      } finally { fs.rmSync(dir,{recursive:true,force:true}); }
       await withApi(url.href, async base => {
         await checkHealth(base, '/health', 200, 'ok');
         await checkHealth(base, '/health/ready', 200, 'ok');
       });
+      await withApi(url.href, async base => {
+        await checkHealth(base, '/health', 200, 'ok');
+        await checkHealth(base, '/health/ready', 503, 'degraded');
+      }, 'redis://127.0.0.1:'+await unusedPort());
     } finally {
       await db.end();
     }

@@ -7,6 +7,8 @@ import { LocalStorage, StoragePort } from './media/storage.js';
 import { LocalOutbox } from './auth/local-outbox.js';
 import { MailPort, TestMailbox } from './auth/mail.js';
 import { AuthSettings } from './auth/settings.js';
+import { StaffController } from './staff/staff.controller.js';
+import { StaffService } from './staff/staff.service.js';
 import { HealthController } from './health.controller.js';
 import { MembershipController } from './organisations/membership.controller.js';
 import { PrismaService } from './prisma.service.js';
@@ -20,8 +22,8 @@ import { MfaController } from './auth/mfa.controller.js';
 import { MfaService } from './auth/mfa.service.js';
 
 @Module({
-  controllers: [HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
-  providers: [{ provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
+  controllers: [StaffController, HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
+  providers: [StaffService, { provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
       config.values.MAIL_TRANSPORT === 'local-outbox' ? new LocalOutbox() : new TestMailbox() },
     { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_FILTER, useClass: SafeErrorFilter }],

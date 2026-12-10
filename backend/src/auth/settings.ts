@@ -13,6 +13,7 @@ const settings = z.object({
   COOKIE_DOMAIN: z.string().regex(/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i).optional(),
   COOKIE_LIFETIME_SECONDS: z.coerce.number().int().min(60).max(2592000).default(86400),
   // Technical validation bounds, not invitation policy. Owner default: seven days.
+  FRESH_MFA_SECONDS: z.coerce.number().int().min(1).max(86400).default(600),
   INVITATION_TTL_SECONDS: z.coerce.number().int().min(60).max(2592000).default(604800),
 });
 

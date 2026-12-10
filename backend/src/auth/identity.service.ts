@@ -1,7 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import * as argon2 from 'argon2';
 import type { Prisma } from '../generated/prisma/client.js';
+import { PermissionService } from '../permissions/permission.service.js';
 import { PrismaService } from '../prisma.service.js';
 import { AuthSettings } from './settings.js';
 import { MailPort, type Purpose } from './mail.js';
@@ -17,7 +18,8 @@ const randomToken = () => randomBytes(32).toString('base64url');
 export class IdentityService {
   private readonly dummy = hashPassword(randomToken());
 
-  constructor(private readonly db: PrismaService, private readonly settings: AuthSettings, private readonly mail: MailPort) {}
+  constructor(private readonly db: PrismaService, private readonly settings: AuthSettings, private readonly mail: MailPort,
+    private readonly permissions: PermissionService) {}
 
   private digest(kind: 'session' | Purpose, raw: string) {
     return createHmac('sha256', this.settings.values.AUTH_SECRET).update(kind + ':' + raw).digest('hex');
@@ -33,10 +35,10 @@ export class IdentityService {
     await tx.$queryRaw`SELECT id FROM auth_user WHERE id = ${id}::uuid FOR UPDATE`;
   }
 
-  private async challenge(tx: Tx, userId: string, purpose: Purpose) {
+  private async challenge(tx: Tx, userId: string, purpose: Purpose, staffAuthorised = false) {
     await tx.authChallenge.deleteMany({ where: { userId, purpose, consumedAt: null } });
     const token = randomToken();
-    await tx.authChallenge.create({ data: { userId, purpose, digest: this.digest(purpose, token),
+    await tx.authChallenge.create({ data: { userId, purpose, staffAuthorised, digest: this.digest(purpose, token),
       expiresAt: new Date(Date.now() + 15 * 60_000) } });
     return token;
   }
@@ -67,6 +69,8 @@ export class IdentityService {
       await this.audit(tx, purpose === 'reset_password' ? 'password_reset_requested' : 'verification_requested', null, user?.id ?? null);
       if (!user || user.status !== 'active') return null;
       if (purpose === 'verify_email' ? user.emailVerifiedAt : !user.emailVerifiedAt) return null;
+      // Staff password recovery links are issued only by a different, freshly assured Administrator.
+      if (purpose === 'reset_password' && await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } })) return null;
       return this.challenge(tx, user.id, purpose);
     });
     if (token) this.deliver(email, purpose, token);
@@ -80,6 +84,8 @@ export class IdentityService {
       await this.lock(tx, record.userId);
       const user = await tx.authUser.findUnique({ where: { id: record.userId } });
       if (!user || user.status !== 'active') throw new BadRequestException();
+      if (purpose === 'reset_password' && !record.staffAuthorised &&
+          await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } })) throw new BadRequestException();
       const changed = await tx.$executeRaw`UPDATE auth_challenge SET "consumedAt" = clock_timestamp()
         WHERE id = ${record.id}::uuid AND purpose = ${purpose} AND "consumedAt" IS NULL AND "expiresAt" > clock_timestamp()`;
       if (changed !== 1) throw new BadRequestException();
@@ -92,6 +98,18 @@ export class IdentityService {
         await this.audit(tx, 'password_reset_completed', user.id, record.id);
       }
     });
+  }
+
+  async invalidatePassword(tx: Tx, userId: string) {
+    await this.replacePassword(tx, userId, randomToken());
+  }
+
+  async recoveryChallenge(tx: Tx, userId: string) {
+    return this.challenge(tx, userId, 'reset_password', true);
+  }
+
+  sendRecovery(email: string, token: string) {
+    this.deliver(email, 'reset_password', token);
   }
 
   private async replacePassword(tx: Tx, userId: string, password: string) {
@@ -184,14 +202,19 @@ export class IdentityService {
     });
   }
 
-  // Internal capability only. Staff authorization and its HTTP endpoint belong to 2.2b.
-  async suspend(userId: string, actor: string) {
+  // Reader suspension stays internal until the Reader Management package.
+  async suspend(userId: string, subject: Subject) {
     await this.db.$transaction(async tx => {
+      await this.permissions.lockActor(tx, subject);
       await this.lock(tx, userId);
+      await this.permissions.require(subject, 'reader.suspend', tx);
+      if (await tx.staffAssignment.count({ where: { userId, revokedAt: null } })) throw new ForbiddenException();
+      const prior = await tx.authUser.findUniqueOrThrow({ where: { id: userId } });
       await tx.authUser.update({ where: { id: userId }, data: { status: 'suspended' } });
       await tx.authSession.deleteMany({ where: { userId } });
       await tx.authChallenge.deleteMany({ where: { userId, consumedAt: null } });
-      await this.audit(tx, 'account_suspended', actor, userId);
+      await tx.auditEvent.create({ data: { action: 'account_suspended', actor: subject.userId, object: userId,
+        oldValues: { status: prior.status }, newValues: { status: 'suspended' } } });
     });
   }
 }

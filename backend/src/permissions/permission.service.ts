@@ -2,13 +2,15 @@ import { ForbiddenException, Injectable, NotFoundException, UnauthorizedExceptio
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma.service.js';
 import type { Subject } from '../auth/identity.service.js';
-import { clientAllows, READER_PERMISSIONS, staffAllows, type OrganisationPermission } from './catalogue.js';
+import { AuthSettings } from '../auth/settings.js';
+import { StepUpRequired, sensitivePermissions } from './fresh-mfa.js';
+import { hasRecentMfa, clientAllows, READER_PERMISSIONS, staffAllows, type OrganisationPermission } from './catalogue.js';
 
 type Store = Prisma.TransactionClient;
 
 @Injectable()
 export class PermissionService {
-  constructor(private readonly db: PrismaService) {}
+  constructor(private readonly db: PrismaService, private readonly config: AuthSettings) {}
 
   async load(subject: Subject, db: Store = this.db) {
     const session = await db.authSession.findFirst({
@@ -36,8 +38,18 @@ export class PermissionService {
     return session.restricted || (session.user.staffAssignments.length > 0 && !this.isAssured(session));
   }
 
+  requireFresh(session: Awaited<ReturnType<PermissionService['load']>>) {
+    if (!this.isAssured(session) || !hasRecentMfa(session.mfaVerifiedAt, new Date(), this.config.values.FRESH_MFA_SECONDS * 1000)) {
+      throw new StepUpRequired();
+    }
+  }
+
   async require(subject: Subject, permission: string, db: Store = this.db) {
     const session = await this.load(subject, db);
+    if (sensitivePermissions.has(permission) &&
+        (permission === 'reader.export' || session.user.staffAssignments.some(a => staffAllows(a.role, permission)))) {
+      this.requireFresh(session);
+    }
     if (this.isRestricted(session)) throw new ForbiddenException();
     // Personal capabilities come from the Reader identity, never from staff grants.
     if ((READER_PERMISSIONS as readonly string[]).includes(permission) || permission === 'public.read') return;

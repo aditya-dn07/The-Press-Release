@@ -97,7 +97,7 @@ export class MfaService {
     return this.db.$transaction(async tx => {
       const session = await this.permissions.lockActor(tx, subject);
       this.staff(session);
-      if (await this.active(tx, subject.userId)) this.requireAssured(session);
+      if (await this.active(tx, subject.userId)) this.permissions.requireFresh(session);
       // An active credential and its codes are untouched until an assured confirm.
       await tx.mfaCredential.deleteMany({ where: { userId: subject.userId, state: 'pending' } });
       const id = randomUUID(), secret = new Secret({ size: options.secretBytes });
@@ -113,7 +113,7 @@ export class MfaService {
   confirm(subject: Subject, ip: string, code: string) {
     return this.attempt(subject, ip, async (tx, session) => {
       const active = await this.active(tx, subject.userId);
-      if (active) this.requireAssured(session);
+      if (active) this.permissions.requireFresh(session);
       const pending = await tx.mfaCredential.findUnique({ where: { userId_state: { userId: subject.userId, state: 'pending' } } });
       if (!pending || Date.now() - +pending.createdAt > options.pendingLifetimeMs || !await this.consumeTotp(tx, pending, code)) return null;
       if (active) await tx.mfaCredential.delete({ where: { id: active.id } });

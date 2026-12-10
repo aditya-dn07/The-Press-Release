@@ -24,8 +24,12 @@ export class PermissionGuard implements CanActivate {
     const restricted = this.permissions.isRestricted(session);
     req.access = { restricted, assuranceLevel: restricted ? 'password' : session.assuranceLevel,
       mfaVerifiedAt: restricted ? null : session.mfaVerifiedAt };
-    if (restricted && !this.reflector.getAllAndOverride<boolean>(RESTRICTED_ALLOWED, targets)) throw new ForbiddenException();
+
     const required = this.reflector.getAllAndOverride<Requirement>(REQUIRED, targets);
+    if (restricted && !this.reflector.getAllAndOverride<boolean>(RESTRICTED_ALLOWED, targets)) {
+      if (required && !required.organisationParam) await this.permissions.require(req.subject, required.permission);
+      throw new ForbiddenException();
+    }
     if (required?.organisationParam) {
       const id = req.params[required.organisationParam];
       // Invalid IDs have the same private-resource response as missing IDs.

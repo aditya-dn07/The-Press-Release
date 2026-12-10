@@ -16,6 +16,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "node dist/seed.js && node dist/seed-demo.js",
     "outbox": "node dist/staff/read-outbox.js",
+    "staff:break-glass": "node dist/staff/break-glass.js",
     "staff:bootstrap": "node dist/staff/bootstrap-first-admin.js",
     "pretest": "npm run build",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch **/test/*.spec.cjs",

@@ -38,9 +38,10 @@ async function main() {
       if (!eligible.length) throw new Refusal('An active, verified account is required.');
 
       await tx.staffAssignment.create({ data: { userId: id, role: 'administrator' } });
+      await tx.authChallenge.deleteMany({ where: { userId: id, purpose: 'reset_password', consumedAt: null } });
       await tx.authSession.deleteMany({ where: { userId: id } });
       // Out-of-band operator action: the recipient is the object, never the actor.
-      await tx.auditEvent.create({ data: { action, object: id } });
+      await tx.auditEvent.create({ data: { action, object: id, oldValues: { roles: [] }, newValues: { roles: ['administrator'] } } });
     }, { isolationLevel: 'ReadCommitted' });
   } finally {
     await db.$disconnect();

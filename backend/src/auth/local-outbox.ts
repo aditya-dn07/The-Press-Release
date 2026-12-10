@@ -7,7 +7,7 @@ import { MailPort, type AuthMessage } from './mail.js';
 export const outboxDirectory = fileURLToPath(new URL('../../.local/outbox/', import.meta.url));
 
 export class LocalOutbox extends MailPort {
-  constructor(private readonly directory = outboxDirectory) {
+  constructor(private readonly directory = (process.env.NODE_ENV === 'test' && process.env.TEST_OUTBOX_DIRECTORY) || outboxDirectory) {
     super();
     if (!['development', 'test'].includes(process.env.NODE_ENV ?? '')) throw new Error('Local outbox disabled');
   }

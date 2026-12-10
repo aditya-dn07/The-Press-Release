@@ -32,6 +32,7 @@ model Industry {
 }
 
 model AuthUser {
+  verificationDecisions OrganisationVerificationDecision[]
   releaseVersionRows ReleaseVersion[]
   mediaAssetRows MediaAsset[]
   reviewRecordRows ReviewRecord[]
@@ -86,6 +87,7 @@ model AuthSession {
 }
 
 model AuthChallenge {
+  staffAuthorised Boolean @default(false)
   id         String    @id @default(uuid()) @db.Uuid
   userId     String    @db.Uuid
   user       AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -127,6 +129,7 @@ enum ClientRole {
 }
 
 model Organisation {
+  verificationDecisions OrganisationVerificationDecision[]
   isDemo Boolean @default(false)
   rejectionReason String?
   releaseRows Release[]
@@ -629,4 +632,19 @@ model ReleaseTag {
   tag Tag @relation(fields: [tagId], references: [id], onDelete: Restrict)
   @@id([releaseId, tagId])
   @@index([tagId, releaseId])
+}
+
+model OrganisationVerificationDecision {
+  id             String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organisationId String @db.Uuid
+  reviewerId     String @db.Uuid
+  previousStatus OrganisationVerification
+  status         OrganisationVerification
+  evidenceNote   String
+  rejectionReason String?
+  decidedAt      DateTime @default(now()) @db.Timestamptz(6)
+  organisation   Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  reviewer       AuthUser @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([organisationId, decidedAt])
 }

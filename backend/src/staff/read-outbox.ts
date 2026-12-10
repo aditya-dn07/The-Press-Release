@@ -1,12 +1,12 @@
 import 'dotenv/config';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { outboxDirectory } from '../auth/local-outbox.js';
 
 if (!['development', 'test'].includes(process.env.NODE_ENV ?? '')) throw new Error('Local outbox disabled');
 const [id] = process.argv.slice(2);
 if (id && !/^[a-f0-9-]{36}$/.test(id)) throw new Error('Expected a message UUID');
-const files = readdirSync(outboxDirectory, { throwIfNoEntry: false }) ?? [];
+const files = existsSync(outboxDirectory) ? readdirSync(outboxDirectory) : [];
 for (const file of files.filter(name => /^[a-f0-9-]{36}\.json$/.test(name))) {
   if (id && file !== id + '.json') continue;
   const message = JSON.parse(readFileSync(join(outboxDirectory, file), 'utf8'));
