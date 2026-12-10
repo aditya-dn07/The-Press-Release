@@ -9,7 +9,7 @@ export default function Header() {
       <Link prefetch={false} href="/industries">Industry</Link><Link prefetch={false} href="/locations">Location</Link></nav>
     <form action="/press-releases" role="search"><label className="sr-only" htmlFor="header-search">Search releases</label>
       <input id="header-search" type="search" name="q" maxLength={160} placeholder="Search releases" /><button>Search</button></form>
-    <Link prefetch={false} className="submit-link" href="/how-it-works">Submit Release</Link>
+    <Link prefetch={false} className="submit-link" href="/client/start">Submit Release</Link>
     <AccountMenu/>
   </div></header>;
 }

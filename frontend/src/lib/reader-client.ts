@@ -17,7 +17,9 @@ export async function request<T>(path:string,method="GET",body?:unknown):Promise
   const res=await fetch("/api/"+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
   if(!res.ok)throw new Error(res.status===401?"Please sign in again.":res.status===403?"This action is unavailable. Accounts with staff access or company membership should contact support.":res.status===429?"Too many requests. Please wait and retry.":"The request failed. Check your details and try again.");
   if(res.status===204)return undefined as T;
-  const data=await res.json();
+  const text=await res.text();
+  if(!text)return undefined as T;
+  const data=JSON.parse(text);
   if(data.csrfToken)csrfToken=data.csrfToken;
   return data;
 }

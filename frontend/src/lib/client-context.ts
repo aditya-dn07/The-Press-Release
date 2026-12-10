@@ -1,0 +1,22 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { apiOrigin } from "./public-api";
+export type ClientContext = {
+  member: boolean;
+  role?: string;
+  name?: string;
+  slug?: string;
+  status?: string;
+};
+export async function clientContext(owner = false) {
+  const res = await fetch(apiOrigin() + "/client/context", {
+    headers: { cookie: (await cookies()).toString() },
+    cache: "no-store",
+  });
+  if (res.status === 401) redirect("/login?returnTo=/client/start");
+  if (!res.ok) throw Error("Client context unavailable");
+  const result: ClientContext = await res.json();
+  if (owner && result.role !== "client_owner") redirect("/client");
+  return result;
+}

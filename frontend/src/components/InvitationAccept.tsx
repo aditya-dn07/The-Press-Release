@@ -1,0 +1,57 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useReader } from "./ReaderSession";
+import { request } from "@/lib/reader-client";
+export default function InvitationAccept({
+  organisation,
+}: {
+  organisation: string;
+}) {
+  const token = useRef(""),
+    { me, ready } = useReader(),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  useEffect(() => {
+    token.current = location.hash.slice(1);
+    history.replaceState(null, "", location.pathname);
+  }, []);
+  if (!ready) return <p role="status">Loading…</p>;
+  if (!me)
+    return (
+      <>
+        <p>
+          Sign in with the invited, verified email address, then reopen the
+          invitation link.
+        </p>
+        <Link href="/login">Log in</Link>
+      </>
+    );
+  return (
+    <>
+      <button
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await request(
+              "organisations/" + organisation + "/invitations/accept",
+              "POST",
+              { token: token.current },
+            );
+            location.assign("/client");
+          } catch {
+            setMessage(
+              "Invitation could not be accepted. Check the email address, expiry and existing membership.",
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        Accept Contributor invitation
+      </button>
+      <p role="status">{message}</p>
+    </>
+  );
+}

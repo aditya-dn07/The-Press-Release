@@ -3,7 +3,7 @@ async function proxy(request:Request,{params}:{params:Promise<{path:string[]}>})
   const segments=(await params).path;
   if(segments.some(s=>!/^[-a-zA-Z0-9_]+$/.test(s)))return new Response(null,{status:404});
   const path=segments.join("/");
-  if(!/^(health(?:\/ready)?|me|auth\/(register|login|verify-email|verification\/resend|password-reset\/(request|confirm)|logout|sessions(?:\/[a-f0-9-]+)?)|reader(?:\/.*)?)$/.test(path))return new Response(null,{status:404});
+  if(!/^(health(?:\/ready)?|me|auth\/(register|login|verify-email|verification\/resend|password-reset\/(request|confirm)|logout|sessions(?:\/[a-f0-9-]+)?)|reader(?:\/.*)?|client(?:\/.*)?|organisations\/[a-f0-9-]+\/invitations\/accept)$/.test(path))return new Response(null,{status:404});
   const write=!["GET","HEAD"].includes(request.method);
   const expectedOrigin=new URL(request.url).protocol+"//"+request.headers.get("host");
   if(write&&request.headers.get("origin")!==expectedOrigin)return new Response(null,{status:403});
