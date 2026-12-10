@@ -1,0 +1,178 @@
+# V3 repository audit
+
+10 December 2026 · local branch `feature/spec-v3-local` · application baseline `b3167b3`.
+
+The [specification](The_Press_Release_EIN_Functional_Development_Specification_V3.pdf) is Version 3.0 dated 7 December 2026. All 25 pages, including §§3A–3C and 11A–11D, were read. The Downloads and repository copies have SHA-256 `08a079cfef9dc66b64507aa060bfcc8648a92d9ba3d0d97a622c4a5259559d40`. The approved scope of this run ends with baseline quality repairs and a plan.
+
+## Differences from the spec's baseline audit
+
+- **Layout and backend.** Git records the frontend relocation at `1a79ca1`. Both app roots already have independent lockfiles. Nest exposes 29 HTTP method/path combinations. PostgreSQL has 15 Prisma models and nine SQL migrations. The seed inserts 16 NZ regions and two explicitly labelled placeholder industries. The deployed environment is outside the evidence.
+- **Identity and staff.** The thin Nest session implementation, one-time first-Administrator command, verified-Reader activation, tenant guards, Owner/Contributor invitations, TOTP, backup codes and restricted-session rotation are implemented. The headlines in the older backend README and early PR notes lag the code. The [2.2b closeout](32-pr-2-2b-closeout-verification.md) supersedes the earlier MFA blocker. A Contributor invitation does not provision staff.
+- **Public site.** The 14 original public URLs still exist. The archive and featured pages contain identical nine-item `allArticles` declarations (SHA-256 `5455a427d39d9b1a6ddfdabce05de7d3b249b33878ae4e2ecda0e508f3bf161b` over the LF-normalized array body). They render cards without article destinations. No release table or public content API backs the stories. Eleven source occurrences of bare-hash links include five in the shared footer. A prototype presented as public news cannot establish the Published-only invariant.
+- **Tests and quality.** Jest unit and PostgreSQL/HTTP integration suites now exist. Frontend TypeScript passed at the baseline. Frontend ESLint still reported exactly 35 errors and 25 warnings. Unlike the PDF snapshot, the repository has also recorded historical pre/post-move builds in [the relocation verification](19-phase-2b-verification.md). In this run a local-only baseline build with an empty Google Fonts response fixture exited 1 on all three font imports. See [current verification](STATUS.md) for commands, repairs and results.
+- **Plans versus implementation.** The numbered documents, ADRs and HTML wireframes cover many later workflows. They are evidence of decisions, designs or historical runs. A policy predicate, permission key, wireframe, static page or old test transcript alone cannot establish a working product workflow.
+
+## Requirement matrix
+
+Implemented means the stated slice exists in the application. Partial identifies the working subset. Missing means the corresponding runtime capability was absent from the inspected controllers, schema or pages. Broken means an exposed control, promise or baseline check failed its purpose. Evidence paths below use `app/` for `frontend/src/app/`, `api/` for `backend/src/`, `tests/` for `backend/test/` and `schema` for `backend/prisma/schema.prisma`. A schema or module entry in a Missing row identifies where absence was checked. Current execution evidence and limits are in [STATUS](STATUS.md). P2–P6 refer to the proposed packages in [the plan](IMPLEMENTATION_PLAN.md).
+
+| Requirement | Spec section | Status | Evidence (file paths) | Action |
+|---|---|---|---|---|
+| Anonymous public reading without registration | 3, 3A, 3B | Implemented | app/page.tsx, app/article/page.tsx | Retain guest access when switching to records. |
+| Home with latest/featured, taxonomy entry points, search and submit | 3, 15 | Partial | app/page.tsx, frontend/src/components/Header.tsx | P3 source all sections from the API and connect CTAs. |
+| Archive, newest first, stable pagination, empty/error states | 3, 15 | Broken | app/press-releases/page.tsx | The visible paging controls have no handlers. Add URL-backed paging with a deterministic tie-breaker. |
+| Combined search over title, body, company and tags with dates, location and industry | 3 | Missing | app/press-releases/page.tsx, api/app.module.ts, schema | P3 implement indexed query, validation, mixed filters, sort and shareable URLs. |
+| Staff-curated featured subset | 3, 5, 15 | Broken | app/featured/page.tsx, app/press-releases/page.tsx | Read published, explicitly featured records. P5 adds controlled curation. |
+| NZ industry and location directory, including country/region/city and stable detail URLs | 3, 15 | Partial | app/industries/page.tsx, app/locations/page.tsx, api/seed.ts | Replace hash destinations and static counts with taxonomy queries and metadata. |
+| Correct card destinations and unique article detail with body, byline, media, related and share links | 3, 15 | Broken | app/article/page.tsx, app/page.tsx, frontend/src/components/Footer.tsx | Replace the single example and obsolete HTML/fragment links with canonical slugs. |
+| Published-only visibility across every public surface | 3, 6, 9, 10 | Missing | schema, api/app.module.ts, app/article/page.tsx | P2/P3 shared public query; P6 validates the approved version again at execution. |
+| Company newsroom, stable slug, verified/active company, editable and moderated profile, chronological archive | 3, 4, 7 | Missing | schema (Organisation), api/organisations/organisation.controller.ts | P2/P3/P4/P5 add profile, eligibility and public read model. |
+| All/category RSS, optional newsletter and lifecycle notifications | 3, 4, 6 | Missing | api/auth/mail.ts, api/app.module.ts, app/ | Mock auth mail handles challenges and invitations only. Add feeds, separate opt-in and local outbox. |
+| Canonical, per-release title/description, social metadata, Article JSON-LD and sitemap | 3 | Partial | app/layout.tsx, app/featured/layout.tsx, app/article/page.tsx | Static section titles exist. P3 generate article metadata and sitemap from published records. |
+| Mobile, keyboard and assistive navigation | 3, 13 | Partial | frontend/src/components/Header.tsx, app/globals.css, app/press-releases/page.tsx | Navigation landmarks and responsive CSS exist; verify keyboard menu, focus restoration and assistive use. |
+| Public help, FAQ, terms, privacy, editorial guidelines, complaints | 3, 15 | Partial | app/{contact,faqs,editorial-guidelines,terms,privacy}/page.tsx | Link a functioning complaints channel and reconcile policy with approved data and publishing practices. |
+| Registration, verification, login/logout, password recovery API | 3A, 4, 11B, 13 | Implemented | api/auth/{auth.controller,identity.service}.ts, tests/auth.e2e.cjs | Reuse for every panel. Browser forms and operator-accessible mock email remain below. |
+| Login/register/reset/verify, account menu, session-aware panels | 3A, 4, 11A, 15 | Missing | app/, frontend/src/components/Header.tsx, docs/wireframes/login.html | P3 connect the existing APIs; enforce panel access on the server. |
+| Editable Reader profile, optional avatar/location, privacy controls | 3A, 3C, 10 | Partial | schema (AuthUser), api/auth/auth.controller.ts | Name/email and verification exist; add ReaderProfile, update flow and user-selected timezone. |
+| Bookmark from card/detail, resume after login, confirm after success, retry/unsave, cross-device list | 3A, 3B, 3C, 11B | Missing | schema, api/permissions/catalogue.ts, app/article/page.tsx | Add session-owned unique user/release pair, availability check, idempotent writes, safe return target and private UI. |
+| Follow/unfollow company, industry or location | 3A, 3B, 3C | Missing | schema, api/permissions/catalogue.ts | Enforce valid targets, unique relationships and session ownership. |
+| Preferences, alert frequency, separate newsletter consent and withdrawal | 3A, 3C | Missing | schema, api/auth/auth.controller.ts | Add preferences and dated ConsentEvent records; registration grants no consent. |
+| Reader dashboard, saved/following/preferences/profile and simple interests feed | 3A, 15 | Missing | app/, docs/02-decision-log.md, docs/wireframes/reader.html | P3 deliver panels; resolve simple feed versus existing deferred ranking decision. |
+| Session management | 3C, 11B | Implemented | api/auth/auth.controller.ts, tests/auth.e2e.cjs | Keep own-session listing, revocation, logout-everywhere and reset invalidation. |
+| Account access/export/deletion and retention controls | 3C | Missing | schema, api/permissions/catalogue.ts, docs/14-privacy-data-map.md | P3 owner-scoped export/deletion with approved treatment of memberships and immutable audit. |
+| Private named lists, optional clearable history and advanced recommendation/engagement | 3A, 3C | Missing | schema, docs/05-implementation-plan.md | Deferred beyond Phase 6. |
+| Same identity becomes a publisher; saved data retained | 3A, 3B, 4, 11B | Partial | api/organisations/organisation.service.ts, tests/auth.e2e.cjs | Same-ID activation and idempotency exist. Add UI and prove retention against real bookmarks. |
+| Organisation creation, scoped membership, verification decisions and team administration | 4, 5, 8 | Implemented | api/organisations/{membership.controller,organisation.service,team.service}.ts, tests/{auth,publisher-smoke}.e2e.cjs | Keep pending/verified checks, Owner-only invitations/grants and immediate revocation. |
+| Full organisation business profile, contact library/boilerplate, newsroom settings | 4, 10 | Partial | schema, api/organisations/organisation.controller.ts | Name and verification exist. Add authorised edits, media, contacts and public profile fields. |
+| Client dashboard, my releases, search/status counts, duplicate/edit and reports | 4, 15 | Missing | app/, schema, docs/wireframes/client.html | P4 scope dashboard and all private release queries to membership. |
+| Editor steps 1–2, basics and controlled story | 4 | Missing | docs/wireframes/editor-{1,2}.html, schema | Persist required fields, byline, body, quote, boilerplate and contact. |
+| Step 3, media library, captions/alt, type/size/rights and supported video | 4, 10 | Missing | docs/wireframes/editor-3.html, api/app.module.ts | Use private local uploads, content checks and rights declarations. |
+| Steps 4–6, classification, eligible destinations and SEO/share preview | 4 | Missing | docs/wireframes/editor-{4,5,6}.html, schema | Persist taxonomy and SEO; enforce configurable limits and owned-site-only targeting in API. |
+| Step 7, explicit save/reopen, private share preview, declarations and immutable submission | 4, 9 | Missing | docs/wireframes/editor-7.html, api/organisations/release-policy.ts, schema | P4 implement safe concurrent updates, expiring preview and transactional version submission. |
+| In-app and email submission/review/change/approval/schedule/publication alerts | 4, 5 | Missing | api/auth/mail.ts, schema | Record and retry real local handoffs keyed to lifecycle events. |
+| Filtered review queue, assignment, review links/media/verification, compare versions | 5, 9 | Missing | docs/wireframes/{queue,review}.html, schema | P5 add scoped queue/workspace and version-bound checklist. |
+| Approve, require changes with comments, reject with reason, escalate and client response | 5, 9 | Missing | api/permissions/catalogue.ts, schema | P5 enforce transitions, mandatory reasons, audit and immutable decision history. |
+| Edit metadata, feature/unfeature, archive, withdraw, retry | 5 | Missing | api/permissions/catalogue.ts, api/app.module.ts | Add named staff controls and tested visibility invalidation. |
+| Client verification/suspension, flags and authorised users | 5, 8 | Partial | api/organisations/{organisation,team}.service.ts, api/auth/identity.service.ts | Existing verification, team actions and internal suspension. P5 add authorised staff workspace, flags and recovery/restore after policy. |
+| Taxonomy, homepage curation, guidelines and newsroom moderation | 5 | Missing | api/seed.ts, app/editorial-guidelines/page.tsx, schema | P5 add audited management and versioned common policy. |
+| Audit of sensitive actions; version-linked reasons, diffs and audit viewer | 5, 8, 10 | Partial | schema (AuditEvent), backend/prisma/migrations/202612090002_auth_core/migration.sql, tests/auth.e2e.cjs | Preserve atomic, append-only audit; add safe before/after data, object/version links and guarded viewer. |
+| UTC storage and display in user timezone, default Pacific/Auckland | 5, 9 | Partial | schema (Timestamptz), api/seed.ts, app/article/page.tsx | Add user preference, explicit conversion and DST acceptance cases. |
+| Reader Management, aggregate-first reporting, restricted account search/status, suspend/restore, logged privileged access and exports | 3C, 5, 8 | Partial | api/permissions/catalogue.ts, api/auth/identity.service.ts, tests/permissions.spec.cjs | Guarded product endpoints, aggregates, logged access and UI missing. Staff permissions exclude private saves/history. |
+| Stage 1 owned publication and five-field report | 6, 7 | Missing | schema, api/app.module.ts, docs/wireframes/receipt.html | P6 generate permalink, time, status, categories and newsroom from committed publication. |
+| Factual distribution statements and evidence-based metrics | 6, 7, 15 | Broken | app/{page,why-us/page,pricing/page,faqs/page}.tsx, docs/11-copy-claims-register.md | Remove unsupported reach, rankings, network and price claims in approved copy work; never infer audience from a URL. |
+| Destination/agreement, target selection, attempts/errors, placement evidence and status | 6, 7, 10 | Missing | schema, docs/12-data-model.md | Inert data contracts only through P6. Partner directory, feeds and international expansion need separate approval. |
+| Configurable packages, server entitlements and limits | 4, 7, 10 | Missing | app/pricing/page.tsx, schema, api/app.module.ts | P2/P4 clearly labelled placeholders; enforce draft/submission checks. |
+| Checkout/webhook, credit ledger, invoices/refunds, finance and package administration | 5, 7, 10 | Missing | schema, backend/package.json, app/pricing/page.tsx | Model seams only; Phase 7 implementation and commercial decisions deferred. |
+| External outcome report, verified placement, PDF/CSV download, ready notice and consented metrics | 6, 7, 13 | Missing | schema, docs/12-data-model.md | Defer partner exports/analytics. Stage 1 email and receipt report only actual owned events. |
+| Named Reader, Owner, Contributor, Editor, Administrator role boundary | 8, 11B | Implemented | api/permissions/{catalogue,permission.guard,permission.service}.ts, schema, tests/permissions.spec.cjs | Keep deny-by-default capabilities; verify against each new domain route. Visitor is unauthenticated. Finance/Support are optional and ungranted. |
+| Secure sessions, verified identity, Argon2id, HttpOnly cookies, origin/CSRF checks, rotation, expiry and rate limits | 8, 11B | Implemented | api/auth/{settings,identity.service,http-security}.ts, api/application.ts, tests/{auth.e2e,auth-settings.spec}.cjs | Retain single-instance local throttling and transactional revocation. Shared throttling/proxy trust remain operational decisions. |
+| Named first Administrator bootstrap and MFA before staff privileges | 8, 11B | Implemented | api/staff/bootstrap-first-admin.ts, api/auth/{mfa.service,mfa-crypto}.ts, tests/auth.e2e.cjs | Retain one-time local command, restricted session upgrade, TOTP and single-use backup codes. |
+| Additional staff invitations/grants, recovery, fresh-factor policy | 8, 11B | Partial | schema (StaffAssignment), api/permissions/catalogue.ts, docs/28-pr-2-2b-scope-and-decisions.md | No staff self-registration. Gate provisioning, grant/revoke and supervised recovery on named authority. |
+| Tenant restrictions on each read/write, assigned-release access | 8, 13 | Partial | api/permissions/permission.guard.ts, api/organisations/{team.service,release-policy}.ts | Existing organisation resources enforce scope. Add assignment and tenant predicates to release/media/report queries and tests. |
+| Enforced lifecycle from Draft to Submitted, In Review, Changes Requested, Resubmitted, Approved, Scheduled, Published, Rejected, Withdrawn | 9 | Missing | schema, api/organisations/release-policy.ts, docs/12-data-model.md | Persist versioned transitions; the submit permission predicate does not execute a transition. |
+| Publish now, future schedule, cancel, retry, idempotent lock, re-check approval, withdrawal reason and notification | 5, 9, 11, 13 | Missing | api/app.module.ts, backend/compose.yaml, backend/package.json | P6 worker verifies current approval/version and schedule atomically; test duplicate jobs, edit/withdraw/cancel races and NZ DST. |
+| User, credential, session, MFA and memberships | 10 | Implemented | schema, backend/prisma/migrations/, tests/foundation.e2e.cjs | Extend existing IDs and FK relationships. Explicit product last-activity reporting remains open. |
+| Release, immutable revision, one canonical record shared by all surfaces | 10 | Missing | schema, app/{page,press-releases/page,featured/page,article/page}.tsx | P2 add domain model, P3 public projection, P4 client view. |
+| Industry/region, country/city, topics/tags and release joins | 10 | Partial | schema (Industry, Region), api/seed.ts | Preserve seeded keys; add approved taxonomy, location hierarchy and relations. |
+| MediaAsset, Review, Schedule/PublishJob, Notification | 10 | Missing | schema, docs/12-data-model.md | Add relational records and constraints in dependency order. |
+| Package/Entitlement, Payment/Credit ledger and partner target/delivery/placement entities | 10 | Missing | schema, docs/12-data-model.md | Draft additive data contracts, defer financial rules and partner execution. |
+| ReaderProfile, Bookmark, Follow, ReaderPreference, ConsentEvent | 10 | Missing | schema, api/permissions/catalogue.ts | Add relations and uniqueness without duplicating AuthUser. |
+| Next/TypeScript/Tailwind frontend, Nest/TypeScript REST API, PostgreSQL/Prisma, independent roots and locks | 11, 11A | Implemented | frontend/package{,-lock}.json, backend/package{,-lock}.json, backend/prisma.config.ts, backend/nest-cli.json | Preserve layout, migration lineage and both applications' independent lockfiles. |
+| Single frontend with three protected panels and business logic in Nest | 11, 11A | Partial | frontend/src/app/, api/app.module.ts, docs/06-page-map.md | Add missing features incrementally in existing roots; directory names alone require no migration. |
+| Local auth mail port, storage/payment adapter boundaries and usable dev outbox | 11, 11A | Partial | api/auth/mail.ts, api/auth/settings.ts, docs/adr/ADR-003-media-storage.md | Mailbox accessible through test injection. Add local operator outbox, file storage and inert payment adapter. |
+| Local PostgreSQL, Redis, BullMQ and independent worker | 11, 11C | Partial | backend/compose.yaml, backend/package.json | Keep working PostgreSQL; add Redis in P2 and independent worker in P6. |
+| Health, validated env, secrets on server, app-local examples | 11A–11C | Partial | api/{main,health.controller,config}.ts, backend/.env.example, .gitignore | API reads PORT/binds all interfaces, readiness checks DB. Supply frontend example, proxy config and worker settings with dummy values. |
+| Exact CORS, cookie/session security, same-origin proxy and browser acceptance | 11B | Partial | api/application.ts, api/auth/http-security.ts, frontend/next.config.ts, tests/foundation.e2e.cjs | Preserve exact-origin credentials/CSRF; add local rewrite and browser round trip. |
+| Deployment contract, API/worker roots, separate environments and migration executor | 11C | Partial | docs/15-environments-and-ops.md, backend/{package.json,prisma.config.ts}, docs/adr/ADR-007-deployment-and-environments.md | Draft disabled blueprint/config locally; hosted state unverified and outside this run. |
+| Local branch gates, CI/path filters, compatible migrations, health smoke, rollback/backups and promotion | 11D | Partial | docs/{15-environments-and-ops,16-monorepo-migration-plan,21-promotion-plan}.md, tests/foundation.e2e.cjs | Add local CI definition and upgrade/restore rehearsals. Staging/production, filter behavior and rollback are unverified. |
+| Auth/MFA, expired/blocked sessions and transaction rollback tests | 13 | Implemented | tests/{auth.e2e,auth-settings.spec,mfa-crypto.spec,publisher-smoke.e2e}.cjs | Run against disposable local PostgreSQL; retain cases for every added grant. |
+| Client A/B isolation, Contributor billing/admin denial, Editor global-role denial | 13 | Partial | tests/{permissions.spec,auth.e2e,publisher-smoke.e2e,release-policy.spec}.cjs | Catalogue and organisation HTTP checks exist. Add real release read/edit/assigned content and eventual protected routes. |
+| Draft/editor and review tests, transitions, immutable versions, queue appears once | 13 | Missing | tests/, schema | P4/P5 add API, DB and browser cases for validation, workflow and concurrent retries. |
+| DST, past times, retries, cancellation, unique publication, Approved/Published-only checks, withdrawal | 13 | Missing | tests/, backend/package.json | P3 test private records across discovery; P6 verify real worker and invalidation. |
+| Combined search/filter, stable pages, invalid/empty/error/mobile cases | 13 | Missing | tests/, frontend/package.json | P3 integration tests and browser coverage. |
+| Reader guest resume, private/idempotent bookmarks, two devices, opt-out, unavailable articles, retained data on activation | 13 | Missing | tests/auth.e2e.cjs, schema | Activation test proves identity continuity; add assertions over actual Reader records. |
+| Payments, partner outcomes, report reconciliation including CSV/PDF | 13 | Missing | tests/, schema | Test owned report by P6. Defer payment/partner tests with their phases. |
+| Security, backup/incident, browser/device, accessibility, performance, secret handling | 13 | Partial | api/auth/http-security.ts, tests/scan-secrets.cjs, docs/15-environments-and-ops.md | Run current local checks; upload, restore, accessibility, performance and incident exercises remain. |
+| Lint, typecheck, build and automated tests | 13 | Partial | frontend/package.json, backend/package.json, docs/STATUS.md | See dated baseline and recheck; frontend lacked a test suite at baseline. |
+| How it works, Why us and FAQs describe actual workflow/reach | 15 | Broken | app/{how-it-works,why-us,faqs}/page.tsx, docs/11-copy-claims-register.md | Correct operational and unsubstantiated claims with owner review. |
+| Pricing shows approved entitlements | 15 | Broken | app/pricing/page.tsx, app/page.tsx | Static amounts, allowances and selection CTAs lack backing. Use clearly labelled placeholders pending approval. |
+| Contact submits validated message, consent and success/failure | 15 | Broken | app/contact/page.tsx | Form only prevents default. Connect to a local mail adapter and handle failures. |
+| Public guidelines and staff policy agree; terms/privacy reflect real data practices | 15 | Partial | app/{editorial-guidelines,terms,privacy}/page.tsx, docs/14-privacy-data-map.md | Agree policy/version and obtain owner/legal review. |
+| Protected Reader, Client, Admin, editor, queue, reports/settings routes | 15 | Missing | app/, docs/06-page-map.md, docs/wireframes/ | Implement on existing Nest boundaries in P3–P6. |
+
+## Inventory
+
+The appendix enumerates tracked application files at the starting commit. Package lockfiles are the complete per-package, version, integrity and transitive dependency inventories; optional platform packages are included in lock counts. Generated clients, build output, caches and private environment values are excluded.
+
+### Browser routes and inline components
+
+All 14 routes are App Router pages. Home contains NewsCard, ReleaseCard, SidebarCard and, at baseline, unused CubeCard/recentNewsCards. Its other inline data are listLayoutCards, recentReleasesData and sidebarCardsData. Featured and All Press Releases each define a separate NewsCard and allArticles. Industries, Locations and FAQs each have a local array. The remaining pages embed story, policy, price or contact values in markup. Shared components are Header and Footer. Layouts, CSS, images, favicon and converter are listed below. There are no dynamic path segments, public API handlers, client service modules or protected route groups at the baseline.
+
+### HTTP routes in the running backend source
+
+| Controller under backend/src | Methods and paths |
+|---|---|
+| auth/auth.controller.ts | POST /auth/register, /auth/verification/resend, /auth/verify-email, /auth/login, /auth/password-reset/request, /auth/password-reset/confirm, /auth/password/change, /auth/logout, /auth/logout-everywhere. GET /me, /auth/sessions. DELETE /auth/sessions/:id. |
+| auth/mfa.controller.ts | POST /auth/mfa/enrol/begin, /auth/mfa/enrol/confirm, /auth/mfa/verify, /auth/mfa/backup-codes/regenerate. |
+| health.controller.ts | GET /health, /health/ready. |
+| organisations/membership.controller.ts | GET /me/organisations. |
+| organisations/organisation.controller.ts | POST /organisations, GET /organisations/:id, POST /admin/organisations/:id/verify and /admin/organisations/:id/reject-verification. |
+| organisations/team.controller.ts | POST and GET /organisations/:id/invitations, DELETE /organisations/:id/invitations/:invitationId, POST /organisations/:id/invitations/accept, PATCH /organisations/:id/members/:userId/submit-grant, DELETE /organisations/:id/members/:userId. The member parameter identifies the target. The actor comes from the session. |
+
+### Dependency inventory at b3167b3
+
+| Root | Runtime dependencies (resolved) | Development dependencies (resolved) |
+|---|---|---|
+| frontend | next 16.4.5, react and react-dom 19.2.4 | @tailwindcss/postcss and tailwindcss 4.3.0, @types/node 20.19.41, @types/react 19.2.15, @types/react-dom 19.2.3, eslint 9.39.4, eslint-config-next 16.2.6, typescript 5.9.3 |
+| backend | @nestjs/common, core and platform-express 12.4.0, @prisma/adapter-pg and client 7.10.1, argon2 0.45.2, dotenv 17.4.2, otpauth 9.6.0, pg 8.23.1, reflect-metadata 0.2.2, rxjs 7.8.2, zod 4.6.7 | @eslint/js 10.0.1, @nestjs/cli 12.0.14, @types/node 24.19.2, eslint 10.15.0, jest 30.5.2, prisma 7.10.1, typescript 5.9.3, typescript-eslint 8.73.0 |
+
+The baseline lockfiles contain 434 frontend and 697 backend package paths excluding the root. See [frontend lock](../frontend/package-lock.json) and [backend lock](../backend/package-lock.json). npm installation counts only packages installed on this host. Historical vulnerability results in [the closeout](32-pr-2-2b-closeout-verification.md) include three production backend high findings in the Prisma dependency chain. This offline audit did not refresh registry advisories.
+
+### Tracked paths by directory
+
+Reproduce the complete starting tree with `git ls-tree -r --name-only b3167b3`. The following directory and filename pairs cover all 205 tracked paths, including planning sources that are never registered as runtime routes.
+
+| Directory | Files |
+|---|---|
+| `./` | `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `README.md` |
+| `.idea/` | `.gitignore`, `The-Press-Release.iml`, `modules.xml`, `vcs.xml` |
+| `.idea/inspectionProfiles/` | `Project_Default.xml` |
+| `backend/` | `.env.example`, `README.md`, `compose.yaml`, `eslint.config.mjs`, `nest-cli.json`, `package-lock.json`, `package.json`, `prisma.config.ts`, `tsconfig.json` |
+| `backend/prisma/migrations/202612070001_reference_data/` | `migration.sql` |
+| `backend/prisma/migrations/202612090002_auth_core/` | `migration.sql` |
+| `backend/prisma/migrations/202612090003_organisation_membership/` | `migration.sql` |
+| `backend/prisma/migrations/202612090004_first_admin_bootstrap/` | `migration.sql` |
+| `backend/prisma/migrations/202612090005_permission_boundary/` | `migration.sql` |
+| `backend/prisma/migrations/202612090006_publisher_activation/` | `migration.sql` |
+| `backend/prisma/migrations/202612090007_organisation_team/` | `migration.sql` |
+| `backend/prisma/migrations/202612090008_invitation_issuance/` | `migration.sql` |
+| `backend/prisma/migrations/202612090009_staff_mfa/` | `migration.sql` |
+| `backend/prisma/migrations/` | `migration_lock.toml` |
+| `backend/prisma/` | `schema.prisma` |
+| `backend/src/` | `app.module.ts`, `application.ts`, `config.ts`, `health.controller.ts`, `main.ts`, `prisma.service.ts`, `seed.ts` |
+| `backend/src/auth/` | `auth.controller.ts`, `http-security.ts`, `identity.service.ts`, `mail.ts`, `mfa-crypto.ts`, `mfa-options.ts`, `mfa.controller.ts`, `mfa.service.ts`, `settings.ts` |
+| `backend/src/organisations/` | `membership.controller.ts`, `organisation.controller.ts`, `organisation.service.ts`, `release-policy.ts`, `team.controller.ts`, `team.service.ts` |
+| `backend/src/permissions/` | `catalogue.ts`, `permission.guard.ts`, `permission.service.ts` |
+| `backend/src/staff/` | `bootstrap-first-admin.ts` |
+| `backend/test/` | `auth-settings.spec.cjs`, `auth.e2e.cjs`, `config.spec.cjs`, `foundation.e2e.cjs`, `mfa-crypto.spec.cjs`, `permissions.spec.cjs`, `publisher-smoke.e2e.cjs`, `release-policy.spec.cjs`, `scan-secrets.cjs` |
+| `docs/` | `00-repo-audit.md`, `00a-spec-v3-delta.md`, `01-route-map.md`, `02-decision-log.md`, `03-user-stories.md`, `04-tech-options.md`, `05-implementation-plan.md`, `06-page-map.md`, `07-navigation.md`, `08-user-journeys.md`, `09-screen-inventory.md`, `10-design-system.md`, `11-copy-claims-register.md`, `12-data-model.md`, `13-permission-matrix.md`, `14-privacy-data-map.md`, `15-environments-and-ops.md`, `16-monorepo-migration-plan.md`, `17-api-conventions.md`, `18-phase-2a-archive-note.md`, `19-phase-2b-verification.md`, `20-dependency-triage.md`, `21-promotion-plan.md`, `22-prisma-advisory-analysis.md`, `23-pr-2-2-decision-pack.md`, `24-pr-2-2a-scope.md`, `25-auth-spike-report.md`, `26-pr-2-2a-verification.md`, `27-auth-fallback-brief.md`, `28-pr-2-2b-scope-and-decisions.md`, `29-pr-2-2b-verification.md`, `30-identity-and-bootstrap-review.md`, `31-mfa-design.md`, `32-audit-comparison.json`, `32-pr-2-2b-closeout-verification.md`, `32-registry-recheck.json` |
+| `docs/adr/` | `ADR-001-database-and-orm.md`, `ADR-002-authentication.md`, `ADR-003-media-storage.md`, `ADR-004-scheduler-queue.md`, `ADR-005-transactional-email.md`, `ADR-006-cross-origin-sessions-and-domains.md`, `ADR-007-deployment-and-environments.md` |
+| `docs/wireframes/` | `account-entry.html`, `activate.html`, `archive.html`, `article.html`, `client.html`, `editor-1.html`, `editor-2.html`, `editor-3.html`, `editor-4.html`, `editor-5.html`, `editor-6.html`, `editor-7.html`, `featured.html`, `follow-login.html`, `following.html`, `home.html`, `index.html`, `industries-detail.html`, `industries.html`, `locations-detail.html`, `locations.html`, `login.html`, `newsroom.html`, `operations.html`, `pending.html`, `preferences.html`, `publisher-login.html`, `queue.html`, `reader.html`, `readers.html`, `receipt.html`, `register.html`, `resumed.html`, `review.html`, `saved-empty.html`, `saved.html`, `search.html`, `submitted.html`, `verify.html` |
+| `frontend/` | `eslint.config.mjs`, `html-to-jsx.js`, `next.config.ts`, `package-lock.json`, `package.json`, `postcss.config.mjs`, `tsconfig.json` |
+| `frontend/public/assets/` | `agri_tech.png`, `auckland-hero.png`, `biotech_dunedin.png`, `favicon.png`, `fintech_hero.png`, `logo-tpr-1.png`, `logo-tpr-3.png`, `logo-tpr.png`, `press-release-logo.png`, `press-release-mark.png`, `saas_funding.png`, `sustainable_packaging.png` |
+| `frontend/public/` | `file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg` |
+| `frontend/src/app/article/` | `article.css`, `page.tsx` |
+| `frontend/src/app/contact/` | `layout.tsx`, `page.tsx` |
+| `frontend/src/app/editorial-guidelines/` | `layout.tsx`, `page.tsx` |
+| `frontend/src/app/faqs/` | `faqs.css`, `layout.tsx`, `page.tsx` |
+| `frontend/src/app/` | `favicon.ico`, `globals.css`, `layout.tsx`, `page.tsx`, `template.css` |
+| `frontend/src/app/featured/` | `layout.tsx`, `page.tsx` |
+| `frontend/src/app/how-it-works/` | `how-it-works.css`, `layout.tsx`, `page.tsx` |
+| `frontend/src/app/industries/` | `layout.tsx`, `page.tsx` |
+| `frontend/src/app/locations/` | `layout.tsx`, `page.tsx` |
+| `frontend/src/app/press-releases/` | `layout.tsx`, `page.tsx` |
+| `frontend/src/app/pricing/` | `layout.tsx`, `page.tsx`, `pricing.css` |
+| `frontend/src/app/privacy/` | `page.tsx` |
+| `frontend/src/app/terms/` | `page.tsx` |
+| `frontend/src/app/why-us/` | `layout.tsx`, `page.tsx`, `why-us.css` |
+| `frontend/src/components/` | `Footer.tsx`, `Header.tsx` |
