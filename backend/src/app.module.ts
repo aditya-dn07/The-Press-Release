@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth/auth.controller.js';
 import { SafeErrorFilter, SessionGuard } from './auth/http-security.js';
 import { IdentityService } from './auth/identity.service.js';
+import { LocalStorage, StoragePort } from './media/storage.js';
 import { LocalOutbox } from './auth/local-outbox.js';
 import { MailPort, TestMailbox } from './auth/mail.js';
 import { AuthSettings } from './auth/settings.js';
@@ -20,7 +21,7 @@ import { MfaService } from './auth/mfa.service.js';
 
 @Module({
   controllers: [HealthController, AuthController, MembershipController, OrganisationController, TeamController, MfaController],
-  providers: [PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
+  providers: [{ provide: StoragePort, useFactory: () => new LocalStorage() }, PrismaService, IdentityService, AuthSettings, PermissionService, OrganisationService, TeamService, MfaService, { provide: MailPort, inject: [AuthSettings], useFactory: (config: AuthSettings) =>
       config.values.MAIL_TRANSPORT === 'local-outbox' ? new LocalOutbox() : new TestMailbox() },
     { provide: APP_GUARD, useClass: SessionGuard }, { provide: APP_GUARD, useClass: PermissionGuard },
     { provide: APP_FILTER, useClass: SafeErrorFilter }],
