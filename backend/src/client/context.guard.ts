@@ -16,6 +16,8 @@ import { PermissionService } from "../permissions/permission.service.js";
 import { PrismaService } from "../prisma.service.js";
 export const OWNER = Symbol("client-owner"),
   OPTIONAL = Symbol("client-optional");
+export const QUERY_KEYS = Symbol("client-query");
+export const ClientQueries = (...keys: string[]) => SetMetadata(QUERY_KEYS, keys);
 export const OwnerOnly = () => SetMetadata(OWNER, true);
 export const OptionalClient = () => SetMetadata(OPTIONAL, true);
 export type ClientRequest = AuthRequest & {
@@ -35,7 +37,7 @@ export class ClientContextGuard implements CanActivate {
       targets = [context.getHandler(), context.getClass()];
     await this.permissions.load(req.subject);
     if (
-      Object.keys(req.query ?? {}).length ||
+      Object.keys(req.query ?? {}).some(k => !(this.reflector.getAllAndOverride<string[]>(QUERY_KEYS, targets) ?? []).includes(k)) ||
       Object.keys(req.headers).some((k) =>
         /^(x-)?(organi[sz]ation-?id|org-?id|user-?id)$/i.test(k),
       ) ||

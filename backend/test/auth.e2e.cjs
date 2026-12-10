@@ -635,7 +635,7 @@ it('rejects expired, wrong-email, revoked and unverified invitations with no mem
   expect(await count('organisation_invitation','WHERE "organisationId"=$1 AND "consumedAt" IS NOT NULL',[org.id])).toBe(0);
 });
 
-it('limits member submit grants and revocation to the Owner in the exact tenant and takes effect immediately',async()=>{
+it('limits legacy submit flags to the Owner without authorising Contributor submission',async()=>{
   const owner=await verified(),o=await login(owner),org=await (await createOrg(o)).json();
   const member=await verified(),c=await login(member),other=await verified(),stranger=await login(other);
   await acceptInvite(c,org.id,(await invitationFixture(org.id,owner,member.email)).token);
@@ -646,7 +646,8 @@ it('limits member submit grants and revocation to the Owner in the exact tenant 
   expect((await api(grant,{can_submit:true},c,{method:'PATCH'})).status).toBe(403);
   expect((await api(grant,{can_submit:true},stranger,{method:'PATCH'})).status).toBe(404);
   expect((await api(grant,{can_submit:true},o,{method:'PATCH'})).status).toBe(204);
-  expect((await permissions.organisation(subject,org.id,'release.submit')).membership.canSubmit).toBe(true);
+  expect((await sql.query('SELECT can_submit FROM organisation_membership WHERE "organisationId"=$1 AND "userId"=$2',[org.id,member.id])).rows[0].can_submit).toBe(true);
+  await expect(permissions.organisation(subject,org.id,'release.submit')).rejects.toMatchObject({status:403});
   const {allowsClientRelease}=await import('../dist/organisations/release-policy.js');
   expect(allowsClientRelease('client_contributor','release.submit','pending_verification',true)).toBe(false);
   expect((await api(grant,{can_submit:false},o,{method:'PATCH'})).status).toBe(204);

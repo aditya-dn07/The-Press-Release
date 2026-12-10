@@ -84,7 +84,7 @@ export class ClientService {
       status: r.organisation.verificationStatus,
     };
   }
-  private async own(tx: Tx, s: Subject, owner = false, allowSuspended = false) {
+  async own(tx: Tx, s: Subject, owner = false, allowSuspended = false) {
     await this.permissions.lockActor(tx, s);
     const memberships = await tx.organisationMembership.findMany({
       where: { userId: s.userId, revokedAt: null },

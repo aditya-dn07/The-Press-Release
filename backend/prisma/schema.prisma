@@ -284,6 +284,14 @@ enum FollowTarget {
 }
 
 model Release {
+  revision Int @default(0)
+  location String?
+  seoTitle String?
+  seoDescription String?
+  boilerplate String @default("")
+  selectedContactId String? @db.Uuid
+  requestedAt DateTime? @db.Timestamptz(6)
+  firstSubmittedAt DateTime? @db.Timestamptz(6)
   featured Boolean @default(false)
   featuredAt DateTime? @db.Timestamptz(6)
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -314,6 +322,7 @@ model Release {
   @@unique([organisationId, id])
   @@index([status, publishedAt, id])
   @@index([organisationId, status])
+  @@index([organisationId, createdAt(sort: Desc), id(sort: Desc)])
 }
 
 model ReleaseVersion {

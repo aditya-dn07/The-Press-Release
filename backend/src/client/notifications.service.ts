@@ -3,6 +3,9 @@ import { PrismaService } from "../prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { MailPort } from "../auth/mail.js";
 const templates = {
+  release_submitted: "Release submitted",
+  release_recalled: "Release recalled",
+  release_resubmitted: "Release resubmitted",
   verification_requested: "Verification requested",
   verification_verified: "Organisation verified",
   verification_denied: "Verification rejected",
@@ -31,6 +34,7 @@ export class ClientNotifications {
     tx: Prisma.TransactionClient,
     organisationId: string,
     event: ClientEvent,
+    detail?: string,
   ) {
     const org = await tx.organisation.findUniqueOrThrow({
       where: { id: organisationId },
@@ -46,7 +50,7 @@ export class ClientNotifications {
         organisationId,
         event,
         channel: "in_app_email",
-        template: templates[event] + " · " + org.name,
+        template: templates[event] + " · " + org.name + (detail ? " · " + detail : ""),
         state: "pending",
       })),
     });

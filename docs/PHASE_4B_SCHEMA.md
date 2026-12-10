@@ -1,0 +1,7 @@
+# Phase 4B additive schema note
+
+Reuse Release and all existing taxonomy joins, Package/Entitlement, ReleaseVersion and its immutable trigger. Add revision (optimistic working-copy counter), location, seoTitle/seoDescription, boilerplate, selectedContactId, requestedAt and firstSubmittedAt to Release. Existing rows retain their content; firstSubmittedAt is backfilled from versions. selectedContactId is an optional library reference validated within the organisation on save/submit; deleting a library contact makes that draft require reselection, while submitted snapshots remain unchanged.
+
+Release retains organisation ownership. Child joins retain their composite ownership foreign keys. Working-copy saves never create versions. A submission transaction locks the organisation and release, checks revision/status/verification/limits, writes version N+1 with content, taxonomy, contact, boilerplate and declarations, and changes status. Recall cannot remove versions. No version can be updated/deleted by SQL.
+
+One shared state machine records all statuses; client transitions are only Draft→Submitted, Submitted→Draft and ChangesRequested→Resubmitted. Other transitions have reviewer/publisher actors and no client endpoint. The placeholder package has no price/credits; organisation entitlements are installed idempotently when first accessed, using existing models. Config remains authoritative. No worker, publication or media fields/actions are added.

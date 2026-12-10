@@ -14,7 +14,7 @@
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
-    "db:seed": "node dist/seed.js && node dist/seed-demo.js && node dist/seed-public.js",
+    "db:seed": "node dist/seed.js && node dist/seed-demo.js && node dist/seed-public.js && node dist/seed-launch.js",
     "outbox": "node dist/staff/read-outbox.js",
     "dev:decide-org": "node dist/client/dev-decide.js",
     "staff:break-glass": "node dist/staff/break-glass.js",

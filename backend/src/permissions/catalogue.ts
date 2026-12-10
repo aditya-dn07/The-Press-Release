@@ -6,8 +6,8 @@ export const READER_PERMISSIONS = [
 ] as const;
 export const CLIENT_PERMISSIONS = {
   client_owner: ['org.profile', 'org.invite', 'membership.submitGrant', 'release.create', 'release.edit',
-    'release.preview', 'media.upload', 'release.submit', 'release.resubmit', 'receipt.read'],
-  client_contributor: ['org.profile', 'release.create', 'release.edit', 'release.preview', 'media.upload', 'receipt.read'],
+    'release.preview', 'release.duplicate', 'release.recall', 'release.delete', 'media.upload', 'release.submit', 'release.resubmit', 'receipt.read'],
+  client_contributor: ['org.profile', 'release.create', 'release.edit', 'release.preview', 'release.duplicate', 'media.upload', 'receipt.read'],
 } as const;
 export const STAFF_PERMISSIONS = {
   finance: [], support: [],
@@ -26,8 +26,9 @@ export type Permission = 'public.read' | typeof READER_PERMISSIONS[number] | Org
 
 export function clientAllows(role: string, permission: string, canSubmit = false) {
   const grants: readonly string[] = CLIENT_PERMISSIONS[role as ClientRole] ?? [];
-  return (Array.isArray(grants) && grants.includes(permission)) || (role === 'client_contributor' && canSubmit &&
-    ['release.submit', 'release.resubmit'].includes(permission));
+  // Historical can_submit flags are retained as data, never as submission authority in Phase 4.
+  void canSubmit;
+  return Array.isArray(grants) && grants.includes(permission);
 }
 
 export function staffAllows(role: string, permission: string) {

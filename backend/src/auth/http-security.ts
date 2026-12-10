@@ -7,6 +7,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { IdentityService, type Subject } from './identity.service.js';
 import { StepUpRequired } from '../permissions/fresh-mfa.js';
+import { ReleaseError } from '../releases/errors.js';
 import { AuthSettings } from './settings.js';
 
 export const PUBLIC = Symbol('public-route');
@@ -95,6 +96,10 @@ export class SafeErrorFilter implements ExceptionFilter {
       409: ['conflict','Request conflicts with current state'],
       413: ['too_large','Request too large'], 429: ['rate_limited','Too many requests'],
     };
+    if (error instanceof ReleaseError) {
+      res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({...error.details, requestId: randomUUID()})); return;
+    }
     const [code, message] = error instanceof StepUpRequired ? ['step_up_required', 'Verify MFA again'] : messages[status] ?? ['internal_error','Request could not be completed'];
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({ code, message, requestId: randomUUID() }));

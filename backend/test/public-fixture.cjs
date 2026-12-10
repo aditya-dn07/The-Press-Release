@@ -38,7 +38,7 @@ async function fixture(origin){
       CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true'});
     function run(args){execFileSync(process.execPath,args,{env,cwd,stdio:'pipe',timeout:60000});}
     run(['node_modules/prisma/build/index.js','migrate','deploy']);
-    function seed(){ for(const script of ['seed','seed-demo','seed-public']) run(['dist/'+script+'.js']); }
+    function seed(){ for(const script of ['seed','seed-demo','seed-public','seed-launch']) run(['dist/'+script+'.js']); }
     seed();
     db=new Client({connectionString:url.href});await db.connect();
     db.on("error",databaseError);

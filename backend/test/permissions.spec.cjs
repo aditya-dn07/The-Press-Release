@@ -11,9 +11,9 @@ it.each(['billing.read', 'billing.edit', 'org.invite', 'org.verify', 'staff.gran
 it.each(['release.create', 'release.edit', 'release.preview', 'media.upload', 'receipt.read'])('Contributor can %s within its separately checked scope', key => {
   expect(clientAllows('client_contributor', key)).toBe(true);
 });
-it('limits the submit exception to Contributor submit/resubmit', () => {
-  expect(clientAllows('client_contributor', 'release.submit', true)).toBe(true);
-  expect(clientAllows('client_contributor', 'release.resubmit', true)).toBe(true);
+it('does not treat historical Contributor flags as submission authority', () => {
+  expect(clientAllows('client_contributor', 'release.submit', true)).toBe(false);
+  expect(clientAllows('client_contributor', 'release.resubmit', true)).toBe(false);
   expect(clientAllows('client_contributor', 'org.invite', true)).toBe(false);
   expect(clientAllows('unknown', 'release.submit', true)).toBe(false);
   expect(staffAllows('constructor', 'org.verify')).toBe(false);

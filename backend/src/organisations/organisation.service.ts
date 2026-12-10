@@ -1,3 +1,4 @@
+import {ensureLaunch} from '../releases/entitlements.js';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ClientNotifications } from '../client/notifications.service.js';
 import { decideOrganisation } from '../client/decision.js';
@@ -31,6 +32,7 @@ export class OrganisationService {
       const organisation = await tx.organisation.create({ data: { name, createdBy: subject.userId, creationKey,slug:this.client.newSlug(name),
         verificationStatus:'unverified',legalName:details.legalName,website:details.website,industrySlug:details.industry,regionSlug:details.region,
         memberships: { create: { userId: subject.userId, role: 'client_owner' } } }, select: summary });
+      await ensureLaunch(tx,organisation.id);
       await tx.auditEvent.create({ data: { action: 'organisation_created', actor: subject.userId, object: organisation.id, organisationId: organisation.id } });
       await tx.auditEvent.create({data:{action:'publisher_terms_accepted',actor:subject.userId,object:organisation.id,organisationId:organisation.id,
         newValues:{version:PUBLISHER_TERMS_VERSION,accepted:true}}});
