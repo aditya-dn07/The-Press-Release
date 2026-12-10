@@ -1,5 +1,5 @@
 const valid = {
-  NODE_ENV: 'test', PORT: '3100', DATABASE_URL: 'postgresql://localhost/test', FRONTEND_URL: 'http://localhost:3000',
+  REDIS_URL: 'redis://127.0.0.1:56379', NODE_ENV: 'test', PORT: '3100', DATABASE_URL: 'postgresql://localhost/test', FRONTEND_URL: 'http://localhost:3000',
 };
 let readConfig;
 beforeAll(async () => { ({ readConfig } = await import('../dist/config.js')); });
@@ -11,6 +11,7 @@ it.each(Object.keys(valid))('requires %s', (key) => {
 });
 
 it.each([
+  ['REDIS_URL','https://localhost'], ['REDIS_URL','redis://example.invalid'], ['REDIS_URL','redis://localhost/4'],
   ['NODE_ENV', 'unknown'], ['PORT', '0'], ['PORT', '65536'], ['PORT', '1.5'],
   ['DATABASE_URL', 'https://localhost/db'], ['DATABASE_URL', 'postgresql://localhost'],
   ['FRONTEND_URL', '*'], ['FRONTEND_URL', 'https://*.example.org'],
