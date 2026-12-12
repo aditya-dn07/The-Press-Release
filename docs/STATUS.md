@@ -1,5 +1,11 @@
 # Local verification status
 
+## Sample articles in the existing feed
+
+The owner selected clearly labelled sample articles in the existing press-release feed. Added three original fictional examples about business software, reusable packaging and grower workshops, with complete article pages and illustrative existing assets. The empty unfiltered feed and empty homepage latest section display the examples; real published records take precedence and filtered results retain their normal empty state. Each card is labelled Sample article, and each full page has a fictional-content notice. Sample paths use /press-releases/samples/[slug], carry noindex/nofollow and are excluded from the database, RSS and sitemap.
+
+Frontend lint, typecheck and production build passed. npm.cmd run test:samples passed against built native Next and an isolated local API: 12 page/viewport accessibility and horizontal-overflow audits at 390, 768 and 1280 pixels, loaded images, all three article links, canonical/noindex metadata, filtered empty state, real-record precedence and unknown-slug 404. An initial image test incorrectly expected original pixel dimensions after responsive optimisation; the corrected check verifies successful image loading at the selected size. No backend, database, DNS or mail changes.
+
 ## Current timeout repair
 
 The owner stopped DNS/Resend setup and asked to fix the timeout. The Render API was crashing before listen because Redis was unconfigured; the production mail gate also required the skipped Resend credentials. Explicit REDIS_ENABLED=false and MAIL_TRANSPORT=disabled modes now allow the core API/database to start. Redis remains required by default; production test/outbox transports and insecure cookies remain forbidden. Disabled mail-dependent auth requests fail uniformly before lookup/mutation; no verification bypass or fake email success. Future schedules require Redis and hosted preview tickets fail closed without it.

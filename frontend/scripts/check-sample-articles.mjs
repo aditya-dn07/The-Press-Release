@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {spawn} from 'node:child_process';
+import {randomBytes} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
+import {chromium, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// Local read-only UI checks with an isolated public API; no real database or mail.
+let child, browser, published=false;
+const api=createServer((req,res)=>{
+  const path=new URL(req.url,'http://localhost').pathname;
+  let data=null, status=200;
+  if(path==='/public/edition')data={demo:false};
+  else if(['/public/releases','/public/featured'].includes(path))data={items:published?[{
+    slug:'published-test-announcement',title:'Published test announcement',summary:'An isolated fixture announcement.',
+    company:'Test fixture',publishedAt:'2026-12-12T00:00:00Z',newsroom:null,isDemo:false,
+  }]:[],next:null,previous:null};
+  else if(['/public/industries','/public/locations'].includes(path))data=[];
+  else {status=401;data={code:'unauthorized'};}
+  res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
+  res.end(JSON.stringify(data));
+});
+const listener=createServer();
+try{
+  api.listen(0,'127.0.0.1');listener.listen(0,'127.0.0.1');
+  await Promise.all([once(api,'listening'),once(listener,'listening')]);
+  const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
+  const origin='http://localhost:'+port;
+  child=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{
+    env:{...process.env,VERCEL:'1',GATEWAY_SECRET:randomBytes(32).toString('base64url'),
+      PUBLIC_API_BASE_URL:'http://127.0.0.1:'+api.address().port,SITE_URL:origin,NEXT_TELEMETRY_DISABLED:'1'},
+    stdio:'ignore',windowsHide:true,
+  });
+  for(let n=0;n<100;n++){
+    if(child.exitCode!==null)throw new Error('Native Next exited');
+    if((await fetch(origin+'/robots.txt',{signal:AbortSignal.timeout(1000)}).catch(()=>null))?.ok)break;
+    await delay(100);
+  }
+  browser=await chromium.launch({headless:true});
+  let audited=0;
+  for(const width of [390,768,1280]){
+    const context=await browser.newContext({viewport:{width,height:900},extraHTTPHeaders:{'x-vercel-forwarded-for':'127.0.0.2'}});
+    const page=await context.newPage(),errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const audit=async()=>{
+      await expect(page.getByRole('main')).toHaveCount(1);
+      await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      expect(result.violations.map(v=>v.id)).toEqual([]);audited++;
+    };
+    assert.equal((await page.goto(origin+'/press-releases')).status(),200);
+    await expect(page.locator('[data-sample-release]')).toHaveCount(3);
+    await expect(page.getByText('Sample article',{exact:true})).toHaveCount(3);
+    const links=await page.locator('[data-sample-release]').evaluateAll(es=>es.map(e=>e.getAttribute('href')));
+    for(const image of await page.locator('.press-card img').all()){
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(()=>image.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+    }
+    await audit();
+    for(const link of links){
+      assert.equal((await page.goto(origin+link)).status(),200);
+      await expect(page.getByRole('heading',{level:1})).toContainText('Sample:');
+      await expect(page.getByRole('note')).toContainText('Fictional sample article.');
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content',/noindex/);
+      const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
+      assert.equal(new URL(canonical).pathname,link);
+      await expect(page.locator('[data-sample-release]')).toHaveCount(2);
+      await audit();
+    }
+    await page.goto(origin);
+    await expect(page.locator('[data-sample-release]')).toHaveCount(3);
+    await page.goto(origin+'/press-releases?q=unmatched');
+    await expect(page.locator('[data-sample-release]')).toHaveCount(0);
+    await expect(page.getByText('No releases match this selection.',{exact:true})).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  }
+  published=true;
+  const page=await browser.newPage({extraHTTPHeaders:{'x-vercel-forwarded-for':'127.0.0.2'}});
+  await page.goto(origin+'/press-releases');
+  await expect(page.locator('[data-sample-release]')).toHaveCount(0);
+  await expect(page.locator('[data-release]')).toHaveCount(1);
+  assert.equal((await fetch(origin+'/press-releases/samples/not-a-sample')).status,404);
+  console.info('PASS: 3 sample articles; '+audited+' page/width WCAG and overflow audits; working images, labels, noindex/canonical, filtered empty state, real-release precedence and unknown-slug 404.');
+}finally{
+  await browser?.close();
+  if(child&&child.exitCode===null&&child.signalCode===null){const closed=once(child,'close');child.kill();await closed;}
+  api.closeAllConnections();await new Promise(resolve=>api.close(resolve));
+  if(listener.listening)await new Promise(resolve=>listener.close(resolve));
+}

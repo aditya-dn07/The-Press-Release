@@ -3,6 +3,7 @@ import { api, parameters, PublicApiError, type Category, type Query, type Result
 import { Cards, Pages } from "./ReleaseList";
 import PublicPage from "./PublicPage";
 import {FollowButton} from "./ReaderButtons";
+import SampleReleases from './SampleReleases';
 
 export default async function Archive({title,path,query,fixed={},filterForm=false,feed}:{title:string;path:string;query:Query;fixed?:Record<string,string>;filterForm?:boolean;feed?:string}) {
   let data: Results;
@@ -25,6 +26,8 @@ export default async function Archive({title,path,query,fixed={},filterForm=fals
       <button>Apply filters</button><Link prefetch={false} href={path}>Clear filters</Link></form>}
     {Object.entries(fixed).map(([kind,slug])=><FollowButton key={slug} type={kind==="industry"?"industry":"location"} slug={slug}/>)}
     {feed && <p><a href={feed}>RSS feed</a></p>}
-    <Cards items={data.items}/><Pages data={data} path={path} query={query}/>
+    {path === '/press-releases' && !selected.size && !data.items.length
+      ? <SampleReleases /> : <Cards items={data.items}/>}
+    <Pages data={data} path={path} query={query}/>
   </PublicPage>;
 }
