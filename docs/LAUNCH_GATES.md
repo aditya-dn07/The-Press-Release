@@ -40,7 +40,7 @@
 
 | Open item | Who | Source |
 |---|---|---|
-| Hosting/domains/regions/staging, deployment topology and exact origin/proxy/cookie settings | Owner and infrastructure/security reviewer | [architecture/local blueprint](DECISIONS.md#decisions-already-in-force), [operational ownership](DECISIONS.md#remaining-assumptions-pending-approval) |
+| Hosting/domains/regions/staging, deployment topology and exact origin/proxy/cookie settings; package/use the custom Node entry and privacy-log module (standalone/serverless unverified) | Owner and infrastructure/security reviewer | [architecture/local blueprint](DECISIONS.md#decisions-already-in-force), [operational ownership](DECISIONS.md#remaining-assumptions-pending-approval) |
 | Reachable absolute social/public-media URLs via production same-origin proxy or API domain; crawler verification | Owner and infrastructure reviewer | [Run 2 routing launch item](DECISIONS.md#phase-4c-run-2-authoritative-scope) |
 | Five-minute public image cache exposure after withdrawal; CDN purge and media takedown operations; logo changes do not currently reset verification | Owner and editorial/infrastructure/security reviewer | [4C public/logo](DECISIONS.md#phase-4c-owner-decisions), [Run 2 cache item](DECISIONS.md#phase-4c-run-2-authoritative-scope) |
 | Real mail, storage and payment provider selection/contracts/credentials; local operator OS access assumptions | Owner and infrastructure/security/commercial reviewer | [local adapters/blueprint](DECISIONS.md#decisions-already-in-force), [commercial and operator infrastructure](DECISIONS.md#remaining-assumptions-pending-approval) |

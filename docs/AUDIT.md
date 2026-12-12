@@ -1,8 +1,8 @@
 # V3 repository audit
 
-10 December 2026 · local branch `feature/spec-v3-local` · application baseline `b3167b3`.
+12 December 2026 · local branch `feature/spec-v3-local` · application baseline `b3167b3`.
 
-The [specification](The_Press_Release_EIN_Functional_Development_Specification_V3.pdf) is Version 3.0 dated 7 December 2026. All 25 pages, including §§3A–3C and 11A–11D, were read. The Downloads and repository copies have SHA-256 `08a079cfef9dc66b64507aa060bfcc8648a92d9ba3d0d97a622c4a5259559d40`. The initial audit ended with baseline repairs. The current revision incorporates Phase 4B and the private-media foundation in 4C Package 1. Phase 4C is incomplete.
+The [specification](The_Press_Release_EIN_Functional_Development_Specification_V3.pdf) is Version 3.0 dated 7 December 2026. All 25 pages, including §§3A–3C and 11A–11D, were read. The Downloads and repository copies have SHA-256 `08a079cfef9dc66b64507aa060bfcc8648a92d9ba3d0d97a622c4a5259559d40`. The initial audit ended with baseline repairs. The current revision incorporates the authorised Phase 4A, 4B and 4C packages, including share previews. Phase 4 closure is mapped to the exact specification in PHASE_4_CLOSURE.md; remaining broader requirements are explicitly Partial or Missing. Phase 5 has not started.
 
 ## Differences from the spec's baseline audit
 
@@ -206,7 +206,7 @@ Reproduce the complete starting tree with `git ls-tree -r --name-only b3167b3`. 
 | `frontend/src/app/why-us/` | `layout.tsx`, `page.tsx`, `why-us.css` |
 | `frontend/src/components/` | `Footer.tsx`, `Header.tsx` |
 
-## Phase 4C private-media foundation update
+## Phase 4C private-media foundation update (historical Package 1 checkpoint)
 
 Only Package 1 is complete. The grouped matrix totals remain 36 Implemented / 36 Partial / 9 Missing / 0 Broken; this foundation does not close the end-to-end Media or share-preview rows. There are now 48 Prisma models and 16 additive migrations. Full run evidence and limitations are in [STATUS](STATUS.md).
 
@@ -246,4 +246,6 @@ These supplement the grouped matrix; broader workflows remain Partial where thei
 
 The approved share-preview implementation is complete: hashed PostgreSQL-clock links, transactional caps/revocation, current-copy whitelist, scoped bytes, trusted client identity, generic failures, log hygiene, minimal SSR page and one-time management UI. No later-phase workflow was added. See [PHASE_4_CLOSURE](PHASE_4_CLOSURE.md), [LAUNCH_GATES](LAUNCH_GATES.md) and [STATUS](STATUS.md).
 
-The main matrix now has **38 Implemented / 34 Partial / 9 Missing / 0 Broken** rows (81 total). Step 3 and Step 7 move from Partial to Implemented for the owner-approved slices. Steps 4–6 stays Partial against exact spec wording: separate intended-audience/social-preview-title fields are not implemented, despite the approved taxonomy/SEO/media/share controls working. Broader organisation, notification, report, editorial and worker rows remain Partial/Missing with their stated reasons. The historical Run 2 supplement's share-link Missing entry is superseded here. There are 49 models and 19 additive migrations.
+The main matrix now has **38 Implemented / 34 Partial / 9 Missing / 0 Broken** rows (81 total). Step 3 and Step 7 move from Partial to Implemented for the owner-approved slices. Steps 4–6 stay Partial against exact spec wording: separate intended-audience/social-preview-title fields are not implemented, despite the approved taxonomy/SEO/media/share controls working. Broader organisation, notification, report, editorial and worker rows remain Partial/Missing with their stated reasons. The historical Run 2 supplement's share-link Missing entry is superseded here. There are 49 models and 19 additive migrations.
+
+Run 3 final evidence: both applications passed lint, typecheck and production builds; all 257 backend tests and all 92 desktop/mobile browser checks passed. The browser result is the final whole command with retries disabled after the recorded new mobile navigation timing-test correction. Automated axe assertions passed. Complete outcomes, earlier failures and local cleanup are recorded in STATUS.md.

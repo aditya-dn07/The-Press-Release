@@ -36,9 +36,9 @@ Run both lockfile installs when manifests change, both strict lint and type chec
 
 ## Owner-approved Phase 4 split
 
-4A supplies organisation setup. 4B implements release working copies, the media-free editor, limits, authenticated preview and immutable client transitions. The original 4B Media step was a notice; the separately approved 4C Run 2 now implements media, logos and public media. Shareable preview links remain deferred. Review and worker/publication remain 5/6. See STATUS.md for actual execution evidence.
+4A supplies organisation setup. 4B implements release working copies, the media-free editor, limits, authenticated preview and immutable client transitions. The original 4B Media step was a notice; the separately approved 4C Run 2 now implements media, logos and public media. Shareable preview links were deferred at that checkpoint and subsequently approved/implemented in Run 3. Review and worker/publication remain 5/6. See STATUS.md for actual execution evidence.
 
-## Phase 4C execution boundary
+## Phase 4C Run 2 execution boundary (historical)
 
 Package 1 is complete. The owner separately approved Run 2 for Packages 2 (Published-snapshot public delivery), 3 (organisation logos) and 5 (editor/client media UI without share controls); these are implemented. The shared Phase 3A release scope remains unchanged. Additive migrations 17 and 18 provide explicit current-Published-version and same-organisation logo references. See [STATUS](STATUS.md) for full regression evidence, cleanup and limitations.
 

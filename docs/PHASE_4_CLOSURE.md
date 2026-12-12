@@ -28,3 +28,16 @@ The Next entry server derives the network client from its socket and signs the i
 ## Remaining approval boundary
 
 The consolidated [LAUNCH_GATES](LAUNCH_GATES.md) lists unresolved decisions and accountable reviewer roles. Rights/publisher/release/newsletter legal wording remains placeholder; Terms and Privacy were not rewritten. Retention, support/deletion, scanning/takedown, durable quotas, infrastructure/providers, operational ownership and commercial rules remain open. No purge job or live provider is present. Phase 5 requires a new owner approval.
+
+## Verification compatibility
+
+| Existing test setup file | Old behavior | New behavior | Approved justification |
+|---|---|---|---|
+| backend/test/public-fixture.cjs | API children always discard stdout/stderr | Optional capture flag for new hygiene probes; unchanged default for every old check | Run 3 FIRST 3 requires captured actual logs; no assertion, quota, timeout or cleanup rule relaxed |
+| frontend/playwright.config.ts | Direct next start on loopback port 32179 | node server.mjs on the same host/port; reuseExistingServer remains false | FIRST 4 needs the real socket peer and trusted identity; 14f needs token-free failures before Next serialises params |
+
+No existing test assertion file was changed. The complete command retains every original 128 unit, 115 integration and 80 browser check; all added checks are separate files. The existing historical migration 14→15 and 15→16 tests remain anchored to their actual migrations with their original data/immutability assertions. CI is manual-only and gains a privacy probe definition; it was not triggered remotely.
+
+The initial new mobile history test failed because it called goBack before client navigation committed. A controlled RSC delay reproduced detail→about:blank with the old sequence; awaiting the list destination/heading first returned to detail with the one-time field cleared. This is a test timing issue, not a broken application route or fixture. Positive navigation/panel assertions were added without relaxing any content/copy/state assertion. Final whole-command results are in STATUS.md.
+
+Final local verification: both app lint/typecheck/production builds passed; backend 132 unit + 125 integration (257/257) passed; the final single npm.cmd run test:smoke command passed 92/92 desktop/mobile checks, with retries=0. This was complete attempt 2 after the documented new mobile timing-test diagnosis. No existing assertion was relaxed. Automated axe smoke assertions reported zero violations. Services and disposable databases were cleaned up; full failures, limitations and commands remain in STATUS.md.
