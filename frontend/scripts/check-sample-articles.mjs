@@ -77,6 +77,9 @@ try{
     await expect(page.locator('[data-sample-release]')).toHaveCount(3);
     if(design){
       await expect(page.getByRole('heading',{level:1})).toContainText('Good stories');
+      await expect(page.getByRole('heading',{level:1})).toHaveCSS('font-style','normal');
+      expect(await page.getByRole('heading',{level:1}).evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Arial');
+      expect(await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)).length)).toBe(0);
       await audit();
       await page.screenshot({path:join(tmpdir(),'tpr-editorial-home-'+width+'.png'),fullPage:true});
       const menu=page.getByRole('button',{name:'Open menu',exact:true});

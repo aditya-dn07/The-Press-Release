@@ -1,5 +1,11 @@
 # Local verification status
 
+## Typography refinement
+
+The owner found the previous display font too artificial. Replaced the serif/mono web-font presentation with a consistent Arial/Helvetica system stack across existing font tokens. Removed font CSS imports, reduced heading sizes and tight tracking, removed the homepage italic emphasis and fixed line breaks, and increased card/article reading text. The existing image logo and layouts remain. The public-page font assertion now checks the intended system stack and normal styling instead of requiring the retired web fonts; the isolated design check also verifies that no font files download.
+
+Verification: frontend lint, typecheck and production build passed. The existing isolated design suite passed all 80 responsive accessibility/overflow audits, plus navigation, sample and typography checks at 390/768/1280 pixels. Confirmed normal Arial-stack headline styles and zero downloaded font resources. Reviewed updated mobile and desktop screenshots in OS temp. No backend or provider changes.
+
 ## Editorial frontend redesign
 
 Redesigned the existing frontend at the owner's request: navy/blue editorial palette, large serif homepage headline, image-led story panel, discovery navigation, responsive article cards, publisher callout and structured footer. Shared page headings, archive filters, article typography, forms, workspace surfaces and legacy legal/guidance banners use the same presentation. FAQ disclosures, publishing explainer, pricing announcement and directory empty states now have dedicated layouts. The existing logo, fonts, routes, form fields, sample labels and real-record precedence remain. The mobile/tablet menu supports keyboard dismissal and restores focus; header search retains its GET query behavior. No new dependency, backend, database, DNS or mail configuration change.

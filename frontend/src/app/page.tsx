@@ -18,7 +18,7 @@ export default async function Home() {
   return <><Header/><main id="main-content" tabIndex={-1} className="home-main press-main">
     <section className="home-hero press-width" aria-labelledby="home-title">
       <div className="hero-editorial"><p className="editorial-eyebrow"><span className="edition-dot" aria-hidden="true"/> New Zealand press releases</p>
-        <h1 id="home-title">Good stories<br/>deserve to<br/>be <em>seen.</em></h1>
+        <h1 id="home-title">Good stories deserve to be seen.</h1>
         <p className="hero-deck">Discover the announcements shaping Aotearoa. A home for business news, fresh ideas and the people moving New Zealand forward.</p>
         <div className="hero-actions"><Link prefetch={false} href="/press-releases" className="editorial-button">Explore releases <span aria-hidden="true">↗</span></Link>
           <Link prefetch={false} href="/client/start" className="editorial-text-link">Share your story <span aria-hidden="true">→</span></Link></div>

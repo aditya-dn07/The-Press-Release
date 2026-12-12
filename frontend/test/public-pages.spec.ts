@@ -21,12 +21,13 @@ for (const path of publicPages) {
     await expect(page.getByRole("contentinfo")).toBeVisible();
 
     if (path === "/") {
-      const fontsLoaded = await page.evaluate(async () => {
-        const fonts = await Promise.all(["Inter Variable", "Playfair Display Variable", "JetBrains Mono Variable"]
-          .map(family => document.fonts.load(`16px "${family}"`, "Māori")));
-        return fonts.every(faces => faces.length > 0 && faces.every(face => face.status === "loaded"));
-      });
-      expect(fontsLoaded).toBe(true);
+      const typography = await page.getByRole('heading',{level:1}).evaluate(el=>({
+        family:getComputedStyle(el).fontFamily,style:getComputedStyle(el).fontStyle,
+        downloaded:performance.getEntriesByType('resource').some(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)),
+      }));
+      expect(typography.family).toContain('Arial');
+      expect(typography.style).toBe('normal');
+      expect(typography.downloaded).toBe(false);
     }
     expect(errors).toEqual([]);
   });
