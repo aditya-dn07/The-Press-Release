@@ -1,3 +1,4 @@
+import { revokeMemberShares } from '../shares/revoke.js';
 import {
   BadRequestException,
   ConflictException,
@@ -475,6 +476,7 @@ export class ClientService {
         },
         data: { revokedAt: new Date(), canSubmit: false },
       });
+      await revokeMemberShares(tx,org.id,s.userId,s.userId);
       await tx.auditEvent.create({
         data: {
           action: "organisation_member_left",

@@ -38,3 +38,7 @@ Review Terms and Privacy for actual profile fields, optional newsletter choice, 
 No automatic time-based purge is introduced. Decide retention for unverified and inactive accounts, audit events, consent history and local auth email. Define newsletter suppression storage when delivery is implemented.
 
 Profile photo is deliberately deferred from specification section 3A until public media delivery exists in Phase 4/5. Display name is required. Phone, company and address are not Reader profile fields.
+
+## Client share-preview references (Phase 4C)
+
+Publisher members can also create ReleaseShareLink records: opaque organisation/release/creator/revoker references, a unique SHA-256 capability hash, created/expiry/revoked timestamps and throttled lastAccessedAt. The raw capability is returned once, never stored or emailed; link lists expose creator display name and timestamps to the owning organisation only. No IP, user agent, count or referrer is recorded. Membership removal revokes active creator links. Historical creator FKs can require the existing anonymised identity tombstone during permitted former-Contributor deletion. The approved Reader export still exports Reader data, not a new client export. Human privacy review must reconcile client data-access procedures and share-link retention before launch; no duration or purge policy is invented. See [LAUNCH_GATES](LAUNCH_GATES.md).

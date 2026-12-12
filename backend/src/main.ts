@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+createRequire(import.meta.url)('../../scripts/privacy-log.cjs').install();
 import { createApplication } from './application.js';
 import { readConfig } from './config.js';
 

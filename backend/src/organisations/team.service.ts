@@ -1,3 +1,4 @@
+import { revokeMemberShares } from '../shares/revoke.js';
 import { BadRequestException, ConflictException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHmac, randomBytes } from 'node:crypto';
 import type { Subject } from '../auth/identity.service.js';
@@ -131,7 +132,7 @@ export class TeamService {
         data: canSubmit === undefined ? { revokedAt: new Date(), canSubmit: false } : { canSubmit } });
       await tx.auditEvent.create({ data: { action: canSubmit === undefined ? 'organisation_member_revoked' :
         canSubmit ? 'organisation_submit_granted' : 'organisation_submit_revoked', actor: subject.userId, object: target.userId, organisationId } });
-      if(canSubmit===undefined)await this.notifications.queue(tx,organisationId,'member_removed');
+      if(canSubmit===undefined){await revokeMemberShares(tx,organisationId,userId,subject.userId);await this.notifications.queue(tx,organisationId,'member_removed');}
     });
     await this.notifications.flush(organisationId);
   }

@@ -24,7 +24,7 @@ async function fixture(origin){
   let created=false,db,connectionFailure;
   const databaseError=error=>{connectionFailure??=error;console.error("Disposable PostgreSQL connection interrupted", {database:name,code:error.code,message:error.message});};
   admin.on("error",databaseError);
-  const servers=[],apiServers=new Map();
+  const servers=[],apiServers=new Map(),apiLogs=new Map();
   async function stopApi(base){const child=apiServers.get(base);if(child&&child.exitCode===null&&child.signalCode===null){const closed=once(child,'close');child.kill();await closed;}apiServers.delete(base);}
   async function close(){
     try{
@@ -45,11 +45,12 @@ async function fixture(origin){
     db=new Client({connectionString:url.href});await db.connect();
     db.on("error",databaseError);
     console.info("Disposable PostgreSQL fixture",name,(await db.query("SELECT pg_postmaster_start_time()::text AS started")).rows[0].started);
-    async function api(demo){
+    async function api(demo,capture=false){
       const listener=createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');
       const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
       const base='http://127.0.0.1:'+port;
-      const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo)},cwd,stdio:'ignore',windowsHide:true});
+      const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo)},cwd,stdio:capture?'pipe':'ignore',windowsHide:true});
+      if(capture){apiLogs.set(base,'');for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>apiLogs.set(base,(apiLogs.get(base)+chunk.toString()).slice(-4000000)));}
       servers.push(child);apiServers.set(base,child);
       for(let n=0;n<100;n++){
         if(child.exitCode!==null) throw Error('Local fixture API exited');
@@ -58,7 +59,7 @@ async function fixture(origin){
       }
       throw Error('Local fixture API did not become ready');
     }
-    return {db,dir,uploads,seed,api,stopApi,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
+    return {db,dir,uploads,seed,api,logs:base=>apiLogs.get(base)??'',stopApi,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
   }catch(error){await close();throw error;}
 }
 // Additional private records for rendered RSS, sitemap, newsroom and detail checks.

@@ -1,5 +1,63 @@
 # Local verification status
 
+## Phase 4C Run 3 — share previews and Phase 4 closure
+
+12 December 2026. Started clean at 262c40a on feature/spec-v3-local. No reset, remote/config change or protected-branch mutation. This run adds Package 4 only plus its frontend/tests/closure documents; no new media format, editorial decision, publishing/worker, scheduling, billing, distribution or external provider.
+
+### FIRST checks and gaps
+
+- git diff 6cb23ce..HEAD --stat -- backend/src/public/query.ts is empty. The existing public scope was reused unchanged; share links never enter public discovery.
+- share-migration.e2e.cjs applies the actual migrations 1–18 to a clean database, asserts 18, inserts a real user/organisation/release/version, applies 202612120019_share_links, asserts 19 and byte-identical original content/snapshot plus immutable UPDATE rejection and repeat deploy. The normal fixture also deploys all 19 on clean databases.
+- No share entity, capability read API or management UI existed. Existing MediaAsset.publicId already supplies opaque 192-bit references, so no media schema change is needed. Current release/media working copies and the same ArticleContent/body renderer are reused. Existing membership services now revoke active creator links inside their removal/leave transactions. Draft deletion uses the new cascading FK.
+- Backend Nest logs startup route templates, not access requests; SafeErrorFilter returns generic errors and the limiter has no request logging. Next development incoming-request logs could include capability paths. Incoming/fetch/browser-to-terminal/server-function logging is disabled for the entry; both backend/Next stdout and stderr are line-buffered and redact capability paths, long capability values and 64-hex digests, including split writes. No link notification/mail is generated. Raw token/hash never enter audit metadata. Recognisable-capability log/database tests capture actual processes, not only mocks.
+- Next's standard Request API does not supply an authenticated socket peer. frontend/server.mjs is a small installed-Next custom entry, using its actual socket, stripping caller internal headers and signing the peer with an ephemeral per-process key. The backend accepts only a single valid forwarded address from loopback; other peers ignore it. A real two-socket-client test proves separate quotas and ignored spoofing. Direct Next CLI share access fails closed. Local processes that directly reach the backend are inside the loopback trust boundary; NAT shares a quota. Production firewall/proxy/log routing and durable quotas remain launch gates.
+
+### Delivered packages
+
+1. Schema/backend: ReleaseShareLink with composite ownership FK, unique hash and UTC timestamps; strict authenticated list/create/revoke, 32-byte CSPRNG token shown once, PostgreSQL-clock expiry/cap checks under the existing organisation lock, Owner/Contributor authority, transactional member removal revocation, current-copy whitelist and scoped bytes, 30/min/client and 10/hour/user quotas, safe audits and generic 404/429 with Retry-After. New backend/src/shares/, migration 19, shared scripts/privacy-log.cjs. No new dependency.
+2. Frontend: dynamic /preview/[token] with minimal anonymous layout and existing ArticleContent, no account lookup, no-store/noindex/no-referrer, opaque scoped image URLs; entry preflight rejects failures before Next can echo route params into an error page. A temporary random per-request ticket holds the safe DTO only during rendering and is removed in finally. One-time SharePreview management panel on detail and step 7, copy/select fallback, exact warning, metadata-only list, confirmed revoke/cap/status/error states. No localStorage or second renderer.
+3. Tests/docs: focused shares.e2e, share-security, share-migration, share-preview.spec and full-path test:preview-privacy; PHASE_4_CLOSURE and consolidated LAUNCH_GATES; updated audit/decisions/README and manual-only CI definition. The main 81-row matrix is now 38 Implemented / 34 Partial / 9 Missing / 0 Broken. Exact-spec gaps are disclosed rather than marked complete.
+
+### Verification
+
+| Check | Command / outcome |
+|---|---|
+| Backend lint/typecheck/build | npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build in backend/: all exited 0, strict lint unchanged |
+| Frontend lint/typecheck/build | npm.cmd run lint; npm.cmd run typecheck; npm.cmd run build in frontend/: all exited 0; dynamic share/API routes present |
+| Focused backend | node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/share-security.spec.cjs' '**/test/shares.e2e.cjs' '**/test/share-migration.e2e.cjs': 13/13 passed in 60.861 seconds before the additional split-output unit assertion; final full suite includes that assertion |
+| Actual entry/log/privacy probe | npm.cmd run test:preview-privacy in frontend/: exit 0. Thirty requests from 127.0.0.2 then 429; 127.0.0.3 still 200; forged forwarded identity from the limited client still 429. Captured backend/Next logs and every public DB table contain no plaintext canary; audit/logs contain neither token nor hash. SSR headers/body passed |
+| Focused desktop browser | npm.cmd run test:smoke -- share-preview.spec.ts --project=desktop: six focused cases passed, 29.2 seconds, retries=0 |
+| Complete backend | node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/*.spec.cjs' '**/test/*.e2e.cjs' --json --outputFile=.local/verification/run3-backend.json: FINAL_BACKEND |
+| Complete browser | npm.cmd run test:smoke: FINAL_BROWSER |
+| Repository | FINAL_REPOSITORY |
+
+Axe checks cover the share panel, one-time URL state and anonymous media page in both configured viewports, alongside all existing checks. FINAL_AXE. No request to an external host is permitted by the new browser setup. Full-suite results are reported as whole commands, not assembled from partial passes.
+
+### Ran and failed, root-caused before retry
+
+- Initial new test source had SQL/regex quoting syntax errors; fixed the new fixture source, without altering production policy or an old assertion.
+- First database attempt: 3 unit checks passed; the nine integration cases could not execute after beforeAll exceeded 60 seconds. PostgreSQL's cold Docker log showed an immediate forced checkpoint taking 474.047 seconds (sync 470.793), matching fixture startup. No 57P01. Direct connection then succeeded; a guarded disposable CREATE/DROP probe took 200/328 ms. No old timeout was relaxed. New teardown hooks were corrected to handle failed setup safely.
+- Next focused backend attempt: 9 passed, 4 failed due to new test fixture mistakes (mapped audit_event name, dynamic SQL concatenation and enum parameter inference). The privacy probe likewise reached all socket/header checks but failed at its audit table query. Corrected the fixtures; focused 13/13 and full-path privacy probe passed. No application guard changed to accommodate them.
+- Initial lint identified missing Buffer/Blob/FormData imports in the new integration test; imports were added, no lint setting changed. New browser syntax was checked before the six-case passing run.
+- The first complete backend command passed 257/257 (29 suites, 571.458 seconds). Final security review then found case-insensitive Express preview matching could miss the lowercase quota branch, and malformed media paths could fall through to Next error serialization. The guard now recognises the prefix case-insensitively; the entry rejects malformed/uppercase capability paths with generic responses. Added explicit mixed-case/quota and real-process malformed-path assertions. The complete suites are rerun after the final build; no test was relaxed.
+- FINAL_WHOLE_FAILURES
+
+### Changed existing checks
+
+No existing assertion file was weakened, skipped, deleted or edited. public-fixture.cjs gains optional captured stdout/stderr for new probes (default remains ignore); Playwright's webServer command changes from next start to node server.mjs, preserving host/port/reuse policy, every case and retries=0. The manual CI definition adds the privacy probe; no remote run was triggered. The historical migration 14→15 and 15→16 tests remain unchanged and retain their data/immutability checks.
+
+### Could not run / limits
+
+No remote deployment, external proxy, CDN purge, live mail/storage/payment provider or malware scan was attempted; all remain outside scope. Manual Playwright Inspector expiry exploration is documented but was not run as an automated check. Complete local gates are claimed only when final outcomes above are filled. Production log infrastructure and distributed quota guarantees are not established by these local tests.
+
+### Handoff
+
+See [README share instructions](../README.md#share-previews-phase-4c-run-3) for normal startup, one-time copy/revoke and guarded expiry SQL against a held test_public_ fixture only. No TTL env override or new status/expiry dev endpoint exists. See [PHASE_4_CLOSURE](PHASE_4_CLOSURE.md) for the page-8 requirement mapping and honest partials, and [LAUNCH_GATES](LAUNCH_GATES.md) for every outstanding decision grouped with sources/reviewers. Resubmitted eligibility, NAT/IP identity, ephemeral request tickets/log redaction and no copied share links are recorded in DECISIONS. Terms and Privacy are unchanged.
+
+FINAL_CLEANUP
+
+Local commits are listed in the final git log. Nothing pushed, fetched, deployed or sent to a real external service. Stop for owner approval before Phase 5.
+
 ## Phase 4C Run 2 — Packages 2, 3 and 5
 
 10 December 2026. Continued feature/spec-v3-local from actual HEAD 1caa069 (the completed Package 1), following 1179cb4. No reset or protected-branch change. Public delivery, organisation logos and the media editor/client UI are complete. Share links are explicitly deferred: no token model/API, anonymous preview page, token media route, management UI or placeholder was built. No Phase 5/6, billing or external distribution feature was added.

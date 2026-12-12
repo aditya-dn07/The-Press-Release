@@ -167,3 +167,28 @@ Decisions 10–13, 15–16 remain APPROVED by owner for local dev; revisit befor
 Launch items: origin withdrawal is immediate but cached images can survive five minutes; operational takedown and CDN purge remain unresolved. Absolute media URLs require a reachable same-origin proxy or API domain. The development rewrite alone is insufficient; local production-mode route-handler tests do not verify a production deployment. Legal rights wording, retention, malware scanning, storage growth and video-embed decisions remain open. No share-link work is authorised in this run.
 
 Current Run 2 implementation: decisions 8, 10–13, 15 and the public portion of 16 are implemented and tested. All original 17 decisions retain the exact local-development approval status above. No new business or legal rule was assumed in Run 2. The duplicate confirmation uses the approved exact note: “Images are not copied. Add images to the new draft.” Terms and Privacy were not changed. The share-link portion of decision 16 and decision 14 remain deferred; no placeholder is shown.
+
+## Phase 4C Run 3 share previews
+
+12 December 2026. Each decision below is APPROVED by owner for local dev; revisit before launch. This supersedes the earlier share-link deferral for this run only.
+
+| Decision | Approved implementation |
+|---|---|
+| 14a | Owner/Contributor may create for Draft, Submitted, Changes Requested and Resubmitted. Other statuses deactivate without deleting; returning to an eligible status reactivates an unexpired/unrevoked link. ASSUMED - needs approval: Resubmitted is treated like Submitted, explicitly authorised in this run. |
+| 14b | 32 CSPRNG bytes, base64url; only unique SHA-256 hash stored; one-time creation response; PostgreSQL-clock expiry 24/72(default)/168 hours; three active links under the organisation transaction lock. No labels. |
+| 14c | Owner revokes any, Contributor own only; idempotent. Removal/leave revokes the Contributor's active links in the membership transaction, audited. Draft deletion cascades links. |
+| 14d | Dynamic signed-out minimal SSR page shows current rendering fields only through existing ArticleContent; no contact, boilerplate, internal/SEO/slug data, logo, account, search, save/follow or editor controls. |
+| 14e | Token-scoped current attachments using existing opaque publicId; thumb/hero/social only, validated MIME, nosniff, sandbox CSP, generic inline name, no-store and no-referrer. |
+| 14f | All unavailable token/asset cases share one generic 404 body; 429 is generic with Retry-After. No token echoed in errors. |
+| 14g | Page/API no-store, noindex nofollow headers/meta, no-referrer; no third-party resource, analytics or discovery listing. |
+| 14h | Token only in dedicated read URL paths, never cookie/session, header/query credential or authenticated/write authority. |
+| 14i | Thirty token lookups/minute/client; ten creation attempts/hour/user; process-local. Durable Redis limits are a launch item. |
+| 14j | Only lastAccessedAt, page loads only, at most once/minute using PostgreSQL clock. No IP/UA/count/referrer storage. |
+| 14k | Safe create/revoke/automatic-revoke audits contain actor/link/release/expiry/scope, never token/hash. No notification/mail. |
+| 14l | Management panel on detail/step 7; expiry select; URL in component state once, copy/select fallback, exact warning, metadata-only list and confirmed revoke; cap/ineligible/loading/error states; no localStorage. |
+| 14m | One additive ReleaseShareLink migration with composite ownership FK, unique hash, user/timestamp fields and indexes; clean and seeded 18→19 verification. |
+| 16 | Existing membership-derived client scope, strict DTOs/CSRF/rate/role guards retained; safe audit and no private media fields in share DTOs. |
+
+ASSUMED - needs approval: client means network IP; visitors behind the same NAT share a quota. A custom local Next entry server overwrites internal client-address headers from the actual socket and signs them with an ephemeral process key so direct Next CLI usage fails closed for share routes. Backend trusts the forwarded address only from loopback. Local processes with backend access remain inside that trust boundary; production topology/firewall/trusted-proxy policy requires review. Neither address nor signature is persisted. Raw capability paths and 43-character capability values/64-hex digests are redacted from application stdout/stderr as defence in depth, including chunked lines; full request/fetch/browser logging is disabled in Next. Operator infrastructure outside these processes needs a matching production logging policy.
+
+ASSUMED - needs approval: duplicates inherit no share links or access history; they are independent drafts. The entry server's safe response DTO is held under a random per-request ticket only until render completion and removed in finally; there is no cross-request cache or persistence. Malformed paths fail before rendering so Next's error serialization cannot echo the token. The default fetch logger remains disabled (no fetch logging configuration is enabled).

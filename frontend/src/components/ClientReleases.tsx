@@ -1,4 +1,5 @@
 "use client";
+import SharePreview from "./SharePreview";
 import ReleaseMedia from "./ReleaseMedia";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -211,6 +212,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
       )}
       <p>Images are not copied. Add images to the new draft.</p>
       <ReleaseMedia id={draft.id} mode="summary" />
+      <SharePreview key={draft.id} id={draft.id} />
       <h3>Submitted versions</h3>
       {draft.versions.length ? (
         <ol>

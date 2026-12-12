@@ -43,3 +43,7 @@ Run both lockfile installs when manifests change, both strict lint and type chec
 Package 1 is complete. The owner separately approved Run 2 for Packages 2 (Published-snapshot public delivery), 3 (organisation logos) and 5 (editor/client media UI without share controls); these are implemented. The shared Phase 3A release scope remains unchanged. Additive migrations 17 and 18 provide explicit current-Published-version and same-organisation logo references. See [STATUS](STATUS.md) for full regression evidence, cleanup and limitations.
 
 Package 4 (share links) is explicitly deferred to a separate approval/run. No token model, API, anonymous preview page, token media route, management UI or placeholder exists. The existing authenticated preview now renders private media using the same article component. Phase 5/6 remain outside this approval. Launch decisions for legal wording, retention, scanning, takedown/cache purge, production image URL reachability and video embeds remain open.
+
+## Phase 4C Run 3 closure
+
+The owner approved Package 4 separately. Schema/backend, anonymous SSR preview and client management are implemented using the existing renderer/identity/ownership model. No new media feature was added. Closure evidence is in STATUS.md and PHASE_4_CLOSURE.md; LAUNCH_GATES.md consolidates unresolved decisions. Phase 5 remains unapproved and unimplemented.

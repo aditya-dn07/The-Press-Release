@@ -32,6 +32,8 @@ model Industry {
 }
 
 model AuthUser {
+  createdShareLinks ReleaseShareLink[] @relation("ShareCreator")
+  revokedShareLinks ReleaseShareLink[] @relation("ShareRevoker")
   verificationDecisions OrganisationVerificationDecision[]
   releaseVersionRows ReleaseVersion[]
   mediaAssetRows MediaAsset[]
@@ -129,6 +131,7 @@ enum ClientRole {
 }
 
 model Organisation {
+  shareLinkRows ReleaseShareLink[]
   logoAssetId String? @db.Uuid
   logoAsset MediaAsset? @relation("OrganisationLogo",fields:[id,logoAssetId],references:[organisationId,id],onDelete:Restrict)
   contacts ClientContact[]
@@ -286,6 +289,7 @@ enum FollowTarget {
 }
 
 model Release {
+  shareLinkRows ReleaseShareLink[]
   publishedVersionId String? @db.Uuid
   @@index([publishedVersionId])
   publishedVersion ReleaseVersion? @relation("PublishedVersion", fields: [organisationId, id, publishedVersionId], references: [organisationId, releaseId, id], onDelete: Restrict)
@@ -717,4 +721,23 @@ model VersionMedia {
   asset MediaAsset @relation(fields: [organisationId, assetId], references: [organisationId, id], onDelete: Restrict)
   @@id([versionId, assetId])
   @@index([assetId])
+}
+
+model ReleaseShareLink {
+  id String @id @default(uuid()) @db.Uuid
+  releaseId String @db.Uuid
+  organisationId String @db.Uuid
+  release Release @relation(fields: [releaseId, organisationId], references: [id, organisationId], onDelete: Cascade)
+  organisation Organisation @relation(fields: [organisationId], references: [id])
+  tokenHash String @unique @db.Char(64)
+  createdByUserId String @db.Uuid
+  creator AuthUser @relation("ShareCreator", fields: [createdByUserId], references: [id])
+  revokedByUserId String? @db.Uuid
+  revoker AuthUser? @relation("ShareRevoker", fields: [revokedByUserId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  expiresAt DateTime @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  lastAccessedAt DateTime? @db.Timestamptz(6)
+  @@index([releaseId, organisationId, expiresAt])
+  @@index([createdByUserId, organisationId])
 }

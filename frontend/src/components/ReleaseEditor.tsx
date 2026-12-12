@@ -7,6 +7,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import SharePreview from "./SharePreview";
 import ReleaseMedia from "./ReleaseMedia";
 import { request, ApiError } from "@/lib/reader-client";
 import {
@@ -577,6 +578,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
               mode="summary"
               onValidated={mediaValidated}
             />
+            <SharePreview key={draft.id} id={draft.id} heading={4}/>
             {initial.organisationStatus !== "verified" && (
               <p role="note">
                 Only Verified organisations can submit. You can save and edit

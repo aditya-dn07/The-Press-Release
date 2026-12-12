@@ -1,3 +1,4 @@
+import { clientAddress, previewLimiter, ShareRate, shareHeaders, shareMissing, shareLimited } from '../shares/security.js';
 import {
   ArgumentsHost, Catch, type CanActivate, type ExceptionFilter, ExecutionContext,
   ForbiddenException, HttpException, Injectable, SetMetadata,
@@ -35,6 +36,7 @@ export class SessionGuard implements CanActivate {
     private readonly config: AuthSettings) {}
 
   private limit(req: AuthRequest) {
+    if(req.path.toLowerCase().startsWith('/preview/')) { previewLimiter.take(clientAddress(req)); return; }
     const now = Date.now();
     if (now >= this.sweepAt) {
       for (const [key, b] of this.buckets) if (b.until <= now) this.buckets.delete(key);
@@ -84,6 +86,12 @@ export class SafeErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
     const res = host.switchToHttp().getResponse<ServerResponse>();
     const status = error instanceof HttpException ? error.getStatus() : 500;
+    if(error instanceof ShareRate)res.setHeader('Retry-After',String(error.retryAfter));
+    if(host.switchToHttp().getRequest<AuthRequest>().path.toLowerCase().startsWith('/preview/')){
+      res.writeHead(error instanceof ShareRate?429:404, {...shareHeaders,'Content-Type':'application/json'});
+      res.end(JSON.stringify(error instanceof ShareRate?shareLimited:shareMissing));return;
+    }
+
     // Preserve the established public readiness contract.
     if (host.switchToHttp().getRequest<AuthRequest>().path === '/health/ready' && status === 503) {
       res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

@@ -11,7 +11,7 @@ export default defineConfig({
     { name: "mobile", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
   webServer: {
-    command: "node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 32179",
+    command: "node server.mjs --hostname 127.0.0.1 --port 32179",
     url: baseURL,
     env: { NEXT_TELEMETRY_DISABLED: "1" },
     reuseExistingServer: false,

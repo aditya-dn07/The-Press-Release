@@ -54,7 +54,7 @@ In-app notifications and email cover verification/team events. Use `npm.cmd run 
 
 ## Release media and organisation logos (Phase 4C Run 2)
 
-Phase 4C Run 2 implements Packages 2, 3 and 5 on top of Package 1: Published-snapshot public images, organisation logos and the editor/client media UI. Share links are deferred; no token route or management control exists. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
+Phase 4C Run 2 implements Packages 2, 3 and 5 on top of Package 1: Published-snapshot public images, organisation logos and the editor/client media UI. Run 3 adds expiring share previews and metadata-only management. Use the custom npm dev/start entry server for trusted client identity and token-safe errors/logs. The same-origin API proxy now streams multipart bodies and forwards binary responses unchanged. Existing JSON/auth behavior remains covered by the browser suite.
 
 MediaAsset/ReleaseMedia are reused. Migration 202612100016_private_media adds processed variants and immutable VersionMedia references; 202612100017_published_media adds the explicit Published-version pointer and asset demo flag; 202612100018_organisation_logo adds the same-organisation logo reference. Run the usual local build and db:migrate:deploy before starting the API. Never run a migration reset against the manual database.
 
@@ -88,7 +88,7 @@ With an existing authenticated local cookie and CSRF token, the client release A
 
 Use each successful response's revision for the next write. Other-organisation or unknown IDs return 404. Existing session cookies, exact Origin and X-CSRF-Token are required for writes, including uploads. LOCAL_UPLOAD_MAX_BYTES may lower the 5 MiB input limit; larger values fail startup. All other placeholder media limits are in backend/src/media/policy.ts. Actual processed storage includes all variants, not the discarded raw upload. Alt text is required on submission even though drafts permit it to be empty. Duplicates keep the video URL and start without images.
 
-Share links and expiry remain deferred: no share token endpoint or anonymous preview route exists. Public image URLs come from the Published snapshot DTO; private asset IDs cannot be used as public media IDs.
+Share links are created/listed/revoked through /client/releases/:id/shares (POST/GET) and /client/releases/:id/shares/:linkId/revoke (POST). Creation accepts only hours=24,72 or168 (default72). It returns the raw token once; lists never return it. Anonymous /preview/:token and /preview/:token/media/:publicId/:variant are read-only. Public image URLs still come only from Published snapshots.
 
 
 ### Hand-test Phase 4C Run 2
@@ -112,7 +112,54 @@ There is no in-app withdrawal control in this phase, and no new status-changing 
 node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --testMatch '**/test/public-media.e2e.cjs' --testNamePattern 'identical uncached 404'
 ```
 
-This is an automated fixture check, not a manual publication/withdrawal feature. Do not alter the operator database's statuses to imitate editorial decisions. Share links and expiry will be a separate approved run.
+This is an automated fixture check, not a manual publication/withdrawal feature. Do not alter the operator database's statuses to imitate editorial decisions. Share links and expiry are now available as described below.
+
+## Share previews (Phase 4C Run 3)
+
+Use the startup/install/migrate/seed commands above. No new environment secret or dependency is needed. Start frontend through npm.cmd run dev -- --hostname localhost, or npm.cmd run build followed by npm.cmd run start -- --hostname localhost. Do not bypass server.mjs with the Next CLI: share routes fail closed without the entry server's ephemeral identity. The entry reads the real socket peer, replaces caller-supplied internal identity headers, and signs them; the backend trusts a forwarded client address only from loopback. IP quotas are process-local; users behind a NAT share a bucket. Production proxy/firewall/logging integration remains a launch gate. No IP is stored in share records.
+
+1. Register, read the verification email using backend npm.cmd run outbox (and outbox -- <message-id>), verify and sign in. Use /client/start and create a draft. Verification is not required for draft share links. Optional images use the existing sample helper/upload flow.
+2. Open the release status page or editor step 7. In Share preview link, choose 24 hours, 72 hours (default) or 7 days and Create share link. Copy the one-time URL; if clipboard access fails the field is selected for manual copying. The URL exists only in component state and disappears on navigation/reload. Anyone holding it can read the current working copy, including later edits. Contacts and boilerplate never appear.
+3. Open the URL in a fresh signed-out browser. Check the banner, local images and text-only video. There is no account menu, save/follow, editor, logo or related-release control. Responses use no-store, noindex and no-referrer. Three active links are allowed; Owner may revoke any, Contributor only their own. Removal/leave revokes Contributor links. Ineligible statuses deactivate unexpired/unrevoked links without deleting them; eligible status restores access. Share links send no email/notification.
+4. Revoke with confirmation in the panel, then reload the signed-out page: generic 404. Expired, malformed, withdrawn/published/ineligible, deleted and suspended cases also return the generic response. No token is echoed in that response. Do not paste capability URLs into issue trackers, screenshots or operator logs.
+
+### Test share expiry in a held disposable fixture only
+
+There is no TTL environment override or status/expiry dev endpoint. To explore expiry manually, start Docker as above and build both apps. From frontend/ run:
+
+```powershell
+npm.cmd run test:smoke -- share-preview.spec.ts --project=desktop --grep 'Owner sees and copies' --debug
+```
+
+Use Playwright Inspector to pause after creation and copy the URL. Note the printed test_public_ database name and the release UUID in the client page URL. The fixture is held until Inspector resumes/exits; this exploratory headed session was not part of automated verification. In another backend/ terminal:
+
+```powershell
+docker compose -p tpr_phase2b exec postgres psql -U press_local -d 'replace-with-printed-test_public-database' -v ON_ERROR_STOP=1
+```
+
+In psql set the exact release UUID, then run the guarded transaction. Select a link ID from the metadata query; no token or hash is selected.
+
+```sql
+\set release_id 'replace-with-release-uuid'
+BEGIN;
+DO $guard$
+BEGIN
+  IF current_database() !~ '^test_public_[0-9a-f]{32}$' THEN
+    RAISE EXCEPTION 'Disposable browser fixture required';
+  END IF;
+END;
+$guard$;
+SELECT id, "createdAt", "expiresAt", "revokedAt"
+FROM "ReleaseShareLink" WHERE "releaseId"=:'release_id'::uuid;
+\set link_id 'replace-with-link-uuid-from-query'
+UPDATE "ReleaseShareLink" SET "expiresAt"=clock_timestamp()-interval '1 second'
+WHERE id=:'link_id'::uuid AND "releaseId"=:'release_id'::uuid;
+COMMIT;
+```
+
+Reload the copied URL: 404; reload the authenticated list: Expired. Never run this against press_release or any operator database. Manual changes may invalidate the automated test's later assertions; they do not count as a passing test. Resume/close Inspector to let the harness stop its servers and drop its fixture. Stop Docker afterwards with docker compose -p tpr_phase2b stop postgres redis; never down -v.
+
+For an automated full-path client/log/database hygiene probe, with both apps built and Docker running, run npm.cmd run test:preview-privacy in frontend/. It captures Next and backend logs, exercises distinct actual socket clients and spoofed headers, and cleans up its own server/database. CI includes the command as a definition only; it was not run remotely. The complete smoke command discovers all original and new checks with retries disabled.
 
 ## Release drafts (Phase 4B)
 

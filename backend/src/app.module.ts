@@ -1,3 +1,5 @@
+import { ShareController, PreviewController } from './shares/share.controller.js';
+import { ShareService } from './shares/share.service.js';
 import { LogoController } from "./media/logo.controller.js";
 import { LogoService } from "./media/logo.service.js";
 import { PublicMediaService } from "./public/media.service.js";
@@ -41,6 +43,7 @@ import { MfaService } from "./auth/mfa.service.js";
 
 @Module({
   controllers: [
+    ShareController, PreviewController,
     LogoController,
     PublicMediaController,
     MediaController,
@@ -58,6 +61,7 @@ import { MfaService } from "./auth/mfa.service.js";
     MfaController,
   ],
   providers: [
+    ShareService,
     LogoService,
     PublicMediaService,
     MediaService,
