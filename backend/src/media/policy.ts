@@ -52,3 +52,13 @@ export function videoLink(value: string) {
   u.hash = "";
   return u.href;
 }
+
+// Share-preview placeholders live beside the other Phase 4C limits. No TTL env override.
+export const shareLimits = Object.freeze({
+  active: 3,
+  lookupsPerMinute: 30,
+  createsPerHour: 10,
+  defaultHours: 72,
+  hours: [24, 72, 168] as readonly number[],
+  lastAccessIntervalSeconds: 60,
+});

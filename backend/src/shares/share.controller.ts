@@ -1,3 +1,4 @@
+import { shareLimits } from "../media/policy.js";
 import {
   Body,
   Controller,
@@ -37,8 +38,9 @@ export class ShareController {
     const v = z
       .strictObject({
         hours: z
-          .union([z.literal(24), z.literal(72), z.literal(168)])
-          .default(72),
+          .number()
+          .refine((n) => shareLimits.hours.includes(n))
+          .default(shareLimits.defaultHours),
       })
       .safeParse(body);
     if (!v.success) throw new NotFoundException();

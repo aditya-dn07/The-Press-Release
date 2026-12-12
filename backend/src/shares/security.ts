@@ -1,3 +1,4 @@
+import { shareLimits } from "../media/policy.js";
 import { HttpException } from "@nestjs/common";
 import { isIP } from "node:net";
 import type { IncomingMessage } from "node:http";
@@ -35,7 +36,7 @@ export function clientAddress(
 }
 export class ShareLimiter {
   private buckets = new Map<string, { until: number; n: number }>();
-  take(key: string, cap = 30, window = 60000) {
+  take(key: string, cap: number = shareLimits.lookupsPerMinute, window = 60000) {
     const now = Date.now();
     for (const [k, b] of this.buckets)
       if (b.until <= now) this.buckets.delete(k);

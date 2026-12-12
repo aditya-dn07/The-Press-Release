@@ -47,10 +47,18 @@ it("redacts raw capability paths, values and SHA-256 digests", () => {
   expect(result).not.toContain(hash);
 });
 
-it('redacts capability bytes split across both process output streams',()=>{
- const {spawnSync}=require('node:child_process');
- const token=randomBytes(32).toString('base64url'),hash=createHash('sha256').update(token).digest('hex');
- const code=`require('../scripts/privacy-log.cjs').install();process.stdout.write(${JSON.stringify(token.slice(0,17))});process.stdout.write(${JSON.stringify(token.slice(17))}+String.fromCharCode(10));process.stderr.write(${JSON.stringify(hash)});`;
- const result=spawnSync(process.execPath,['-e',code],{encoding:'utf8'});
- expect(result.status).toBe(0);expect(result.stdout).not.toContain(token);expect(result.stdout).toContain('redacted');expect(result.stderr).not.toContain(hash);expect(result.stderr).toContain('redacted');
+it("redacts capability bytes split across both process output streams", () => {
+  const { spawnSync } = require("node:child_process");
+  const token = randomBytes(32).toString("base64url"),
+    hash = createHash("sha256").update(token).digest("hex");
+  const code = `require('../scripts/privacy-log.cjs').install();process.stdout.write(${JSON.stringify(token.slice(0, 17))});process.stdout.write(${JSON.stringify(token.slice(17))}+String.fromCharCode(10));process.stdout.write('x'.repeat(8193)+${JSON.stringify(token.slice(0, 17))});process.stdout.write(${JSON.stringify(token.slice(17))}+String.fromCharCode(10));process.stderr.write(${JSON.stringify(hash)});`;
+  const result = spawnSync(process.execPath, ["-e", code], {
+    encoding: "utf8",
+  });
+  expect(result.status).toBe(0);
+  expect(result.stdout).not.toContain(token);
+  expect(result.stdout).not.toContain(token.slice(17));
+  expect(result.stdout).toContain("redacted");
+  expect(result.stderr).not.toContain(hash);
+  expect(result.stderr).toContain("redacted");
 });

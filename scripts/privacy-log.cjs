@@ -10,7 +10,8 @@ function install() {
   for (const stream of [process.stdout, process.stderr]) {
     const original = stream.write.bind(stream),
       decoder = new StringDecoder("utf8");
-    let pending = "", suppress=false;
+    let pending = "",
+      suppress = false;
     const flush = () => {
       if (pending) {
         original(redact(pending));
@@ -19,8 +20,16 @@ function install() {
     };
     stream.write = (chunk, encoding, callback) => {
       if (typeof encoding === "function") callback = encoding;
-      let text=typeof chunk === "string" ? chunk : decoder.write(chunk);
-      if(suppress){const newline=text.indexOf(String.fromCharCode(10));if(newline<0){if(callback)queueMicrotask(callback);return true;}text=text.slice(newline+1);suppress=false;}
+      let text = typeof chunk === "string" ? chunk : decoder.write(chunk);
+      if (suppress) {
+        const newline = text.indexOf(String.fromCharCode(10));
+        if (newline < 0) {
+          if (callback) queueMicrotask(callback);
+          return true;
+        }
+        text = text.slice(newline + 1);
+        suppress = false;
+      }
       pending += text;
       let pos;
       while ((pos = pending.indexOf("\n")) !== -1) {
@@ -29,7 +38,8 @@ function install() {
       }
       if (pending.length > 8192) {
         original("[oversize log line suppressed]\n");
-        pending = ""; suppress=true;
+        pending = "";
+        suppress = true;
       }
       if (callback) queueMicrotask(callback);
       return true;

@@ -1,14 +1,14 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, NotFoundException, HttpException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma.service.js";
 import { Prisma, type ReleaseStatus } from "../generated/prisma/client.js";
 import { ClientService } from "../client/client.service.js";
 import type { Subject } from "../auth/identity.service.js";
 import { ReleaseError } from "../releases/errors.js";
-import { ShareLimiter } from "./security.js";
+import { ShareLimiter, ShareRate } from "./security.js";
 import { StoragePort } from "../media/storage.js";
 import { variants } from "../media/media.service.js";
-import { videoLink } from "../media/policy.js";
+import { videoLink, shareLimits } from "../media/policy.js";
 export const eligibleShares: ReleaseStatus[] = [
   "Draft",
   "Submitted",
@@ -25,6 +25,16 @@ export class ShareService {
     private readonly storage: StoragePort,
   ) {}
   private creates = new ShareLimiter();
+  private writeBudget(s: Subject) {
+    try {
+      this.clients.budget(s.userId);
+    } catch (error) {
+      if (error instanceof HttpException && error.getStatus() === 429)
+        throw new ShareRate(60);
+      throw error;
+    }
+  }
+
   private async scoped(tx: Prisma.TransactionClient, s: Subject, id: string) {
     const { org, m } = await this.clients.own(tx, s);
     const release = await tx.release.findFirst({
@@ -55,7 +65,9 @@ export class ShareService {
     });
   }
   async create(s: Subject, id: string, hours: number) {
-    this.creates.take(s.userId, 10, 3600000);
+    this.writeBudget(s);
+    this.creates.take(s.userId, shareLimits.createsPerHour, 3600000);
+    if (!shareLimits.hours.includes(hours)) throw new NotFoundException();
     return this.db.$transaction(async (tx) => {
       const { release } = await this.scoped(tx, s, id);
       if (!eligibleShares.includes(release.status))
@@ -66,11 +78,10 @@ export class ShareService {
       const [count] = await tx.$queryRaw<
         { n: bigint }[]
       >`SELECT count(*) AS n FROM "ReleaseShareLink" WHERE "releaseId"=${id}::uuid AND "revokedAt" IS NULL AND "expiresAt">clock_timestamp()`;
-      if (Number(count.n) >= 3)
+      if (Number(count.n) >= shareLimits.active)
         throw new ReleaseError(409, {
           code: "share_cap_reached",
-          message:
-            "Three active share links already exist. Revoke one before creating another.",
+          message: `${shareLimits.active} active share links already exist. Revoke one before creating another.`,
         });
       const token = randomBytes(32).toString("base64url"),
         hash = tokenDigest(token);
@@ -90,6 +101,7 @@ export class ShareService {
     });
   }
   async revoke(s: Subject, id: string, linkId: string) {
+    this.writeBudget(s);
     return this.db.$transaction(async (tx) => {
       const { release, m } = await this.scoped(tx, s, id);
       const link = await tx.releaseShareLink.findFirst({
@@ -144,7 +156,7 @@ export class ShareService {
     });
     if (!r) return null;
     await this.db
-      .$executeRaw`UPDATE "ReleaseShareLink" SET "lastAccessedAt"=clock_timestamp() WHERE id=${link.id}::uuid AND ("lastAccessedAt" IS NULL OR "lastAccessedAt"<clock_timestamp()-interval '1 minute')`;
+      .$executeRaw`UPDATE "ReleaseShareLink" SET "lastAccessedAt"=clock_timestamp() WHERE id=${link.id}::uuid AND ("lastAccessedAt" IS NULL OR "lastAccessedAt"<clock_timestamp()-${shareLimits.lastAccessIntervalSeconds}*interval '1 second')`;
     let videoUrl: string | null = null;
     try {
       videoUrl = videoLink(r.videoUrl ?? "");

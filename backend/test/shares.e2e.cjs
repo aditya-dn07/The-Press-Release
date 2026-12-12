@@ -1,5 +1,5 @@
-const {Buffer,Blob}=require('node:buffer');
-const {FormData}=globalThis;
+const { Buffer, Blob } = require("node:buffer");
+const { FormData } = globalThis;
 const { beforeEach, afterEach } = require("@jest/globals");
 const { fixture } = require("./public-fixture.cjs");
 const { randomUUID, randomBytes, createHash } = require("node:crypto");
@@ -74,7 +74,7 @@ beforeAll(async () => {
   f = await fixture(origin);
 });
 afterAll(async () => {
-  if(!f)return;
+  if (!f) return;
   try {
     f.check();
   } finally {
@@ -98,7 +98,7 @@ beforeEach(async () => {
   r = await json("client/releases", "POST", {}, a, 201);
 });
 afterEach(async () => {
-  if(f && base)await f.stopApi(base);
+  if (f && base) await f.stopApi(base);
 });
 it("stores only a SHA-256 digest, offers the three database-clock expiries and never retrieves a token", async () => {
   const tokens = [];
@@ -169,7 +169,8 @@ it("restricts Contributor revocation to own links, permits Owner any, and revoke
   ).toBe(404);
   await json(route("/" + mineId + "/revoke"), "POST", {}, a, 201);
   expect((await row(mine.token)).revokedByUserId).toBe(a.id);
-  const selfLink=await make(b), selfId=(await row(selfLink.token)).id;
+  const selfLink = await make(b),
+    selfId = (await row(selfLink.token)).id;
   await json(route("/" + selfId + "/revoke"), "POST", {}, b, 201);
   await json(route("/" + mineId + "/revoke"), "POST", {}, b, 201);
   await json(route("/" + mineId + "/revoke"), "POST", {}, b, 201);
@@ -362,8 +363,11 @@ it("serves only current own-release image variants without updating lastAccessed
   expect(
     await (await read(token, "/media/" + asset.publicId + "/logo")).text(),
   ).toBe(missing);
-  const otherDraft=await json('client/releases','POST',{},a,201);
-  await f.db.query(`UPDATE "ReleaseMedia" SET "releaseId"=$1 WHERE "releaseId"=$2`, [otherDraft.id,r.id]);
+  const otherDraft = await json("client/releases", "POST", {}, a, 201);
+  await f.db.query(
+    `UPDATE "ReleaseMedia" SET "releaseId"=$1 WHERE "releaseId"=$2`,
+    [otherDraft.id, r.id],
+  );
   expect(
     await (await read(token, "/media/" + asset.publicId + "/hero")).text(),
   ).toBe(missing);
@@ -399,7 +403,7 @@ it("rejects cross-organisation hints, CSRF-less writes and token credentials on 
   for (const extra of [
     { Authorization: "Bearer " + token },
     { "x-preview-token": token },
-    { Cookie: a.cookie.split("=")[0]+"="+token },
+    { Cookie: a.cookie.split("=")[0] + "=" + token },
   ]) {
     expect((await call("me", "GET", undefined, null, extra)).status).toBe(401);
     expect(
@@ -458,7 +462,10 @@ it("enforces per-client 429 without logging tokens, digests, private data or cre
 });
 it("blocks Reader-only, staff-only, unverified, suspended-user and suspended-organisation actors", async () => {
   expect((await call(route(), "GET", undefined, b)).status).toBe(404);
-  await f.db.query(`INSERT INTO staff_assignment("userId",role,granted_by) VALUES($1,'editor',$2)`,[b.id,a.id]);
+  await f.db.query(
+    `INSERT INTO staff_assignment("userId",role,granted_by) VALUES($1,'editor',$2)`,
+    [b.id, a.id],
+  );
   expect((await call(route(), "GET", undefined, b)).status).toBe(403);
 
   await f.db.query(`UPDATE auth_user SET "emailVerifiedAt"=null WHERE id=$1`, [
