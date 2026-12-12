@@ -57,14 +57,28 @@ const server = createServer(async (req, res) => {
   }
   const pathname = (req.url ?? "/").split("?")[0];
   let ticket;
-  const lower=pathname.toLowerCase().replace(/^[/]+/, '/');
+  const lower = pathname.toLowerCase().replace(/^[/]+/, "/");
   const preview = lower.startsWith("/preview"),
     media = lower.startsWith("/api/preview");
   if (preview || media) {
     for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
   }
   try {
-    if(media && (req.method!=="GET" || (req.url??'').includes('?') || !new RegExp('^/api/preview/[A-Za-z0-9_-]{43}/media/[A-Za-z0-9_-]{22,86}/(thumb|hero|social)$').test(pathname))){res.writeHead(404,{'Content-Type':'application/json','Content-Security-Policy':"default-src 'none'; sandbox"});res.end(missing);return;}
+    if (
+      media &&
+      (req.method !== "GET" ||
+        (req.url ?? "").includes("?") ||
+        !new RegExp(
+          "^/api/preview/[A-Za-z0-9_-]{43}/media/[A-Za-z0-9_-]{22,86}/(thumb|hero|social)$",
+        ).test(pathname))
+    ) {
+      res.writeHead(404, {
+        "Content-Type": "application/json",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+      });
+      res.end(missing);
+      return;
+    }
     if (preview) {
       // Reject invalid capabilities before Next can serialise params into an error page.
       const match = /^\/preview\/([A-Za-z0-9_-]{43})$/.exec(pathname);

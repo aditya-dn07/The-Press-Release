@@ -34,7 +34,14 @@ try {
   );
   child = spawn(
     process.execPath,
-    ["server.mjs", ...(process.argv.includes('--dev')?['--dev']:[]), "--hostname", "127.0.0.1", "--port", String(port)],
+    [
+      "server.mjs",
+      ...(process.argv.includes("--dev") ? ["--dev"] : []),
+      "--hostname",
+      "127.0.0.1",
+      "--port",
+      String(port),
+    ],
     {
       cwd: process.cwd(),
       env: {
@@ -84,7 +91,17 @@ try {
   const missing = await get("/preview/not-a-token", "127.0.0.3");
   assert.equal(missing.status, 404);
   assert(!missing.body.includes(token));
-  for(const path of ['/PREVIEW/'+token,'/preview/'+token+'/extra','/api/preview/'+token+'/media/invalid/hero/extra','/API/PREVIEW/'+token+'/media/invalid/hero']){const failed=await get(path,'127.0.0.3');assert.equal(failed.status,404);assert.equal(failed.body,missing.body);assert(!failed.body.includes(token));}
+  for (const path of [
+    "/PREVIEW/" + token,
+    "/preview/" + token + "/extra",
+    "/api/preview/" + token + "/media/invalid/hero/extra",
+    "/API/PREVIEW/" + token + "/media/invalid/hero",
+  ]) {
+    const failed = await get(path, "127.0.0.3");
+    assert.equal(failed.status, 404);
+    assert.equal(failed.body, missing.body);
+    assert(!failed.body.includes(token));
+  }
   for (let i = 1; i < 30; i++)
     assert.equal((await get("/preview/" + token)).status, 200);
   const limited = await get("/preview/" + token);
@@ -124,7 +141,10 @@ try {
       0,
     );
   }
-  await delay(50);
+  await f.stopApi(base);
+  const stopped = once(child, "close");
+  child.kill();
+  await stopped;
   for (const value of [logs, f.logs(base)])
     assert(!value.includes(token) && !value.includes(hash));
   f.check();
@@ -132,7 +152,7 @@ try {
     "PASS: real socket clients isolated; spoofing ignored; SSR headers/body; token/hash absent from captured Next/backend logs, audit and plaintext database rows.",
   );
 } finally {
-  if (child && child.exitCode === null) {
+  if (child && child.exitCode === null && child.signalCode === null) {
     const closed = once(child, "close");
     child.kill();
     await closed;

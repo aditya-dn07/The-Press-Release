@@ -58,6 +58,13 @@ test("Owner sees and copies a one-time share URL; reload retains only link metad
   await expect(panel).toContainText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
   await axe(page);
+  await page.getByRole("link", { name: "Releases", exact: true }).click();
+  await expect(page).toHaveURL(baseURL+'/client/releases');
+  await expect(page.getByRole('heading',{name:'Organisation releases',exact:true})).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(baseURL+'/client/releases/'+a.id);
+  await expect(panel).toBeVisible();
+  await expect(panel.getByLabel("One-time share URL")).toHaveCount(0);
   await page.reload();
   await expect(panel.getByLabel("One-time share URL")).toHaveCount(0);
   await expect(panel).toContainText("Active");

@@ -1,5 +1,7 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { shareLimits } from "../../../backend/src/media/policy";
 import { request } from "@/lib/reader-client";
 import type { ShareList } from "@/lib/share-types";
 import { ReleaseDate } from "./ReleaseNavigation";
@@ -11,11 +13,27 @@ export default function SharePreview({
   heading?: 3 | 4;
 }) {
   const [data, setData] = useState<ShareList>(),
-    [hours, setHours] = useState(72),
+    [hours, setHours] = useState<number>(shareLimits.defaultHours),
     [url, setUrl] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
+  const pathname = usePathname();
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      setUrl("");
+      setStatus("");
+    });
+  }, [pathname]);
+  useEffect(() => {
+    const clear = () => setUrl("");
+    window.addEventListener("pagehide", clear);
+    window.addEventListener("popstate", clear);
+    return () => {
+      window.removeEventListener("pagehide", clear);
+      window.removeEventListener("popstate", clear);
+    };
+  }, []);
   const input = useRef<HTMLInputElement>(null),
     path = "client/releases/" + id + "/shares",
     Title = heading === 4 ? "h4" : "h3";
@@ -90,10 +108,10 @@ export default function SharePreview({
               unavailable until it returns to Draft, Submitted, Changes
               Requested or Resubmitted.
             </p>
-          ) : data.active >= 3 ? (
+          ) : data.active >= shareLimits.active ? (
             <p>
-              Three active links already exist. Revoke one before creating
-              another.
+              {shareLimits.active === 3 ? "Three" : String(shareLimits.active)}{" "}
+              active links already exist. Revoke one before creating another.
             </p>
           ) : (
             <>
@@ -104,9 +122,11 @@ export default function SharePreview({
                 disabled={busy}
                 onChange={(e) => setHours(Number(e.target.value))}
               >
-                <option value={24}>24 hours</option>
-                <option value={72}>72 hours</option>
-                <option value={168}>7 days</option>
+                {shareLimits.hours.map((h) => (
+                  <option key={h} value={h}>
+                    {h === 168 ? "7 days" : h + " hours"}
+                  </option>
+                ))}
               </select>
               <button
                 type="button"
