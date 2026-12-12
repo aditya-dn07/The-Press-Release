@@ -53,6 +53,7 @@ type Data = {
   socialLinks?: string[];
   slug?: string;
   active?: boolean;
+  moderated?: boolean;
   slugLocked?: boolean;
   unread?: number;
 };
@@ -533,6 +534,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
             )
           }
         >
+          {data.moderated&&<p role="note" className="notice">Staff have suspended this public newsroom. Contact support for review. Saving settings does not remove that suspension.</p>}
           <label>
             Description
             <textarea

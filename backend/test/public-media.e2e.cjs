@@ -67,7 +67,7 @@ it("serves only fixed variants with exact security/cache headers and conditional
     const res = await fetch(endpoint(publicId, variant));
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/webp");
-    expect(res.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("content-security-policy")).toBe(
       "default-src 'none'; sandbox",
@@ -88,7 +88,7 @@ it("serves only fixed variants with exact security/cache headers and conditional
       expect(cached.status).toBe(304);
       expect(await cached.text()).toBe("");
       expect(cached.headers.get("etag")).toBe(tag);
-      expect(cached.headers.get("cache-control")).toBe("public, max-age=300");
+      expect(cached.headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
     }
   }
 });

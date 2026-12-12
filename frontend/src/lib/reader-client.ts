@@ -70,8 +70,8 @@ export async function request<T>(
   if (!res.ok) {
     const details = await res.json().catch(() => ({}));
     throw new ApiError(
-      path.startsWith("client/releases")
-        ? (details.message ?? "Release request failed. Please retry.")
+      path.startsWith("client/releases") || path.startsWith("admin/") || path.startsWith("staff/")
+        ? (details.code === 'step_up_required' ? 'Verify MFA again before continuing.' : res.status === 409 ? 'This record has changed or the action is unavailable. Reload and check its current status.' : details.message ?? "Request failed. Please retry.")
         : res.status === 401
           ? "Please sign in again."
           : res.status === 403
@@ -89,6 +89,6 @@ export async function request<T>(
   const text = await res.text();
   if (!text) return undefined as T;
   const data = JSON.parse(text);
-  if (data.csrfToken) csrfToken = data.csrfToken;
+  if (data?.csrfToken) csrfToken = data.csrfToken;
   return data;
 }

@@ -16,8 +16,9 @@ export default function AuthForm({mode}:{mode:string}){
       else if(mode==="verify-email"){await request("auth/verify-email","POST",{token:token.current});setMessage("Email verified. You can now log in.");}
       else if(mode==="reset-password"){await request("auth/password-reset/confirm","POST",{token:token.current,newPassword:f.get("password")});setMessage("Password reset. You can now log in.");}
       else{
-        await request("auth/login","POST",{email:f.get("email"),password:f.get("password")});await refresh();
+        await request("auth/login","POST",{email:f.get("email"),password:f.get("password")});const signedIn=await refresh();
         const q=new URLSearchParams(location.search),target=returnPath(q.get("returnTo")),save=q.get("save");
+        if(signedIn?.session?.restricted){location.assign('/staff/mfa?returnTo='+encodeURIComponent(target==='/reader'?'/admin':target));return;}
         if(save&&/^[a-z0-9-]{1,160}$/.test(save)&&target==="/press-releases/"+save){
           try{await request("reader/saved/"+save,"PUT",{});}catch{setMessage("Signed in. Save failed. Please retry from the article.");setBusy(false);return;}
         }

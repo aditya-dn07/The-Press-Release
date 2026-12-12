@@ -1,0 +1,42 @@
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import type { ServerResponse } from 'node:http';
+import { z } from 'zod';
+import type { AuthRequest } from '../auth/http-security.js';
+import { RequirePermission } from '../permissions/permission.guard.js';
+import { EditorialService } from './editorial.service.js';
+import { AdminService } from './admin.service.js';
+import { PublicationService } from '../publishing/publication.service.js';
+import { parse, reason, revision, uuid } from './contracts.js';
+const page=(q:unknown)=>parse(z.coerce.number().int().min(1).max(10000).default(1),q);
+@Controller('admin')
+export class EditorialController {
+  constructor(private readonly reviews:EditorialService,private readonly admin:AdminService,private readonly publication:PublicationService){}
+  @Get('context') @RequirePermission('release.review') context(@Req()r:AuthRequest){return this.reviews.context(r.subject);}
+  @Get('releases') @RequirePermission('release.review') queue(@Req()r:AuthRequest,@Query()q:unknown){return this.reviews.queue(r.subject,q);}
+  @Get('releases/:id') @RequirePermission('release.review') detail(@Req()r:AuthRequest,@Param('id')id:string){return this.reviews.detail(r.subject,parse(uuid,id));}
+  @Post('releases/:id/assign') @HttpCode(200) @RequirePermission('release.review') assign(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){
+    const d=parse(z.strictObject({revision,assigneeId:uuid}),body);return this.reviews.assign(r.subject,parse(uuid,id),d.revision,d.assigneeId);
+  }
+  @Post('releases/:id/decide') @HttpCode(200) @RequirePermission('release.review') decide(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){return this.reviews.decide(r.subject,parse(uuid,id),body);}
+  @Get('releases/:id/versions/:versionId/media/:assetId/:variant') @RequirePermission('release.review') async media(@Req()r:AuthRequest,@Param('id')id:string,@Param('versionId')versionId:string,@Param('assetId')assetId:string,@Param('variant')variant:string,@Res()res:ServerResponse){
+    const file=await this.reviews.file(r.subject,parse(uuid,id),parse(uuid,versionId),parse(uuid,assetId),variant);
+    res.writeHead(200,{'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});res.end(file.bytes);
+  }
+  @Post('releases/:id/publish') @HttpCode(200) @RequirePermission('release.publish') publish(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision}),body);return this.publication.schedule(r.subject,parse(uuid,id),d.revision);}
+  @Post('releases/:id/schedule') @HttpCode(200) @RequirePermission('release.schedule') schedule(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision,at:z.string().max(40),timezone:z.string().min(1).max(100)}),body);return this.publication.schedule(r.subject,parse(uuid,id),d.revision,d.at,d.timezone);}
+  @Post('releases/:id/cancel') @HttpCode(200) @RequirePermission('release.cancel') cancel(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision}),body);return this.publication.cancel(r.subject,parse(uuid,id),d.revision);}
+  @Post('releases/:id/withdraw') @HttpCode(200) @RequirePermission('release.withdraw') withdraw(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision,reason}),body);return this.publication.withdraw(r.subject,parse(uuid,id),d.revision,d.reason);}
+  @Patch('releases/:id/feature') @RequirePermission('release.feature') feature(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({featured:z.boolean(),reason}),body);return this.admin.feature(r.subject,parse(uuid,id),d.featured,d.reason);}
+  @Get('organisations') @RequirePermission('org.verify') organisations(@Req()r:AuthRequest,@Query('page')p:unknown){return this.admin.organisations(r.subject,page(p));}
+  @Patch('organisations/:id/newsroom') @RequirePermission('taxonomy.manage') newsroom(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({suspended:z.boolean(),reason,description:z.string().trim().max(1000).optional()}),body);return this.admin.newsroom(r.subject,parse(uuid,id),d.suspended,d.reason,d.description);}
+  @Get('staff') @RequirePermission('staff.invite') staff(@Req()r:AuthRequest){return this.admin.staff(r.subject);}
+  @Get('readers') @RequirePermission('reader.aggregate') readers(@Req()r:AuthRequest){return this.admin.readers(r.subject);}
+  @Post('readers/lookup') @HttpCode(200) @RequirePermission('reader.aggregate') lookup(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.lookup(r.subject,body);}
+  @Post('readers/export') @HttpCode(200) @RequirePermission('reader.aggregate') export(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.lookup(r.subject,body,true);}
+  @Patch('readers/:id/status') @RequirePermission('reader.aggregate') status(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({status:z.enum(['active','suspended']),reason}),body);return this.admin.status(r.subject,parse(uuid,id),d.status,d.reason);}
+  @Get('audit') @RequirePermission('audit.read') audit(@Req()r:AuthRequest,@Query('page')p:unknown){return this.admin.audit(r.subject,page(p));}
+  @Get('taxonomy') @RequirePermission('taxonomy.manage') taxonomy(@Req()r:AuthRequest){return this.admin.taxonomy(r.subject);}
+  @Post('taxonomy') @HttpCode(200) @RequirePermission('taxonomy.manage') taxonomyWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.taxonomyWrite(r.subject,body);}
+  @Get('guidelines') @RequirePermission('taxonomy.manage') guidelines(@Req()r:AuthRequest){return this.admin.guidelines(r.subject);}
+  @Patch('guidelines') @RequirePermission('taxonomy.manage') guidelinesWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.guidelinesWrite(r.subject,body);}
+}

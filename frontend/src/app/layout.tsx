@@ -5,6 +5,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import "./template.css";
 import "./discovery.css";
+import "./workspace.css";
 import SiteSession from "@/components/SiteSession";
 
 export const metadata: Metadata = {

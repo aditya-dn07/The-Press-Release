@@ -14,6 +14,6 @@ export function publicMediaScope(showDemo: boolean) {
     UNION ALL SELECT 'logo' AS kind,a.id,a."publicId",a.variants,NULL::uuid AS "releaseId",o.slug,
     jsonb_build_object('altText',o.name||' logo','caption','','credit','','position',0,'hero',false) AS metadata
     FROM organisation o JOIN "MediaAsset" a ON a.id=o."logoAssetId" AND a."organisationId"=o.id
-    WHERE o."verificationStatus"='verified' AND o."newsroomActive" AND o.slug IS NOT NULL AND a.processed
+    WHERE o."verificationStatus"='verified' AND o."newsroomActive" AND NOT o."newsroomSuspended" AND o.slug IS NOT NULL AND a.processed
     AND (${showDemo} OR (NOT o."isDemo" AND NOT a."isDemo"))`;
 }

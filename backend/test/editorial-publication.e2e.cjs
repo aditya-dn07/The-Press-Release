@@ -1,0 +1,122 @@
+const {fixture}=require('./public-fixture.cjs');
+const {beforeEach}=require('@jest/globals');
+const {randomUUID,randomBytes}=require('node:crypto');
+const fs=require('node:fs'),path=require('node:path');
+const {spawn}=require('node:child_process'),{once}=require('node:events');
+const {setTimeout:delay}=require('node:timers/promises');
+const origin='http://localhost:32179',password=randomBytes(24).toString('base64url');
+let f,base,admin,editor,other,owner,org;
+async function call(route,method='GET',body,actor=admin){return fetch(base+'/'+route,{method,headers:{Origin:origin,'Content-Type':'application/json',...(actor?{Cookie:actor.cookie,'X-CSRF-Token':actor.csrf}:{})},body:body===undefined?undefined:JSON.stringify(body)});}
+async function json(route,method='GET',body,actor=admin,status=200){const r=await call(route,method,body,actor);const text=await r.text();expect({status:r.status,text:r.status===status?'':text}).toEqual({status,text:''});return text?JSON.parse(text):undefined;}
+async function user(role){
+  const email=randomUUID()+'@example.invalid';
+  await json('auth/register','POST',{name:role??'Owner',email,password},null,202);
+  const mail=fs.readdirSync(f.dir).map(n=>JSON.parse(fs.readFileSync(path.join(f.dir,n),'utf8'))).find(m=>m.to===email&&m.purpose==='verify_email');
+  await json('auth/verify-email','POST',{token:new URL(mail.url).hash.slice(1)},null,204);
+  const id=(await f.db.query('SELECT id FROM auth_user WHERE email=$1',[email])).rows[0].id;
+  if(role)await f.db.query('INSERT INTO staff_assignment("userId",role) VALUES($1,$2)',[id,role]);
+  const login=await call('auth/login','POST',{email,password},null),data=await login.json();
+  const a={id,cookie:login.headers.get('set-cookie').split(';')[0],csrf:data.csrfToken};
+  if(role){const {URI}=await import('otpauth');const begin=await json('auth/mfa/enrol/begin','POST',{},a);const otp=URI.parse(begin.otpauthUri);
+    const confirmed=await json('auth/mfa/enrol/confirm','POST',{code:otp.generate()},a);
+    const verified=await call('auth/mfa/verify','POST',{backupCode:confirmed.backupCodes[0]},a);expect(verified.status).toBe(200);a.cookie=verified.headers.get('set-cookie').split(';')[0];a.csrf=(await verified.json()).csrfToken;}
+  return a;
+}
+async function release(){
+  const id=randomUUID(),slug='review-'+id;
+  const industry=(await f.db.query('SELECT id,name FROM "Industry" ORDER BY name LIMIT 1')).rows[0];
+  const snapshot={content:{title:'Review '+id,summary:'A submitted summary',body:'Approved body '.repeat(30),byline:'Fixture'},taxonomy:{industries:[industry.id]},media:{images:[],videoUrl:null},seo:{title:'Approved SEO'}};
+  await f.db.query(`INSERT INTO "Release"(id,title,slug,status,"organisationId","firstSubmittedAt","updatedAt") VALUES($1,$2,$3,'Submitted',$4,now(),now())`,[id,snapshot.content.title,slug,org]);
+  const v=(await f.db.query(`INSERT INTO "ReleaseVersion"(number,snapshot,"organisationId","releaseId","submittedById") VALUES(1,$1,$2,$3,$4) RETURNING id`,[snapshot,org,id,owner.id])).rows[0].id;
+  return {id,slug,v,industry:industry.name};
+}
+const detail=r=>json('admin/releases/'+r.id);
+async function assign(r,actor=editor){const d=await json('admin/releases/'+r.id,'GET',undefined,actor);await json('admin/releases/'+r.id+'/assign','POST',{revision:d.revision,assigneeId:actor.id},actor);}
+async function decide(r,action,actor=editor){const d=await json('admin/releases/'+r.id,'GET',undefined,actor);return json('admin/releases/'+r.id+'/decide','POST',{revision:d.revision,versionId:d.versions[0].id,action,comment:'Checked with the required editorial evidence.',checklist:{accuracy:true,rights:true,safety:true,classification:true}},actor);}
+async function approve(r){await assign(r);await decide(r,'approve');}
+beforeAll(async()=>{f=await fixture(origin);base=f.base;admin=await user('administrator');editor=await user('editor');other=await user('editor');owner=await user();await json('client/start','POST',{name:'Review organisation',acceptTerms:true},owner,201);org=(await f.db.query('SELECT id FROM organisation WHERE "createdBy"=$1',[owner.id])).rows[0].id;await f.db.query(`UPDATE organisation SET "verificationStatus"='verified',"newsroomActive"=true WHERE id=$1`,[org]);},90000);
+afterAll(async()=>{if(f){f.check();await f.close();}});
+beforeEach(async()=>{base=await f.api(true);});
+it('keeps assignment private, enforces exact version/revision, preserves immutable history and terminal rejection',async()=>{
+  const r=await release();await assign(r);
+  expect((await call('admin/releases/'+r.id,'GET',undefined,other)).status).toBe(404);
+  expect((await call('admin/releases/'+r.id,'GET',undefined,owner)).status).toBe(403);
+  const d=await detail(r),before=(await f.db.query('SELECT count(*)::int n FROM "ReviewRecord" WHERE "releaseId"=$1',[r.id])).rows[0].n;
+  expect(d.versions[0].classification.industries).toEqual([r.industry]);
+  for(const payload of [{revision:d.revision-1,versionId:r.v,action:'approve'},{revision:d.revision,versionId:randomUUID(),action:'reject'}])expect((await call('admin/releases/'+r.id+'/decide','POST',{...payload,comment:'A valid explanation for review.'},editor)).status).toBe(409);
+  expect((await f.db.query('SELECT count(*)::int n FROM "ReviewRecord" WHERE "releaseId"=$1',[r.id])).rows[0].n).toBe(before);
+  await decide(r,'changes');const client=await json('client/releases/'+r.id,'GET',undefined,owner);expect(client.reviews[0].decision).toBe('changes');expect(JSON.stringify(client.reviews)).not.toContain('assigned');
+  await json('client/releases/'+r.id+'/respond','POST',{comment:'I have addressed the required changes.'},owner);
+  const original=(await f.db.query('SELECT snapshot FROM "ReleaseVersion" WHERE id=$1',[r.v])).rows[0].snapshot;
+  await expect(f.db.query(`UPDATE "ReviewRecord" SET comment='tampered' WHERE "releaseId"=$1`,[r.id])).rejects.toThrow('immutable');
+  // New submitted version is a fixture; resubmission through the real editor is covered by the browser suite.
+  await f.db.query(`INSERT INTO "ReleaseVersion"(number,snapshot,"organisationId","releaseId","submittedById") VALUES(2,$1,$2,$3,$4)`,[{content:{title:'Revised',body:'Revised body'},media:{images:[]}},org,r.id,owner.id]);
+  await f.db.query(`UPDATE "Release" SET status='Resubmitted',revision=revision+1 WHERE id=$1`,[r.id]);
+  await assign(r);await decide(r,'reject');expect((await detail(r)).status).toBe('Rejected');
+  expect((await f.db.query('SELECT snapshot FROM "ReleaseVersion" WHERE id=$1',[r.v])).rows[0].snapshot).toEqual(original);
+  expect((await call('admin/releases/'+r.id+'/assign','POST',{revision:(await detail(r)).revision,assigneeId:editor.id})).status).toBe(409);
+});
+it('publishes once under a real race, records a receipt, withdraws every public surface and preserves private reports',async()=>{
+  const r=await release();await approve(r);const d=await detail(r);
+  const results=await Promise.all([call('admin/releases/'+r.id+'/publish','POST',{revision:d.revision}),call('admin/releases/'+r.id+'/publish','POST',{revision:d.revision})]);expect(results.map(r=>r.status).sort()).toEqual([200,409]);
+  expect((await call('public/releases/'+r.slug,'GET',undefined,null)).status).toBe(200);
+  const report=await json('client/releases/'+r.id+'/report','GET',undefined,owner);expect(report.receipt.status).toBe('Published');expect(report.receipt.url).toContain(r.slug);
+  const foreign=await user();expect((await call('client/releases/'+r.id+'/report','GET',undefined,foreign)).status).toBe(404);
+  await json('admin/releases/'+r.id+'/withdraw','POST',{revision:(await detail(r)).revision,reason:'Withdrawn after an editorial correction request.'});
+  expect((await call('public/releases/'+r.slug,'GET',undefined,null)).status).toBe(404);expect(JSON.stringify(await json('public/releases?q='+r.slug,'GET',undefined,null))).not.toContain('"slug":"'+r.slug+'"');
+  expect((await json('client/releases/'+r.id+'/report','GET',undefined,owner)).receipt.status).toBe('Withdrawn');
+  expect((await f.db.query(`SELECT count(*)::int n FROM audit_event WHERE action='release_published' AND object=$1`,[r.id])).rows[0].n).toBe(1);
+  expect((await f.db.query(`SELECT count(*)::int n FROM "Notification" WHERE "releaseId"=$1 AND event='release_published'`,[r.id])).rows[0].n).toBe(1);
+});
+it('cancels and revokes approval without letting old jobs publish, and escalates to administrator',async()=>{
+  const r=await release();await approve(r);let d=await detail(r);
+  const at=new Date(Date.now()+3600000).toISOString().replace('.000Z','+00:00').replace(/\.\d{3}Z$/,'+00:00');
+  const j=await json('admin/releases/'+r.id+'/schedule','POST',{revision:d.revision,at,timezone:'UTC'});
+  d=await detail(r);await json('admin/releases/'+r.id+'/cancel','POST',{revision:d.revision});expect((await f.db.query('SELECT state FROM "PublishJob" WHERE id=$1',[j.jobId])).rows[0].state).toBe('cancelled');
+  expect((await f.db.query(`SELECT "oldValues" FROM audit_event WHERE action='release_schedule_cancelled' AND object=$1`,[r.id])).rows[0].oldValues).toMatchObject({scheduledAt:j.scheduledAt,timezone:'UTC'});
+  d=await detail(r);await json('admin/releases/'+r.id+'/schedule','POST',{revision:d.revision,at,timezone:'UTC'});await decide(r,'reopen',admin);expect((await detail(r)).approvedVersionId).toBeNull();
+  await assign(r);await decide(r,'escalate');expect((await call('admin/releases/'+r.id,'GET',undefined,editor)).status).toBe(404);expect((await detail(r)).assignee).toBeNull();
+  await decide(r,'approve',admin);expect((await f.db.query('SELECT "reviewEscalated" FROM "Release" WHERE id=$1',[r.id])).rows[0].reviewEscalated).toBe(false);
+});
+it('runs two real Redis workers, recovers persisted jobs after restart, and rejects post-approval edits',async()=>{
+  const r=await release();await approve(r);const d=await detail(r);
+  const at=new Date(Date.now()+12000).toISOString().replace(/\.\d{3}Z$/,'+00:00');
+  const scheduled=await json('admin/releases/'+r.id+'/schedule','POST',{revision:d.revision,at,timezone:'UTC'});
+  const bad=await release();await approve(bad);const b=await detail(bad);
+  await json('admin/releases/'+bad.id+'/schedule','POST',{revision:b.revision,at,timezone:'UTC'});
+  await f.db.query('UPDATE "Release" SET revision=revision+1 WHERE id=$1',[bad.id]);
+  const c=f.db.connectionParameters,url=new URL('postgresql://127.0.0.1:'+c.port+'/'+c.database);url.username=c.user;url.password=c.password;
+  const workers=[];let output='';
+  const spawnWorker=()=>{const w=spawn(process.execPath,['dist/publishing/worker.js'],{env:{...process.env,NODE_ENV:'test',DATABASE_URL:url.href,REDIS_URL:'redis://127.0.0.1:56379',FRONTEND_URL:origin,PORT:'3100',AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),MAIL_TRANSPORT:'local-outbox',TEST_OUTBOX_DIRECTORY:f.dir,TEST_UPLOAD_DIRECTORY:f.uploads,COOKIE_SECURE:'false',SHOW_DEMO_CONTENT:'true'},stdio:'pipe',windowsHide:true});workers.push(w);for(const stream of [w.stdout,w.stderr])stream.on('data',b=>{output+=b.toString();});return w;};
+  const {Queue}=await import('bullmq'),{createHash}=require('node:crypto');const q=new Queue('publication',{connection:{host:'127.0.0.1',port:56379},prefix:'tpr-'+createHash('sha256').update('/'+c.database).digest('hex').slice(0,16)});
+  try{const first=spawnWorker();for(let n=0;n<100&&!await q.getJob(scheduled.jobId);n++)await delay(50);expect(await q.getJob(scheduled.jobId)).toBeDefined();const stopped=once(first,'close');first.kill();await stopped;
+    spawnWorker();spawnWorker();
+    for(let n=0;n<150;n++){if((await detail(r)).status==='Published')break;if(workers.slice(1).some(w=>w.exitCode!==null))throw Error(output);await delay(200);}expect((await detail(r)).status).toBe('Published');expect((await detail(bad)).status).toBe('InReview');expect((await f.db.query('SELECT state FROM "PublishJob" WHERE "releaseId"=$1',[bad.id])).rows[0].state).toBe('invalidated');expect((await f.db.query(`SELECT count(*)::int n FROM audit_event WHERE action='release_published' AND object=$1`,[r.id])).rows[0].n).toBe(1);
+  }finally{for(const w of workers){if(w.exitCode===null&&w.signalCode===null){const closed=once(w,'close');w.kill();await closed;}}await q.obliterate({force:true});await q.close();}
+},60000);
+it('keeps Reader aggregates private, audits targeted access and refuses editor admin actions',async()=>{
+  const agg=await json('admin/readers');expect(Object.keys(agg).sort()).toEqual(['follows','newsletter','saves','suspended','total','verified']);
+  for(const route of ['admin/readers','admin/taxonomy','admin/staff','admin/audit'])expect((await call(route,'GET',undefined,editor)).status).toBe(403);
+  const email=(await f.db.query('SELECT email FROM auth_user WHERE id=$1',[owner.id])).rows[0].email;
+  expect((await call('admin/readers/lookup','POST',{email,reason:'short'})).status).toBe(400);
+  const account=await json('admin/readers/export','POST',{email,reason:'Support case confirms the account identity.'});expect(JSON.stringify(account)).not.toMatch(/bookmark|passwordHash|digest|encryptedSecret/);
+  expect((await f.db.query(`SELECT count(*)::int n FROM audit_event WHERE action='reader_operational_export' AND object=$1`,[owner.id])).rows[0].n).toBe(1);
+  await json('admin/guidelines','PATCH',{revision:0,body:'Review factual content and rights before submitting a press release.'});expect((await json('public/guidelines','GET',undefined,null)).revision).toBe(1);
+  expect((await call('admin/guidelines','PATCH',{revision:0,body:'A stale editor must not overwrite this guidance.'})).status).toBe(409);
+});
+it('rolls publication back when its audit fails, then retries without duplicate receipt or notification intent',async()=>{
+  const r=await release();await approve(r);const d=await detail(r);
+  await f.db.query(`CREATE FUNCTION block_publication_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='release_published' THEN RAISE EXCEPTION 'fixture audit outage'; END IF; RETURN NEW; END $$`);
+  await f.db.query(`CREATE TRIGGER block_publication_audit BEFORE INSERT ON audit_event FOR EACH ROW EXECUTE FUNCTION block_publication_audit()`);
+  try{expect((await call('admin/releases/'+r.id+'/publish','POST',{revision:d.revision})).status).toBe(500);expect((await detail(r)).status).toBe('Scheduled');expect((await f.db.query('SELECT count(*)::int n FROM "OwnedReceipt" WHERE "releaseId"=$1',[r.id])).rows[0].n).toBe(0);expect((await f.db.query(`SELECT count(*)::int n FROM "Notification" WHERE "releaseId"=$1 AND event='release_published'`,[r.id])).rows[0].n).toBe(0);
+  }finally{await f.db.query('DROP TRIGGER block_publication_audit ON audit_event');await f.db.query('DROP FUNCTION block_publication_audit()');}
+  await json('admin/releases/'+r.id+'/publish','POST',{revision:(await detail(r)).revision});expect((await detail(r)).status).toBe('Published');expect((await f.db.query('SELECT count(*)::int n FROM "OwnedReceipt" WHERE "releaseId"=$1',[r.id])).rows[0].n).toBe(1);
+});
+it('serialises a client recall against assignment and blocks self-review',async()=>{
+  const r=await release();const requests=await Promise.all([call('admin/releases/'+r.id+'/assign','POST',{revision:0,assigneeId:editor.id},editor),call('client/releases/'+r.id+'/recall','POST',{revision:0},owner)]);
+  const final=(await f.db.query('SELECT status::text AS status FROM "Release" WHERE id=$1',[r.id])).rows[0].status;
+  expect(['Draft','In Review']).toContain(final);
+  expect(requests.map(r=>r.status)).toEqual(final==='Draft'?[404,201]:[200,409]);
+  await f.db.query(`INSERT INTO organisation_membership("organisationId","userId",role) VALUES($1,$2,'client_contributor')`,[org,other.id]);
+  try{expect((await call('admin/releases/'+r.id,'GET',undefined,other)).status).toBe(403);}finally{await f.db.query('DELETE FROM organisation_membership WHERE "organisationId"=$1 AND "userId"=$2',[org,other.id]);}
+});

@@ -38,7 +38,7 @@ export class PublicMediaController {
       );
     res.writeHead(matches ? 304 : 200, {
       ...common,
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "public, max-age=0, must-revalidate",
       "Content-Type": file.mime,
       ETag: file.etag,
       "Content-Disposition": 'inline; filename="image.webp"',

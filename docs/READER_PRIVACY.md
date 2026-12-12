@@ -42,3 +42,10 @@ Profile photo is deliberately deferred from specification section 3A until publi
 ## Client share-preview references (Phase 4C)
 
 Publisher members can also create ReleaseShareLink records: opaque organisation/release/creator/revoker references, a unique SHA-256 capability hash, created/expiry/revoked timestamps and throttled lastAccessedAt. The raw capability is returned once, never stored or emailed; link lists expose creator display name and timestamps to the owning organisation only. No IP, user agent, count or referrer is recorded. Membership removal revokes active creator links. Historical creator FKs can require the existing anonymised identity tombstone during permitted former-Contributor deletion. The approved Reader export still exports Reader data, not a new client export. Human privacy review must reconcile client data-access procedures and share-link retention before launch; no duration or purge policy is invented. See [LAUNCH_GATES](LAUNCH_GATES.md).
+
+
+## Phase 5 operational management update
+
+12 December 2026. The staff Reader panel now provides aggregate account/consent/save/follow totals. Exact-email account lookup and operational export require an Administrator, a stated reason and an audit event. The returned fields are account identity/status/verification dates and active membership/staff roles; individual saved articles, follows and reading history are not exposed. Suspension/restoration is audited, and suspension revokes sessions/challenges. Staff accounts retain their separate MFA/recovery safeguards.
+
+Operational access reasons and actor/object/time are now audit data. Their retention, support handling and legal wording still need the launch review recorded in LAUNCH_GATES.md. No retention period or new access to private reading records is established by this update.

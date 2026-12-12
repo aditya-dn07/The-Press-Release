@@ -8,7 +8,7 @@ export default function TermsAndConditionsPage() {
     <>
       <Header />
       <div className="terms-page bg-white min-h-screen">
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <section className="hero-section" style={{ padding: "120px 0 80px" }}>
             <div className="container" style={{ textAlign: "center", maxWidth: "800px", margin: "0 auto" }}>
               <div className="hero-content fade-up visible">

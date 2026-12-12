@@ -32,6 +32,7 @@ model Industry {
 }
 
 model AuthUser {
+  assignedReleases Release[] @relation("ReviewAssignee")
   createdShareLinks ReleaseShareLink[] @relation("ShareCreator")
   revokedShareLinks ReleaseShareLink[] @relation("ShareRevoker")
   verificationDecisions OrganisationVerificationDecision[]
@@ -131,6 +132,7 @@ enum ClientRole {
 }
 
 model Organisation {
+  newsroomSuspended Boolean @default(false)
   shareLinkRows ReleaseShareLink[]
   logoAssetId String? @db.Uuid
   logoAsset MediaAsset? @relation("OrganisationLogo",fields:[id,logoAssetId],references:[organisationId,id],onDelete:Restrict)
@@ -289,6 +291,13 @@ enum FollowTarget {
 }
 
 model Release {
+  reviewEscalated Boolean @default(false)
+  reviewAssigneeId String? @db.Uuid
+  reviewAssignee AuthUser? @relation("ReviewAssignee", fields:[reviewAssigneeId], references:[id], onDelete:Restrict)
+  approvedVersionId String? @db.Uuid
+  approvedRevision Int?
+  approvedVersion ReleaseVersion? @relation("ApprovedVersion", fields:[organisationId,id,approvedVersionId], references:[organisationId,releaseId,id], onDelete:Restrict)
+  @@index([reviewAssigneeId,status])
   shareLinkRows ReleaseShareLink[]
   publishedVersionId String? @db.Uuid
   @@index([publishedVersionId])
@@ -337,6 +346,7 @@ model Release {
 }
 
 model ReleaseVersion {
+  approvedBy Release[] @relation("ApprovedVersion")
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   number Int
   snapshot Json
@@ -433,6 +443,7 @@ model ReviewRecord {
 }
 
 model PublishJob {
+  approvedRevision Int?
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   idempotencyKey String @unique
   scheduledAt DateTime @db.Timestamptz(6)
@@ -449,7 +460,40 @@ model PublishJob {
   @@index([state, scheduledAt])
 }
 
+model EditorialDocument {
+  key String @id
+  body String
+  revision Int @default(1)
+  updatedBy String @db.Uuid
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+}
+
+model EditorialDocumentRevision {
+  key String
+  revision Int
+  body String
+  updatedBy String @db.Uuid
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+  @@id([key,revision])
+}
+
+model OwnedReceipt {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  releaseId String @unique @db.Uuid
+  organisationId String @db.Uuid
+  versionId String @db.Uuid
+  url String
+  publishedAt DateTime @db.Timestamptz(6)
+  status String
+  categories Json
+  newsroom String?
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+}
+
 model Notification {
+  releaseId String? @db.Uuid
+  retryAt DateTime? @db.Timestamptz(6)
+  leaseUntil DateTime? @db.Timestamptz(6)
   readAt DateTime? @db.Timestamptz(6)
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   event String

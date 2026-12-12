@@ -2,11 +2,13 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { Public } from '../auth/http-security.js';
 import { readConfig } from '../config.js';
 import { DiscoveryService } from './discovery.service.js';
+import { PrismaService } from '../prisma.service.js';
 
 @Public()
 @Controller('public')
 export class DiscoveryController {
-  constructor(private readonly service: DiscoveryService) {}
+  constructor(private readonly service: DiscoveryService,private readonly db:PrismaService) {}
+  @Get('guidelines') async guidelines(){return await this.db.editorialDocument.findUnique({where:{key:'guidelines'},select:{body:true,revision:true,updatedAt:true}})??{body:null,revision:0,updatedAt:null};}
   @Get('edition') edition() { return {demo:readConfig(process.env).showDemo}; }
   @Get('releases') list(@Query() query: Record<string,unknown>) { return this.service.list(query); }
   @Get('releases/:slug') detail(@Param('slug') slug: string) { return this.service.detail(slug); }

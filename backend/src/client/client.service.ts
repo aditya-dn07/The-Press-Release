@@ -266,6 +266,7 @@ export class ClientService {
         socialLinks: org.socialLinks,
         slug: org.slug,
         active: org.newsroomActive,
+        moderated: org.newsroomSuspended,
         slugLocked: !!org.newsroomActivatedAt,
         status: org.verificationStatus,
       };

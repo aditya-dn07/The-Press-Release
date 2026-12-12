@@ -9,7 +9,7 @@ async function proxy(
     return new Response(null, { status: 404 });
   const path = segments.join("/");
   if (
-    !/^(health(?:\/ready)?|me|auth\/(register|login|verify-email|verification\/resend|password-reset\/(request|confirm)|logout|sessions(?:\/[a-f0-9-]+)?)|reader(?:\/.*)?|client(?:\/.*)?|organisations\/[a-f0-9-]+\/invitations\/accept)$/.test(
+    !/^(health(?:\/ready)?|me|auth\/(register|login|verify-email|verification\/resend|password-reset\/(request|confirm)|logout|mfa\/(?:enrol\/(?:begin|confirm)|verify|backup-codes\/regenerate)|sessions(?:\/[a-f0-9-]+)?)|admin(?:\/.*)?|staff(?:\/.*)?|reader(?:\/.*)?|client(?:\/.*)?|organisations\/[a-f0-9-]+\/invitations\/accept)$/.test(
       path,
     )
   )
@@ -75,6 +75,7 @@ async function proxy(
       "x-content-type-options",
       "content-security-policy",
       "etag",
+      "retry-after",
     ]) {
       const value = res.headers.get(key);
       if (value) responseHeaders.set(key, value);

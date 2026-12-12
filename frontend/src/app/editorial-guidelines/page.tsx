@@ -1,14 +1,17 @@
-"use client";
-import React from "react";
+import {apiOrigin} from '@/lib/public-api';
+import PublicPage from '@/components/PublicPage';
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
-export default function EditorialGuidelinesPage() {
+export default async function EditorialGuidelinesPage() {
+  const res=await fetch(apiOrigin()+'/public/guidelines',{cache:'no-store'}).catch(()=>null);
+  const guidance=res?.ok?await res.json() as {body:string|null}|null:null;
+  if(guidance?.body)return <PublicPage title="Editorial Guidelines"><div className="plain-copy">{guidance.body}</div></PublicPage>;
   return (
     <>
       <Header />
       <div className="guidelines-page bg-white min-h-screen">
-        <main>
+        <main id="main-content" tabIndex={-1}>
           <section className="hero-section" style={{ padding: "120px 0 80px" }}>
             <div className="container" style={{ textAlign: "center", maxWidth: "800px", margin: "0 auto" }}>
               <div className="hero-content fade-up visible">

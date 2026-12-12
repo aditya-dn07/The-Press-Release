@@ -1,0 +1,9 @@
+import {notFound} from 'next/navigation';
+import AdminPanel from '@/components/AdminPanel';
+import {staffRead} from '@/lib/staff-server';
+export default async function Page({params}:{params:Promise<{section:string}>}){
+  const {section}=await params;
+  if(!['organisations','taxonomy','guidelines','readers','staff','audit'].includes(section))notFound();
+  const c=await staffRead<{administrator:boolean}>('context');if(!c.administrator)notFound();
+  return <AdminPanel key={section} section={section}/>;
+}

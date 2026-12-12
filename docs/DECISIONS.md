@@ -198,3 +198,16 @@ Production packaging is a launch item: the Node entry and shared privacy-log mod
 All share expiry/cap/quota/last-opened numeric placeholders are centralised in shareLimits beside the other 4C limits in backend/src/media/policy.ts and reused by the UI. The only expiry input remains the three approved options; there is no TTL environment override or development endpoint.
 
 ASSUMED - needs approval: share creation/revocation also reuse the existing ClientService write budget (30/min/user); creation additionally uses its approved 10/hour quota. A shared-budget refusal is translated to generic 429 with Retry-After, preserving the existing guard rather than bypassing it.
+
+
+## Phase 5 and 6 owner instruction
+
+12 December 2026. The owner instructed completion of Phases 5 and 6 plus checks/fixes across every page. This supersedes the earlier Phase 5 stop boundary. See [PHASE_5_6](PHASE_5_6.md). No deployment, provider, pricing, legal wording or retention period was chosen.
+
+Implementation defaults within that authorised scope: Administrators publish; assured Editors review assignments or claim unassigned submissions; active client membership or creation blocks self-review; escalation returns to the Administrator queue. Approval binds a submitted version/revision. Changes/rejection require reasons; internal notes remain staff-only; client responses remain version-linked. Checklists record accuracy, rights, safety and classification together with the guidance revision (zero means inherited guidance).
+
+Schedules require a future time with an explicit offset and IANA zone that round-trip. Publication rechecks eligibility under the organisation lock. Invalidated scheduled work returns to review. Reopening revokes approval and cancels pending jobs. Public images now use max-age=0 with must-revalidate, superseding the five-minute local cache convention. External caches/proxies still need deployment verification.
+
+Provisional worker settings: two-second reconciliation, up to 1,000 pending jobs ordered by due time, four processors, five BullMQ attempts with exponential backoff, and reconciliation after failure. Queues are isolated by database. Notifications use a five-minute lease, five attempts and exponential delay starting at one minute. Publication and notification intents are atomic/idempotent; mail delivery is at least once across a crash. These numbers and operational ownership require launch review.
+
+Reader management shows aggregates by default. Account lookup/export requires a reason and records access; exports contain identity/status/membership roles, not bookmarks/history. Staff recovery and last-Administrator safeguards remain authoritative. Taxonomy slugs stay stable; guidelines retain immutable revisions; Owners cannot clear staff newsroom suspension.

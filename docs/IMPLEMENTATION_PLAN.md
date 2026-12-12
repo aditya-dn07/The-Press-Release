@@ -1,5 +1,7 @@
 # Implementation plan for the local V3 branch
 
+**Current execution, 12 December 2026.** The owner authorised Phases 5 and 6 plus every-page UI fixes in this chat. Their implementation and boundaries are in [PHASE_5_6](PHASE_5_6.md); final verification is in [STATUS](STATUS.md). Earlier stop/approval statements below describe the historical runs to which they belong.
+
 **Review boundary, 10 December 2026.** This is a proposal for the remaining work after the [audit](AUDIT.md). The current run ends with Steps 1–2. The section numbers below refer to the verified V3 PDF. P2–P6 apply only after owner approval. The existing numbered roadmap and PR closeouts retain their historical meaning.
 
 ## Frontend migration disposition

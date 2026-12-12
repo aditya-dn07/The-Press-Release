@@ -113,7 +113,7 @@ export class ReaderService {
   }
   private async target(tx:Tx,type:FollowTarget,slug:string):Promise<Target>{
     let rows:Target[];
-    if(type==='company')rows=await tx.$queryRaw<Target[]>`SELECT id,slug,name FROM organisation WHERE slug=${slug} AND "newsroomActive" AND "verificationStatus"='verified'
+    if(type==='company')rows=await tx.$queryRaw<Target[]>`SELECT id,slug,name FROM organisation WHERE slug=${slug} AND "newsroomActive" AND NOT "newsroomSuspended" AND "verificationStatus"='verified'
       AND (${readConfig(process.env).showDemo} OR NOT "isDemo")`;
     else if(type==='industry')rows=await tx.industry.findMany({where:{slug},select:{id:true,slug:true,name:true}});
     else rows=await tx.$queryRaw<Target[]>`SELECT id,slug,name FROM "Region" WHERE country='NZ' AND slug=${slug}

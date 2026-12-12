@@ -170,6 +170,7 @@ export class ReleaseService {
         company: org.name,
         role: m.role,
         organisationStatus: org.verificationStatus,
+        reviews: await tx.reviewRecord.findMany({where:{releaseId:id,organisationId:org.id,decision:{in:['approve','changes','reject','client_response']}},orderBy:{createdAt:'asc'},select:{id:true,decision:true,comment:true,createdAt:true,version:{select:{number:true}}}}),
       };
     });
   }

@@ -57,7 +57,7 @@ test("Published demo article exposes local image metadata and resolves its socia
   const media = await page.request.get(url!);
   expect(media.status()).toBe(200);
   expect(media.headers()["content-type"]).toBe("image/webp");
-  expect(media.headers()["cache-control"]).toBe("public, max-age=300");
+  expect(media.headers()["cache-control"]).toBe("public, max-age=0, must-revalidate");
   expect(media.headers()["x-content-type-options"]).toBe("nosniff");
   expect(media.headers()["content-security-policy"]).toBe(
     "default-src 'none'; sandbox",

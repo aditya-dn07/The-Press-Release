@@ -1,5 +1,48 @@
 # Local verification status
 
+## Phases 5 and 6 - editorial, publication and page UI
+
+12 December 2026. The owner explicitly authorised both phases and checks/fixes across every page. [PHASE_5_6](PHASE_5_6.md) describes implementation, permissions, operational defaults and local startup. Earlier approval boundaries below are historical. No remote deployment, real provider, operator database migration/reset or commercial/legal policy change was performed.
+
+Delivered: named MFA staff workspace and invitations; scoped review/assignment/escalation, immutable reasons/checklists and version comparison; client feedback/responses and immutable submitted-version pages; organisation verification, taxonomy/curation, guideline history, newsroom moderation, staff/Reader controls and safe audit UI; exact-version approval, schedules/cancellation/reopening, separate BullMQ worker, publication/withdrawal and owned receipts/reports. Public images now revalidate visibility. The additive schema has 52 models and 20 migrations. Current main requirement matrix: 56 Implemented / 24 Partial / 1 Missing / 0 Broken, 81 grouped rows. Broader exact-spec and launch gaps remain explicitly partial.
+
+### Verification
+
+| Check | Final result |
+|---|---|
+| Backend lockfile install | npm.cmd ci --offline --no-audit --no-fund passed, 685 packages, after releasing a Windows native-DLL lock from a running test API. |
+| Backend lint/typecheck/build | All passed. Runtime .local diagnostic artifacts are ignored; source lint rules remain strict. |
+| Frontend lint/typecheck/build | All passed; staff, report and submitted-version routes are present in the production build. |
+| Complete backend | Passed 266/266 (133 unit + 133 integration), 32 suites, zero pending; 550.225 seconds. One complete sleep-inhibited command with --runInBand --silent and both test patterns; JSON result: OS temp/tpr-phase56-backend-review-final.json. All original checks retained. |
+| Complete browser | Passed 110/110 across 71 disposable fixture batches in one uninterrupted npm.cmd run test:smoke command, exit 0, retries=0. Includes all original 92 checks and 18 full page audits; final production build includes the selector fix and stronger historical/latest assertions. Log: OS temp/tpr-phase56-browser-complete-final.log. Earlier partial runs are not added to this total. |
+| Actual preview/log/privacy probe | Passed npm.cmd run test:preview-privacy. Actual socket isolation/spoof rejection, SSR headers/body and token/hash absence in captured logs/audit/plaintext database rows all passed. Log: OS temp/tpr-phase56-preview-privacy-awake.log. |
+| Source/links | Value-redacting source scan: 417 files, zero credential-like literals; 347 local Markdown targets resolved across README, docs and Changes. |
+
+The browser inventory covers public/auth pages and dynamic industry/region/city/newsroom/article examples; Reader routes; client settings/releases/new/editor/preview/history/report and invitations; anonymous preview; staff security/invitation, queue/review and six admin panels; plus 404. New cases check 390/768/1280 widths in both configured projects, all seven editor steps, headings/landmarks, overflow and axe WCAG 2/2.1 A/AA. Screenshots are under the OS temporary tpr-ui-audit-2026-12-12 directory, outside the repository. Screenshot contact sheets were visually reviewed. This is Chromium automation/screenshot review, not physical-device or assistive-technology certification.
+
+### Failures diagnosed before final verification
+
+- Initial integration execution required the established subprocess sandbox exception. A Next build also hit spawn EPERM; the same authorised build passed with subprocess access.
+- BullMQ 6 requires its optional Redis client peer. Pinned ioredis and explicit ESM client construction fixed the real worker startup failure. An advisory-lock SELECT initially returned PostgreSQL void to Prisma; casting that result to text fixed guideline writes.
+- The public empty-guidelines endpoint returned an empty body; the audit found the resulting SSR JSON parse error. It now returns an explicit empty document object and preserves the inherited public guidance until staff save a revision.
+- The broad new UI journey exceeded the unchanged identity quota. Public, client and staff audits now use independent fixtures per viewport. Labels/text assertions are scoped to the visible main landmark so inactive Next route DOM cannot create ambiguous matches. No guard, quota, timeout or old content assertion was relaxed.
+- Screenshot review during the broad browser run found a stale uncontrolled version-selector choice after navigating from history to the latest submission. Keying the selector form to the displayed immutable version resets it correctly. New assertions check both the historical and latest IDs. The subsequent complete replay uses the final rebuilt source and the stronger selector assertions.
+- Final review polish replaces raw classification IDs/JSON with readable names and labelled fields, validates legacy video links, clears resolved escalation, and retains previous schedule times/zones in administrative audit events. The subsequent complete backend replay passed 266/266.
+- Axe identified active-editor-step hover contrast; the palette was corrected. Screenshot review also found compressed table statuses and excessive mobile header height; scrolling tables, nowrap badges, compact navigation and metrics address those findings.
+- A lockfile reinstall while an API still held libvips failed with EPERM. After that run exited, the identical offline install passed. No file was forcibly removed from a live process.
+- The first full backend command passed 262/263; its sole failure expected the newly strengthened image cache header against the earlier build. All code was rebuilt before subsequent complete runs. Existing media assertions now require max-age=0/must-revalidate instead of the previous five-minute cache contract; their ETag/security/visibility assertions remain intact.
+- The new upgrade fixture initially omitted the required active-factor timestamp, then used a non-envelope test string. It now uses the existing AES-GCM helper and a valid activated factor; no MFA constraint changed. The new recall/assignment race test initially assumed every loser returned 409. It now asserts the exact valid matrix: recalled Draft gives Editor 404/Owner success; assigned In Review gives Editor success/Owner 409.
+- Full runs were interrupted by host Modern Standby. Windows Kernel-Power events record idle entry at 10:36:27 and mouse wake at 10:52:38, then idle at 10:55:03 and wake at 11:06:09. PostgreSQL recorded a 978.943-second checkpoint (974.534 seconds sync) during the first pause. The interrupted browser public batch passed 38 and timed out in two; no later private batch was counted as run. Interrupted backend runs are retained as failures, not combined into final totals.
+- A later browser run completed 88/110 checks in 49 fixture batches, then failed before the next case while seed-launch.js reported the existing 2.5-second query read timeout. PostgreSQL logged the disconnected open transaction and the fixture removed its database. No new host sleep event or persistent database error was found; the precise cause remains unproven. This run is retained as interrupted, not combined with another run. The final UI was rebuilt before the fresh complete replay.
+- A temporary SetThreadExecutionState system-availability request was then made for verification, with no persistent power-profile change. Subsequent final commands run serially. An attempted powercfg read required administrator privileges; the temporary API request itself returned success. Cleanup must release this request.
+
+### Remaining boundaries
+
+No hosted proxy/CDN, production logs/cookies, live mail/storage/payment provider, backup restore, malware scanner or partner delivery was exercised. Mail delivery is at least once across a crash; atomic publication/receipt/notification intents are protected separately. Legal wording, retention, operational owners, commercial terms and broader feature gaps remain in [LAUNCH_GATES](LAUNCH_GATES.md). Print/save-as-PDF is the owned-report UI, not a partner-report generator.
+
+Cleanup verified: zero test_* databases or connections and zero other main-database connections before service shutdown; no owned API/worker/Next/smoke/Jest process remained. PostgreSQL and Redis returned to exited, preserving tpr_phase2b_reference_data and tpr_phase2b_redis_data. No other containers were running, so Docker Desktop was stopped to restore its initial state. The temporary sleep marker/ready files are absent and the helper exited, restoring normal sleep without changing the power profile. Unrelated Node/Codex processes were left alone. No remote deployment, push or live provider was used.
+
+
 ## Phase 4C Run 3 — share previews and Phase 4 closure
 
 12 December 2026. Started clean at 262c40a on feature/spec-v3-local. No reset, remote/config change or protected-branch mutation. This run adds Package 4 only plus its frontend/tests/closure documents; no new media format, editorial decision, publishing/worker, scheduling, billing, distribution or external provider.

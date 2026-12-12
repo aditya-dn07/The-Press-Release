@@ -1,5 +1,7 @@
 # Phase 4 closure — local client workflows
 
+**Historical closure.** The owner subsequently authorised Phases 5 and 6 on 12 December 2026. See [PHASE_5_6](PHASE_5_6.md); the former Phase 5 approval boundary below is superseded.
+
 12 December 2026. Source: V3 specification, Version 3.0, 7 December 2026, section 4 (PDF page 8). This closes the authorised Phase 4A/4B/4C implementation scope; it is not a launch approval or a claim that every broader specification requirement is complete. No editorial decision, publishing worker, billing or distribution workflow was added. Verification evidence and limitations are in [STATUS](STATUS.md), and the current 81-row matrix is in [AUDIT](AUDIT.md).
 
 | Section 4 requirement | Delivered / evidence | Status and remaining work |

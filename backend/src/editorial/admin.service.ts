@@ -1,0 +1,108 @@
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service.js';
+import { PermissionService } from '../permissions/permission.service.js';
+import type { Subject } from '../auth/identity.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { z } from 'zod';
+import { parse, revision, reason, uuid } from './contracts.js';
+const kinds=z.enum(['industry','region','city','topic','tag']);
+const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','name','slug','reason','suspended','key']);
+const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>safeKeys.has(k))):null;
+@Injectable()
+export class AdminService {
+  constructor(private readonly db: PrismaService,private readonly permissions: PermissionService) {}
+  private write<T>(s:Subject,permission:string,run:(tx:Prisma.TransactionClient)=>Promise<T>){
+    return this.db.$transaction(async tx=>{await this.permissions.lockActor(tx,s);await this.permissions.require(s,permission,tx);return run(tx);});
+  }
+  async organisations(s:Subject,page:number){
+    await this.permissions.require(s,'org.verify');
+    const [items,total]=await this.db.$transaction([this.db.organisation.findMany({skip:(page-1)*20,take:20,orderBy:[{createdAt:'desc'},{id:'desc'}],select:{id:true,name:true,slug:true,website:true,legalName:true,verificationStatus:true,newsroomActive:true,newsroomSuspended:true,description:true,verificationNote:true,rejectionReason:true,verificationDecisions:{take:5,orderBy:{decidedAt:'desc'},select:{status:true,evidenceNote:true,rejectionReason:true,decidedAt:true}}}}),this.db.organisation.count()]);
+    return {items,page,pages:Math.ceil(total/20)};
+  }
+  async staff(s:Subject){
+    await this.permissions.require(s,'staff.invite');
+    return {items:await this.db.authUser.findMany({where:{staffAssignments:{some:{revokedAt:null}}},select:{id:true,name:true,email:true,status:true,staffAssignments:{where:{revokedAt:null},select:{role:true}}},orderBy:{name:'asc'},take:200})};
+  }
+  async readers(s:Subject){
+    await this.permissions.require(s,'reader.aggregate');
+    // No individual saves, follows or reading history leave this aggregate endpoint.
+    const [total,verified,suspended,saves,follows,newsletter]=await this.db.$transaction([this.db.authUser.count(),this.db.authUser.count({where:{emailVerifiedAt:{not:null}}}),this.db.authUser.count({where:{status:'suspended'}}),this.db.bookmark.count(),this.db.follow.count(),this.db.readerPreference.count({where:{newsletterOptIn:true}})]);
+    return {total,verified,suspended,saves,follows,newsletter};
+  }
+  lookup(s:Subject,input:unknown,exporting=false){
+    const d=parse(z.strictObject({email:z.string().trim().toLowerCase().max(254).pipe(z.email()),reason}),input);
+    return this.write(s,'reader.aggregate',async tx=>{
+      const user=await tx.authUser.findUnique({where:{email:d.email},select:{id:true,email:true,name:true,status:true,emailVerifiedAt:true,createdAt:true,staffAssignments:{where:{revokedAt:null},select:{role:true}},memberships:{where:{revokedAt:null},select:{role:true}}}});
+      await tx.auditEvent.create({data:{actor:s.userId,object:user?.id,action:exporting?'reader_operational_export':'reader_operational_lookup',newValues:{reason:d.reason,found:!!user}}});
+      return {user};
+    });
+  }
+  status(s:Subject,id:string,status:'active'|'suspended',note:string){
+    return this.write(s,status==='active'?'reader.restore':'reader.suspend',async tx=>{
+      if(id===s.userId||await tx.staffAssignment.count({where:{userId:id,revokedAt:null}}))throw new ForbiddenException();
+      await tx.$queryRaw`SELECT id FROM auth_user WHERE id=${id}::uuid FOR UPDATE`;
+      const user=await tx.authUser.findUnique({where:{id}});if(!user)throw new NotFoundException();
+      if(user.status===status)throw new ConflictException();
+      await tx.authUser.update({where:{id},data:{status}});
+      if(status==='suspended'){await tx.authSession.deleteMany({where:{userId:id}});await tx.authChallenge.deleteMany({where:{userId:id}});}
+      await tx.auditEvent.create({data:{actor:s.userId,object:id,action:'reader_'+status,oldValues:{status:user.status},newValues:{status,reason:note}}});
+      return {status};
+    });
+  }
+  async audit(s:Subject,page:number){
+    return this.write(s,'audit.read',async tx=>{
+      const [rows,total]=await Promise.all([tx.auditEvent.findMany({skip:(page-1)*30,take:30,orderBy:[{createdAt:'desc'},{id:'desc'}]}),tx.auditEvent.count()]);
+      await tx.auditEvent.create({data:{actor:s.userId,action:'audit_viewed',newValues:{page}}});
+      return {items:rows.map(r=>({id:r.id,actor:r.actor,action:r.action,object:r.object,createdAt:r.createdAt,organisationId:r.organisationId,oldValues:safeValues(r.oldValues),newValues:safeValues(r.newValues)})),page,pages:Math.ceil(total/30)};
+    });
+  }
+  async taxonomy(s:Subject){
+    await this.permissions.require(s,'taxonomy.manage');
+    const [industry,region,city,topic,tag]=await Promise.all([this.db.industry.findMany({orderBy:{name:'asc'}}),this.db.region.findMany({where:{country:'NZ'},orderBy:{name:'asc'}}),this.db.city.findMany({orderBy:{name:'asc'}}),this.db.topic.findMany({orderBy:{name:'asc'}}),this.db.tag.findMany({orderBy:{name:'asc'}})]);
+    return {industry,region,city,topic,tag};
+  }
+  taxonomyWrite(s:Subject,input:unknown){
+    const d=parse(z.strictObject({kind:kinds,id:uuid.optional(),name:z.string().trim().min(1).max(120),slug:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120),regionId:uuid.optional()}),input);
+    return this.write(s,'taxonomy.manage',async tx=>{
+      // Existing slugs are permanent public URLs; editing changes the display name only.
+      const data={name:d.name,slug:d.slug};let row:{id:string;name:string;slug:string};
+      if(d.kind==='region')row=d.id?await tx.region.update({where:{id:d.id},data:{name:d.name}}):await tx.region.create({data:{...data,country:'NZ'}});
+      else if(d.kind==='city'){
+        if(!d.id&&(!d.regionId||!await tx.region.findFirst({where:{id:d.regionId,country:'NZ'}})))throw new ConflictException();
+        row=d.id?await tx.city.update({where:{id:d.id},data:{name:d.name}}):await tx.city.create({data:{...data,regionId:d.regionId!}});
+      }else if(d.kind==='industry')row=d.id?await tx.industry.update({where:{id:d.id},data:{name:d.name}}):await tx.industry.create({data});
+      else if(d.kind==='topic')row=d.id?await tx.topic.update({where:{id:d.id},data:{name:d.name}}):await tx.topic.create({data});
+      else row=d.id?await tx.tag.update({where:{id:d.id},data:{name:d.name}}):await tx.tag.create({data});
+      await tx.auditEvent.create({data:{actor:s.userId,object:row.id,action:'taxonomy_'+(d.id?'updated':'created'),newValues:{kind:d.kind,name:row.name,slug:row.slug}}});return row;
+    }).catch((error:unknown)=>{if(error instanceof Prisma.PrismaClientKnownRequestError){if(error.code==='P2002')throw new ConflictException();if(error.code==='P2025')throw new NotFoundException();}throw error;});
+  }
+  async guidelines(s:Subject){await this.permissions.require(s,'taxonomy.manage');const doc=await this.db.editorialDocument.findUnique({where:{key:'guidelines'}});return {...doc,history:await this.db.editorialDocumentRevision.findMany({where:{key:'guidelines'},orderBy:{revision:'desc'},take:10,select:{revision:true,body:true,updatedAt:true}})};}
+  guidelinesWrite(s:Subject,input:unknown){
+    const d=parse(z.strictObject({revision,body:z.string().trim().min(20).max(20000)}),input);
+    return this.write(s,'taxonomy.manage',async tx=>{
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(58201320)::text`;
+      const old=await tx.editorialDocument.findUnique({where:{key:'guidelines'}});
+      if((old?.revision??0)!==d.revision)throw new ConflictException();
+      const row=await tx.editorialDocument.upsert({where:{key:'guidelines'},create:{key:'guidelines',body:d.body,updatedBy:s.userId},update:{body:d.body,updatedBy:s.userId,revision:{increment:1}}});
+      await tx.editorialDocumentRevision.create({data:{key:row.key,revision:row.revision,body:row.body,updatedBy:s.userId}});
+      await tx.auditEvent.create({data:{actor:s.userId,action:'guidelines_updated',oldValues:{revision:old?.revision??0},newValues:{revision:row.revision}}});return row;
+    });
+  }
+  newsroom(s:Subject,id:string,suspended:boolean,note:string,description?:string){
+    return this.write(s,'taxonomy.manage',async tx=>{
+      await tx.$queryRaw`SELECT id FROM organisation WHERE id=${id}::uuid FOR UPDATE`;
+      const old=await tx.organisation.findUnique({where:{id}});if(!old)throw new NotFoundException();
+      await tx.organisation.update({where:{id},data:{newsroomSuspended:suspended,...(description!==undefined?{description}:{})}});
+      await tx.auditEvent.create({data:{actor:s.userId,organisationId:id,object:id,action:'newsroom_moderated',oldValues:{suspended:old.newsroomSuspended,description:old.description},newValues:{suspended,reason:note,description:description??old.description}}});return {suspended};
+    });
+  }
+  feature(s:Subject,id:string,featured:boolean,note:string){
+    return this.write(s,'release.feature',async tx=>{
+      const ref=await tx.release.findUnique({where:{id}});if(!ref)throw new NotFoundException();
+      await tx.$queryRaw`SELECT id FROM organisation WHERE id=${ref.organisationId}::uuid FOR UPDATE`;
+      const row=await tx.release.findUniqueOrThrow({where:{id}});if(row.status!=='Published')throw new ConflictException();
+      await tx.release.update({where:{id},data:{featured,featuredAt:featured?new Date():null}});
+      await tx.auditEvent.create({data:{actor:s.userId,organisationId:row.organisationId,object:id,action:'release_featured',oldValues:{featured:row.featured},newValues:{featured,reason:note}}});return {featured};
+    });
+  }
+}

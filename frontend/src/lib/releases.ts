@@ -36,6 +36,7 @@ export type Draft = {
   company?: string;
   role?: string;
   organisationStatus?: string;
+  reviews?: {id:string;decision:string;comment:string|null;createdAt:string;version:{number:number}}[];
 };
 export type Option = { id: string; name: string; regionId?: string };
 export type Options = {

@@ -152,6 +152,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
     <section>
       <h2>{draft.title || "Untitled release"}</h2>
       <p>Status: {statusLabel[draft.status]}</p>
+      <p><Link prefetch={false} href={'/client/releases/'+draft.id+'/report'}>Publication report</Link></p>
       <p role="status">{message}</p>
       <p>
         <Link
@@ -214,11 +215,13 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
       <ReleaseMedia id={draft.id} mode="summary" />
       <SharePreview key={draft.id} id={draft.id} />
       <h3>Submitted versions</h3>
+      {!!draft.reviews?.length&&<section><h3>Editorial feedback</h3><ol className="review-timeline">{draft.reviews.map(review=><li key={review.id}><p><strong>{review.decision==='changes'?'Changes requested':review.decision==='approve'?'Approved':review.decision==='reject'?'Rejected':'Your response'}</strong> · Version {review.version.number}</p><p className="plain-copy">{review.comment}</p><ReleaseDate value={review.createdAt} includeTime/></li>)}</ol></section>}
+      {draft.status==='ChangesRequested'&&draft.role==='client_owner'&&<form className="contact-fields" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await request('client/releases/'+draft.id+'/respond','POST',{comment:new FormData(e.currentTarget).get('comment')});setMessage('Response recorded with the submitted version. Reload to view it.');}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}><label>Response to editorial feedback<textarea name="comment" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Send review response</button></form>}
       {draft.versions.length ? (
         <ol>
           {draft.versions.map((v) => (
             <li key={v.number}>
-              Version {v.number} ·{" "}
+              <Link href={'/client/releases/'+draft.id+'/versions/'+v.number}>Version {v.number}</Link> ·{" "}
               <ReleaseDate value={v.submittedAt} includeTime />
             </li>
           ))}

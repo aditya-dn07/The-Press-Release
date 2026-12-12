@@ -132,7 +132,7 @@ export class DiscoveryService {
   }
   private get rooms() {
     return sql`SELECT slug,name,"isDemo",description,website,"socialLinks" FROM organisation WHERE slug IS NOT NULL AND
-    "newsroomActive" AND "verificationStatus"='verified' AND (${this.demo} OR NOT "isDemo")`;
+    "newsroomActive" AND NOT "newsroomSuspended" AND "verificationStatus"='verified' AND (${this.demo} OR NOT "isDemo")`;
   }
   newsrooms() {
     return this.db.$queryRaw<

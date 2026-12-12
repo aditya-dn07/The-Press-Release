@@ -32,7 +32,7 @@ export const regionLinks = sql`(SELECT "releaseId", "regionId" FROM "ReleaseRegi
 // Every release query, including aggregate and XML sources, starts with this relation.
 export function visibleReleases(showDemo: boolean) {
   return sql`SELECT r.*, o.name AS company, o.slug AS "companySlug",
-    (o."newsroomActive" AND o."verificationStatus"='verified' AND o.slug IS NOT NULL) AS "hasNewsroom",
+    (o."newsroomActive" AND NOT o."newsroomSuspended" AND o."verificationStatus"='verified' AND o.slug IS NOT NULL) AS "hasNewsroom",
     (r."isDemo" OR o."isDemo") AS demo
     FROM "Release" r JOIN organisation o ON o.id=r."organisationId"
     WHERE r.status='Published' AND r."publishedAt" <= CURRENT_TIMESTAMP

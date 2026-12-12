@@ -1,4 +1,4 @@
-import Link from "next/link";
+import WorkspaceNav from '@/components/WorkspaceNav';
 import { redirect } from "next/navigation";
 import { clientContext } from "@/lib/client-context";
 import PublicPage from "@/components/PublicPage";
@@ -35,18 +35,7 @@ export default async function Layout({
   ];
   return (
     <PublicPage title={context.name + " client portal"}>
-      <nav aria-label="Client navigation">
-        {links.map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            prefetch={false}
-            style={{ marginRight: 16 }}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <WorkspaceNav label="Client navigation" links={links}/>
       {children}
     </PublicPage>
   );

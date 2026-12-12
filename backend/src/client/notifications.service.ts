@@ -3,6 +3,13 @@ import { PrismaService } from "../prisma.service.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import { MailPort } from "../auth/mail.js";
 const templates = {
+  publication_blocked: "Publication requires review",
+  release_changes_requested: "Changes requested",
+  release_approved: "Release approved",
+  release_rejected: "Release rejected",
+  release_scheduled: "Release scheduled",
+  release_published: "Release published — report ready",
+  release_withdrawn: "Release withdrawn",
   release_submitted: "Release submitted",
   release_recalled: "Release recalled",
   release_resubmitted: "Release resubmitted",
@@ -35,6 +42,7 @@ export class ClientNotifications {
     organisationId: string,
     event: ClientEvent,
     detail?: string,
+    releaseId?: string,
   ) {
     const org = await tx.organisation.findUniqueOrThrow({
       where: { id: organisationId },
@@ -49,6 +57,7 @@ export class ClientNotifications {
         recipientId: o.userId,
         organisationId,
         event,
+        releaseId,
         channel: "in_app_email",
         template: templates[event] + " · " + org.name + (detail ? " · " + detail : ""),
         state: "pending",
@@ -59,14 +68,16 @@ export class ClientNotifications {
     try {
       // Business transactions have committed before this method is called.
       const pending = await this.db.notification.findMany({
-        where: { organisationId, state: "pending" },
+        where: { organisationId, attempts: { lt: 5 }, OR: [
+          {state:'pending'}, {state:'failed',retryAt:{lte:new Date()}}, {state:'sending',leaseUntil:{lte:new Date()}},
+        ] },
         include: { recipient: { select: { email: true } } },
       });
       for (const row of pending) {
         try {
           const claim = await this.db.notification.updateMany({
-            where: { id: row.id, state: "pending" },
-            data: { state: "sending", attempts: { increment: 1 } },
+            where: { id: row.id, state: row.state, attempts:row.attempts },
+            data: { state: "sending", attempts: { increment: 1 },leaseUntil:new Date(Date.now()+300000) },
           });
           if (!claim.count) continue;
           this.mail.send({
@@ -77,12 +88,12 @@ export class ClientNotifications {
           });
           await this.db.notification.update({
             where: { id: row.id },
-            data: { state: "sent", sentAt: new Date() },
+            data: { state: "sent", sentAt: new Date(),leaseUntil:null,retryAt:null },
           });
         } catch {
           // A failed adapter or send-state update cannot roll back the committed action.
           await this.db.notification
-            .updateMany({ where: { id: row.id }, data: { state: "failed" } })
+            .updateMany({ where: { id: row.id,state:'sending' }, data: { state: "failed",leaseUntil:null,retryAt:new Date(Date.now()+60000*Math.pow(2,row.attempts)) } })
             .catch(() => undefined);
         }
       }
