@@ -6,9 +6,12 @@ import {randomBytes} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
 // Local read-only UI checks with an isolated public API; no real database or mail.
 let child, browser, published=false;
+const design=process.argv.includes('--design');
 const api=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   let data=null, status=200;
@@ -49,7 +52,7 @@ try{
       await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
-      expect(result.violations.map(v=>v.id)).toEqual([]);audited++;
+      expect(result.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),page.url()+' at '+width).toEqual([]);audited++;
     };
     assert.equal((await page.goto(origin+'/press-releases')).status(),200);
     await expect(page.locator('[data-sample-release]')).toHaveCount(3);
@@ -72,6 +75,31 @@ try{
     }
     await page.goto(origin);
     await expect(page.locator('[data-sample-release]')).toHaveCount(3);
+    if(design){
+      await expect(page.getByRole('heading',{level:1})).toContainText('Good stories');
+      await audit();
+      await page.screenshot({path:join(tmpdir(),'tpr-editorial-home-'+width+'.png'),fullPage:true});
+      const menu=page.getByRole('button',{name:'Open menu',exact:true});
+      if(width<1101){
+        await expect(page.getByRole('searchbox',{name:'Search releases',exact:true})).toBeHidden();
+        await menu.click();
+        await expect(page.getByRole('button',{name:'Close menu',exact:true})).toHaveAttribute('aria-expanded','true');
+        await expect(page.getByRole('searchbox',{name:'Search releases',exact:true})).toBeVisible();
+        await audit();
+        await page.getByRole('searchbox',{name:'Search releases',exact:true}).press('Escape');
+        await expect(menu).toBeFocused();
+        await expect(menu).toHaveAttribute('aria-expanded','false');
+        await menu.click();
+      }else await expect(menu).toBeHidden();
+      await page.getByRole('searchbox',{name:'Search releases',exact:true}).fill('unmatched');
+      await page.getByRole('button',{name:'Search',exact:true}).click();
+      await expect(page).toHaveURL(/q=unmatched/);
+      for(const path of ['/featured','/industries','/locations','/how-it-works','/why-us','/pricing','/faqs','/contact','/terms','/privacy','/editorial-guidelines',
+        '/login','/register','/forgot-password','/reset-password','/verify-email','/staff-invite','/staff/mfa','/client/start','/reader','/admin']){
+        assert.equal((await page.goto(origin+path)).status(),200,path);
+        await audit();
+      }
+    }
     await page.goto(origin+'/press-releases?q=unmatched');
     await expect(page.locator('[data-sample-release]')).toHaveCount(0);
     await expect(page.getByText('No releases match this selection.',{exact:true})).toBeVisible();
@@ -84,7 +112,7 @@ try{
   await expect(page.locator('[data-sample-release]')).toHaveCount(0);
   await expect(page.locator('[data-release]')).toHaveCount(1);
   assert.equal((await fetch(origin+'/press-releases/samples/not-a-sample')).status,404);
-  console.info('PASS: 3 sample articles; '+audited+' page/width WCAG and overflow audits; working images, labels, noindex/canonical, filtered empty state, real-release precedence and unknown-slug 404.');
+  console.info('PASS: 3 sample articles; '+audited+' page/width WCAG and overflow audits; working images, labels, noindex/canonical, filtered empty state, real-release precedence and unknown-slug 404.'+(design?' Responsive menu, Escape focus and header search passed; 21 additional public/auth/anonymous workspace entry routes checked at each width. Local screenshots in OS temp.':''));
 }finally{
   await browser?.close();
   if(child&&child.exitCode===null&&child.signalCode===null){const closed=once(child,'close');child.kill();await closed;}

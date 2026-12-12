@@ -1,2 +1,5 @@
 import PublicPage from "@/components/PublicPage";
-export default function Pricing(){return <PublicPage title="Packages and pricing"><p>Publishing packages and prices are to be announced.</p></PublicPage>;}
+import Link from 'next/link';
+export default function Pricing(){return <PublicPage title="Make room for your next story." intro="Publishing packages and pricing for New Zealand organisations.">
+  <section className="pricing-announcement"><span className="status-chip">Details coming soon</span><h2>A clear path to publication.</h2><p>Publishing packages and prices are to be announced.</p><p>Explore the publishing process or contact the team with your questions.</p><div className="hero-actions"><Link prefetch={false} href="/contact" className="editorial-button">Contact the team <span aria-hidden="true">↗</span></Link><Link prefetch={false} href="/how-it-works" className="editorial-text-link">How it works <span aria-hidden="true">→</span></Link></div></section>
+</PublicPage>;}

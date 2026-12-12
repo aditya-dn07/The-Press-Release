@@ -1,5 +1,11 @@
 # Local verification status
 
+## Editorial frontend redesign
+
+Redesigned the existing frontend at the owner's request: navy/blue editorial palette, large serif homepage headline, image-led story panel, discovery navigation, responsive article cards, publisher callout and structured footer. Shared page headings, archive filters, article typography, forms, workspace surfaces and legacy legal/guidance banners use the same presentation. FAQ disclosures, publishing explainer, pricing announcement and directory empty states now have dedicated layouts. The existing logo, fonts, routes, form fields, sample labels and real-record precedence remain. The mobile/tablet menu supports keyboard dismissal and restores focus; header search retains its GET query behavior. No new dependency, backend, database, DNS or mail configuration change.
+
+Verification: final frontend lint, typecheck and production build passed. npm.cmd run test:design passed 80 page/viewport WCAG A/AA and horizontal-overflow audits at 390/768/1280 pixels, covering the homepage, archive, three sample details, 21 additional public/auth/anonymous workspace entry routes and open mobile menus. Search, Escape focus, image loading, sample metadata, real-record precedence and missing sample 404 passed. Reviewed local homepage screenshots at all three widths; corrected a mobile headline spacing issue found visually. The API is an isolated local fixture with no database or email writes. Authenticated staff/client journeys and physical devices were not rerun for this visual change. Logs/screenshots are in OS temp (tpr-editorial-*).
+
 ## Sample articles in the existing feed
 
 The owner selected clearly labelled sample articles in the existing press-release feed. Added three original fictional examples about business software, reusable packaging and grower workshops, with complete article pages and illustrative existing assets. The empty unfiltered feed and empty homepage latest section display the examples; real published records take precedence and filtered results retain their normal empty state. Each card is labelled Sample article, and each full page has a fictional-content notice. Sample paths use /press-releases/samples/[slug], carry noindex/nofollow and are excluded from the database, RSS and sitemap.

@@ -4,8 +4,9 @@ import {sampleReleases} from '@/lib/sample-releases';
 
 export default function SampleReleases({exclude}: {exclude?: string}) {
   return <section aria-labelledby="sample-releases-heading">
-    <h2 id="sample-releases-heading">{exclude ? 'More sample articles' : 'Sample press releases'}</h2>
-    <p className="sample-explanation">Fictional examples to explore. These are not real announcements.</p>
+    <div className="editorial-section-head"><div><p className="editorial-eyebrow">Explore the possibilities</p>
+      <h2 id="sample-releases-heading">{exclude ? 'More sample articles' : 'Sample press releases'}</h2></div>
+      <p className="sample-explanation">Fictional examples to explore.<br/>These are not real announcements.</p></div>
     <div className="press-grid">
       {sampleReleases.filter(article => article.slug !== exclude).map(article => <article className="press-card" key={article.slug}>
         <Image src={article.image} width={1024} height={1024} alt={article.alt} className="card-image"
@@ -16,6 +17,7 @@ export default function SampleReleases({exclude}: {exclude?: string}) {
           <h3 className="sample-card-title"><Link prefetch={false} data-sample-release={article.slug}
             href={'/press-releases/samples/' + article.slug}>{article.title}</Link></h3>
           <p>{article.summary}</p>
+          <span className="card-read" aria-hidden="true">Read sample article <span>↗</span></span>
         </div>
       </article>)}
     </div>

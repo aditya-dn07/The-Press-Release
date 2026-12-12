@@ -51,6 +51,8 @@ test("every seeded archive card resolves to its own article across all pages",as
 });
 test("combines shareable filters and header search, follows a visible card and handles empty results",async({page})=>{
   await page.goto("/");
+  const menu=page.getByRole("button",{name:"Open menu",exact:true});
+  if(await menu.isVisible())await menu.click();
   await page.getByRole("searchbox",{name:"Search releases"}).fill("fieldwork");
   await page.getByRole("button",{name:"Search",exact:true}).click();
   await expect(page).toHaveURL(/q=fieldwork/);

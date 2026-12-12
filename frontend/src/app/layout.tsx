@@ -6,6 +6,7 @@ import "./globals.css";
 import "./template.css";
 import "./discovery.css";
 import "./workspace.css";
+import "./editorial.css";
 import SiteSession from "@/components/SiteSession";
 
 export const maxDuration = 60;

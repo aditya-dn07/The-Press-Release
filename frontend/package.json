@@ -12,7 +12,8 @@
     "test:preview-privacy": "node scripts/check-preview-privacy.mjs",
     "test:hosted": "node scripts/check-hosted-deployment.mjs",
     "test:cold-start": "node scripts/check-cold-start.mjs",
-    "test:samples": "node scripts/check-sample-articles.mjs"
+    "test:samples": "node scripts/check-sample-articles.mjs",
+    "test:design": "node scripts/check-sample-articles.mjs --design"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",
