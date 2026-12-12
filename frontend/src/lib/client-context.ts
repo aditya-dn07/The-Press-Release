@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiOrigin } from "./public-api";
+import { serverApiHeaders } from './server-api-headers';
 export type ClientContext = {
   member: boolean;
   role?: string;
@@ -11,7 +12,7 @@ export type ClientContext = {
 };
 export async function clientContext(owner = false) {
   const res = await fetch(apiOrigin() + "/client/context", {
-    headers: { cookie: (await cookies()).toString() },
+    headers: await serverApiHeaders('GET', '/client/context', { cookie: (await cookies()).toString() }),
     cache: "no-store",
   });
   if (res.status === 401) redirect("/login?returnTo=/client/start");

@@ -19,6 +19,8 @@ import {
 import { Public } from "../auth/http-security.js";
 import { ShareService } from "./share.service.js";
 import { shareHeaders, shareMissing } from "./security.js";
+import { signedClientAddress } from '../gateway.js';
+import { PreviewTickets } from './preview-tickets.js';
 const uuid = (s: string) => {
   if (!z.uuid().safeParse(s).success) throw new NotFoundException();
   return s;
@@ -60,7 +62,19 @@ export class ShareController {
 @Public()
 @Controller("preview")
 export class PreviewController {
-  constructor(private readonly shares: ShareService) {}
+  constructor(private readonly shares: ShareService, private readonly tickets: PreviewTickets) {}
+  @Get(':token/ticket') async ticket(@Req() req: ClientRequest, @Param('token') token: string, @Res() res: ServerResponse) {
+    let result: { ticket: string } | null = null;
+    try {
+      const client = signedClientAddress(req);
+      if (client && !Object.keys(req.query ?? {}).length) {
+        const data = await this.shares.page(token);
+        if (data) result = { ticket: await this.tickets.put(data, client) };
+      }
+    } catch { /* Only the authenticated gateway may obtain a render ticket. */ }
+    res.writeHead(result ? 200 : 404, { ...shareHeaders, 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(result ?? shareMissing));
+  }
   @Get(":token") async page(
     @Req() r: ClientRequest,
     @Param("token") token: string,

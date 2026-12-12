@@ -10,7 +10,7 @@ import { PublicationService } from './publication.service.js';
 import { ClientNotifications } from '../client/notifications.service.js';
 import { readConfig } from '../config.js';
 const config=readConfig(process.env);
-const connection=new Redis({host:config.redisUrl.hostname,port:Number(config.redisUrl.port||6379),maxRetriesPerRequest:null});
+const connection=new Redis(config.redisUrl.href,{maxRetriesPerRequest:null});
 connection.on('error',()=>process.stderr.write('Worker Redis connection unavailable.\n'));
 // Isolate queues for disposable databases as well as separate environments.
 const prefix='tpr-'+createHash('sha256').update(new URL(config.databaseUrl).pathname).digest('hex').slice(0,16);

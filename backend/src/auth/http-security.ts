@@ -10,6 +10,7 @@ import { IdentityService, type Subject } from './identity.service.js';
 import { StepUpRequired } from '../permissions/fresh-mfa.js';
 import { ReleaseError } from '../releases/errors.js';
 import { AuthSettings } from './settings.js';
+import { trustedClientAddress } from '../gateway.js';
 
 export const PUBLIC = Symbol('public-route');
 export const Public = () => SetMetadata(PUBLIC, true);
@@ -42,12 +43,12 @@ export class SessionGuard implements CanActivate {
       for (const [key, b] of this.buckets) if (b.until <= now) this.buckets.delete(key);
       this.sweepAt = now + 60000;
     }
-    // Use the socket peer, never caller-supplied forwarding headers.
+    // Only the authenticated gateway can replace the socket identity.
     const read = req.method === 'GET' && req.path.startsWith('/public/');
     const contact = req.method === 'POST' && req.path === '/contact';
     const reader = req.path.startsWith('/reader/') || req.path.startsWith('/client/');
     const group = reader ? 'reader' : read ? 'discovery' : contact ? 'contact' : 'identity';
-    const key = group + ':' + (req.socket.remoteAddress ?? 'unknown');
+    const key = group + ':' + trustedClientAddress(req);
     let b = this.buckets.get(key);
     if (!b || b.until <= now) {
       if (!b && this.buckets.size >= 10000) throw new HttpException('Rate limited', 429);

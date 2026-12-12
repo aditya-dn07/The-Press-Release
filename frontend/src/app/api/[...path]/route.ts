@@ -1,5 +1,6 @@
 import { mediaLimits } from "../../../../../backend/src/media/policy";
 import { apiOrigin } from "@/lib/public-api";
+import { gatewayHeaders, hostedClientAddress } from '@/lib/hosted-gateway';
 async function proxy(
   request: Request,
   { params }: { params: Promise<{ path: string[] }> },
@@ -54,6 +55,12 @@ async function proxy(
       )
     : undefined;
   try {
+    if (process.env.VERCEL === '1') {
+      const client = hostedClientAddress(request.headers);
+      if (!client) throw new Error('Gateway unavailable');
+      for (const [key, value] of Object.entries(gatewayHeaders(request.method, '/' + path + new URL(request.url).search, client)))
+        headers.set(key, value);
+    }
     const init: RequestInit & { duplex?: "half" } = {
       method: request.method,
       headers,

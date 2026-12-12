@@ -2,6 +2,7 @@ import type {ArticleMedia} from "./media-types";
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
+import { serverApiHeaders } from './server-api-headers';
 
 export type Card = { image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
 export type Results = {items: Card[]; next: string | null; previous: string | null};
@@ -14,7 +15,8 @@ export type ListProps = {searchParams: Promise<Query>};
 
 export function apiOrigin() {
   const url = new URL(process.env.PUBLIC_API_BASE_URL ?? "http://127.0.0.1:3100");
-  if (url.protocol !== "http:" || !["127.0.0.1","localhost","[::1]"].includes(url.hostname) ||
+  const local = ["127.0.0.1","localhost","[::1]"].includes(url.hostname);
+  if ((url.protocol !== "https:" && !(url.protocol === "http:" && local)) || !url.hostname ||
       url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw Error("Invalid PUBLIC_API_BASE_URL");
   return url.origin;
 }
@@ -32,6 +34,7 @@ export function parameters(query: Query) {
 // React deduplicates identical reads within a server render; visibility is checked again on the next request.
 const read = cache(async (url: string): Promise<unknown> => {
   const res = await fetch(url, {
+    headers: await serverApiHeaders('GET', new URL(url).pathname + new URL(url).search),
     cache:"no-store", signal:AbortSignal.timeout(8000), redirect:"error",
   });
   if (!res.ok) throw new PublicApiError(res.status);

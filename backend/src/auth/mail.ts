@@ -7,8 +7,11 @@ export type AuthMessage = { to: string; purpose: MailPurpose; url: string };
 export type ContactMessage = {to:string; purpose:'contact'; name:string; email:string; body:string};
 export type ClientMessage={to:string;purpose:'client_notification';subject:string;html:string};
 export type MailMessage = AuthMessage | ContactMessage | ClientMessage;
+export class MailDeliveryError extends Error {
+  constructor() { super('Mail delivery unavailable'); }
+}
 export abstract class MailPort {
-  abstract send(message: MailMessage): void;
+  abstract send(message: MailMessage): void | Promise<void>;
 }
 
 @Injectable()

@@ -33,8 +33,10 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     throw new Error('Invalid FRONTEND_URL');
   }
   const redisUrl = parseUrl(required(env, 'REDIS_URL'), 'REDIS_URL');
-  if (redisUrl.protocol !== 'redis:' || !['localhost', '127.0.0.1', '[::1]'].includes(redisUrl.hostname) ||
-      redisUrl.username || redisUrl.password || redisUrl.search || redisUrl.hash || !['', '/', '/0'].includes(redisUrl.pathname) ||
+  const localRedis = ['localhost', '127.0.0.1', '[::1]'].includes(redisUrl.hostname);
+  if (!['redis:', 'rediss:'].includes(redisUrl.protocol) || !redisUrl.hostname ||
+      (nodeEnv !== 'production' && (!localRedis || redisUrl.protocol !== 'redis:' || redisUrl.username || redisUrl.password)) ||
+      redisUrl.search || redisUrl.hash || !['', '/', '/0'].includes(redisUrl.pathname) ||
       redisUrl.port === '0') throw new Error('Invalid REDIS_URL');
   const demo = env.SHOW_DEMO_CONTENT ?? 'false';
   if (!['true', 'false'].includes(demo) || (nodeEnv === 'production' && demo === 'true')) throw new Error('Invalid SHOW_DEMO_CONTENT');

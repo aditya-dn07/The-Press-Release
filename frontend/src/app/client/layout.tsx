@@ -1,3 +1,4 @@
+import {serverApiHeaders} from '@/lib/server-api-headers';
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { apiOrigin } from "@/lib/public-api";
@@ -11,7 +12,7 @@ export default async function Layout({
   children: React.ReactNode;
 }) {
   const res = await fetch(apiOrigin() + "/me", {
-    headers: { cookie: (await cookies()).toString() },
+    headers: await serverApiHeaders('GET','/me',{ cookie: (await cookies()).toString() }),
     cache: "no-store",
   });
   if (res.status === 401) redirect("/login?returnTo=/client/start");

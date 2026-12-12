@@ -1,7 +1,7 @@
 import { uploadLimit } from "./policy.js";
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, open, readFile, realpath, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type StoredMedia = { key: string; mime: string; size: number };
@@ -33,12 +33,13 @@ export class LocalStorage extends StoragePort {
     private readonly directory = process.env.NODE_ENV === "test" &&
     process.env.TEST_UPLOAD_DIRECTORY
       ? process.env.TEST_UPLOAD_DIRECTORY
-      : uploads,
+      : process.env.MEDIA_STORAGE_DIRECTORY || uploads,
     private readonly maxBytes = uploadLimit(),
   ) {
     super();
     if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0)
       throw new Error("Invalid LOCAL_UPLOAD_MAX_BYTES");
+    if (!isAbsolute(this.directory)) throw new Error('Media storage requires an absolute directory');
   }
   async put(bytes: Buffer, mime: string) {
     if (!bytes.length || bytes.length > this.maxBytes)

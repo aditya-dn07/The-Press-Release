@@ -5,12 +5,20 @@ import { IdentityService } from './identity.service.js';
 import { Public, cookieValue, csrf, type AuthRequest } from './http-security.js';
 import { AuthSettings } from './settings.js';
 import { RestrictedAllowed } from '../permissions/permission.guard.js';
+import { MailDeliveryError } from './mail.js';
 
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const password = z.string().min(12).max(256);
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const empty = z.strictObject({});
 const accepted = { accepted: true };
+async function acceptedDelivery(action: () => Promise<unknown>) {
+  try { await action(); } catch (error) {
+    // A provider outage must not reveal which address has an account/challenge.
+    // The challenge remains available for the existing resend/recovery flow.
+    if (!(error instanceof MailDeliveryError)) throw error;
+  }
+}
 
 function validate<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
@@ -25,19 +33,21 @@ export class AuthController {
   @Public() @Post('auth/register') @HttpCode(202)
   async register(@Body() body: unknown) {
     const input = validate(z.strictObject({ email, name: z.string().trim().min(1).max(120), password, newsletter: z.boolean().optional() }), body);
-    await this.identity.register(input.email, input.name, input.password, input.newsletter);
+    await acceptedDelivery(() => this.identity.register(input.email, input.name, input.password, input.newsletter));
     return accepted;
   }
 
   @Public() @Post('auth/verification/resend') @HttpCode(202)
   async resend(@Body() body: unknown) {
-    await this.identity.request(validate(z.strictObject({ email }), body).email, 'verify_email');
+    const address = validate(z.strictObject({ email }), body).email;
+    await acceptedDelivery(() => this.identity.request(address, 'verify_email'));
     return accepted;
   }
 
   @Public() @Post('auth/password-reset/request') @HttpCode(202)
   async requestReset(@Body() body: unknown) {
-    await this.identity.request(validate(z.strictObject({ email }), body).email, 'reset_password');
+    const address = validate(z.strictObject({ email }), body).email;
+    await acceptedDelivery(() => this.identity.request(address, 'reset_password'));
     return accepted;
   }
 

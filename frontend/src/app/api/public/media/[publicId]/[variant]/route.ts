@@ -1,4 +1,5 @@
 import { apiOrigin } from "@/lib/public-api";
+import {gatewayHeaders,hostedClientAddress} from "@/lib/hosted-gateway";
 export const dynamic = "force-dynamic";
 async function media(
   request: Request,
@@ -9,6 +10,12 @@ async function media(
     const headers = new Headers();
     const tag = request.headers.get("if-none-match");
     if (tag) headers.set("if-none-match", tag);
+    if (process.env.VERCEL === '1') {
+      const client = hostedClientAddress(request.headers);
+      if (!client) throw new Error('Gateway unavailable');
+      const path = '/public/media/' + encodeURIComponent(publicId) + '/' + encodeURIComponent(variant);
+      for (const [key, value] of Object.entries(gatewayHeaders(request.method, path, client))) headers.set(key, value);
+    }
     const result = await fetch(
       apiOrigin() +
         "/public/media/" +

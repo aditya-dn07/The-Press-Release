@@ -55,7 +55,7 @@ export class StaffService {
       await tx.auditEvent.create({ data: { action: 'staff_invited', actor: subject.userId, object: invite.id,
         oldValues: { invited: false }, newValues: { invited: true, role } } });
     });
-    this.mailbox.send({ purpose: 'staff_invite', to: email, url: process.env.FRONTEND_URL + '/staff-invite#' + token });
+    await this.mailbox.send({ purpose: 'staff_invite', to: email, url: process.env.FRONTEND_URL + '/staff-invite#' + token });
   }
 
   async accept(subject: Subject, token: string) {
@@ -143,7 +143,7 @@ export class StaffService {
       if (id === subject.userId) throw new ForbiddenException();
       return this.prepareRecovery(tx, id, resetFactor, subject.userId);
     });
-    this.identity.sendRecovery(result.email, result.token);
+    await this.identity.sendRecovery(result.email, result.token);
   }
 
   async breakGlass(id: string, operator: string, reason: string) {
@@ -157,6 +157,6 @@ export class StaffService {
       if (!target.staffAssignments.some(a => a.role === 'administrator') || await this.activeAdmins(tx,id)) throw new ForbiddenException();
       return this.prepareRecovery(tx, id, true, null, operator, reason);
     });
-    this.identity.sendRecovery(result.email, result.token);
+    await this.identity.sendRecovery(result.email, result.token);
   }
 }

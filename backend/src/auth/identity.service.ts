@@ -46,7 +46,7 @@ export class IdentityService {
 
   private deliver(email: string, purpose: Purpose, token: string) {
     const page = purpose === 'verify_email' ? 'verify-email' : 'reset-password';
-    this.mail.send({ to: email, purpose, url: process.env.FRONTEND_URL + '/' + page + '#' + token });
+    return this.mail.send({ to: email, purpose, url: process.env.FRONTEND_URL + '/' + page + '#' + token });
   }
 
   async register(email: string, name: string, password: string, newsletter = false) {
@@ -63,7 +63,7 @@ export class IdentityService {
       }
       return this.challenge(tx, id, 'verify_email');
     });
-    if (token) this.deliver(email, 'verify_email', token);
+    if (token) await this.deliver(email, 'verify_email', token);
   }
 
   async request(email: string, purpose: Purpose) {
@@ -78,7 +78,7 @@ export class IdentityService {
       if (purpose === 'reset_password' && await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } })) return null;
       return this.challenge(tx, user.id, purpose);
     });
-    if (token) this.deliver(email, purpose, token);
+    if (token) await this.deliver(email, purpose, token);
   }
 
   async consume(purpose: Purpose, raw: string, password?: string) {
@@ -114,7 +114,7 @@ export class IdentityService {
   }
 
   sendRecovery(email: string, token: string) {
-    this.deliver(email, 'reset_password', token);
+    return this.deliver(email, 'reset_password', token);
   }
 
   private async replacePassword(tx: Tx, userId: string, password: string) {

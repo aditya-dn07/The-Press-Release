@@ -10,10 +10,10 @@ const enquiry = z.strictObject({name:z.string().trim().min(1).max(120),email:z.e
 export class ContactController {
   constructor(private readonly mail:MailPort) {}
   @Public() @Post() @HttpCode(204)
-  send(@Body() body:unknown) {
+  async send(@Body() body:unknown) {
     const parsed=enquiry.safeParse(body);
     if(!parsed.success) throw new BadRequestException();
     const {name,email,message}=parsed.data;
-    this.mail.send({purpose:'contact',to:readConfig(process.env).contactRecipient,name,email,body:message});
+    await this.mail.send({purpose:'contact',to:readConfig(process.env).contactRecipient,name,email,body:message});
   }
 }

@@ -1,3 +1,7 @@
+# Hosted deployment
+
+The owner-authorised GitHub-connected release and required Vercel/Render settings are documented in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Provider credentials, verified sender, database plan, persistent uploads and the publication worker must be configured before a live end-to-end release can be claimed.
+
 # The Press Release
 
 Phases 5 and 6 add the local staff workspace, reviewed-version publication, Redis worker, withdrawal and owned reports. See [the workflow guide](docs/PHASE_5_6.md) and [current verification](docs/STATUS.md). After the normal backend build and migration commands, run `npm.cmd run start:worker` in a separate backend terminal with the same local environment. Staff sign in through `/login`, complete `/staff/mfa`, and use `/admin`. The first-Administrator bootstrap remains the entry point.

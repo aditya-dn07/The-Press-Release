@@ -1,4 +1,6 @@
 import { ShareController, PreviewController } from './shares/share.controller.js';
+import { PreviewTickets } from './shares/preview-tickets.js';
+import { PreviewTicketController } from './shares/preview-ticket.controller.js';
 import { EditorialController } from './editorial/editorial.controller.js';
 import { EditorialService } from './editorial/editorial.service.js';
 import { AdminService } from './editorial/admin.service.js';
@@ -30,6 +32,7 @@ import { SafeErrorFilter, SessionGuard } from "./auth/http-security.js";
 import { IdentityService } from "./auth/identity.service.js";
 import { LocalStorage, StoragePort } from "./media/storage.js";
 import { LocalOutbox } from "./auth/local-outbox.js";
+import { ResendMail } from "./auth/resend-mail.js";
 import { MailPort, TestMailbox } from "./auth/mail.js";
 import { AuthSettings } from "./auth/settings.js";
 import { StaffController } from "./staff/staff.controller.js";
@@ -49,7 +52,7 @@ import { MfaService } from "./auth/mfa.service.js";
 @Module({
   controllers: [
     EditorialController, ReportController,
-    ShareController, PreviewController,
+    ShareController, PreviewController, PreviewTicketController,
     LogoController,
     PublicMediaController,
     MediaController,
@@ -68,7 +71,7 @@ import { MfaService } from "./auth/mfa.service.js";
   ],
   providers: [
     EditorialService, AdminService, PublicationService,
-    ShareService,
+    ShareService, PreviewTickets,
     LogoService,
     PublicMediaService,
     MediaService,
@@ -94,7 +97,9 @@ import { MfaService } from "./auth/mfa.service.js";
       provide: MailPort,
       inject: [AuthSettings],
       useFactory: (config: AuthSettings) =>
-        config.values.MAIL_TRANSPORT === "local-outbox"
+        config.values.MAIL_TRANSPORT === "resend"
+          ? new ResendMail(config.values.RESEND_API_KEY!, config.values.MAIL_FROM!)
+          : config.values.MAIL_TRANSPORT === "local-outbox"
           ? new LocalOutbox()
           : new TestMailbox(),
     },

@@ -2,6 +2,7 @@ import { shareLimits } from "../media/policy.js";
 import { HttpException } from "@nestjs/common";
 import { isIP } from "node:net";
 import type { IncomingMessage } from "node:http";
+import { signedClientAddress } from '../gateway.js';
 export const shareHeaders = {
   "Cache-Control": "no-store",
   "X-Robots-Tag": "noindex, nofollow",
@@ -23,14 +24,16 @@ export class ShareRate extends HttpException {
   }
 }
 export function clientAddress(
-  req: Pick<IncomingMessage, "headers" | "socket">,
+  req: Pick<IncomingMessage, "headers" | "socket"> & Partial<Pick<IncomingMessage, 'method' | 'url'>>,
 ) {
   const normal = (s: string) =>
     s.startsWith("::ffff:") ? s.slice(7) : s.toLowerCase();
   const peer = normal(req.socket.remoteAddress ?? "unknown");
+  const signed = signedClientAddress(req);
+  if (signed) return normal(signed);
   const loop = peer === "::1" || (isIP(peer) === 4 && peer.startsWith("127."));
   const forwarded = req.headers["x-preview-client-address"];
-  return loop && typeof forwarded === "string" && isIP(forwarded)
+  return process.env.NODE_ENV !== 'production' && loop && typeof forwarded === "string" && isIP(forwarded)
     ? normal(forwarded)
     : peer;
 }

@@ -49,7 +49,7 @@ export class TeamService {
       await this.notifications.queue(tx,organisationId,'member_invited');
     });
     // Proposed frontend route, no page built here. Fragment keeps token out of URL query logs.
-    try{this.mail.send({ to: email, purpose: 'contributor_invite',
+    try{await this.mail.send({ to: email, purpose: 'contributor_invite',
       url: process.env.FRONTEND_URL + '/organisations/' + organisationId + '/invitations/accept#' + raw });}catch{/* Reissue creates a new local link if delivery fails. */}
     await this.notifications.flush(organisationId);
     // Never query account existence or return membership/account information.

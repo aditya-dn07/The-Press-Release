@@ -80,7 +80,7 @@ export class ClientNotifications {
             data: { state: "sending", attempts: { increment: 1 },leaseUntil:new Date(Date.now()+300000) },
           });
           if (!claim.count) continue;
-          this.mail.send({
+          await this.mail.send({
             to: row.recipient.email,
             purpose: "client_notification",
             subject: "The Press Release account notification",
