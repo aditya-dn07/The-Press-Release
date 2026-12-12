@@ -4,7 +4,7 @@ import { z } from 'zod';
 const settings = z.object({
   AUTH_SECRET: z.string().min(32).max(512).refine(s => new Set(s).size >= 12 && !/replace|placeholder|example/i.test(s)),
   MFA_ENCRYPTION_KEY: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(),
-  MAIL_TRANSPORT: z.enum(['test', 'local-outbox', 'resend']),
+  MAIL_TRANSPORT: z.enum(['test', 'local-outbox', 'resend', 'disabled']),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().optional(),
   GATEWAY_SECRET: z.string().optional(),
@@ -30,7 +30,7 @@ export function authSettings(env: NodeJS.ProcessEnv) {
   if (!key || Buffer.from(key, 'base64url').length !== 32 || Buffer.from(key, 'base64url').toString('base64url') !== key ||
       new Set(key).size < 12 || key === cfg.AUTH_SECRET || Buffer.from(key, 'base64url').equals(Buffer.from(cfg.AUTH_SECRET)))
     throw new Error('Invalid MFA_ENCRYPTION_KEY: independent 32-byte base64url key required');
-  if (env.NODE_ENV === 'production' && cfg.MAIL_TRANSPORT !== 'resend') throw new Error('Test mail transport forbidden in production');
+  if (env.NODE_ENV === 'production' && !['resend', 'disabled'].includes(cfg.MAIL_TRANSPORT)) throw new Error('Test mail transport forbidden in production');
   if (cfg.MAIL_TRANSPORT === 'resend' && (!/^re_[A-Za-z0-9_-]{20,}$/.test(cfg.RESEND_API_KEY ?? '') ||
       !z.email().safeParse(cfg.MAIL_FROM).success || /[\r\n]/.test(cfg.MAIL_FROM ?? '')))
     throw new Error('Invalid Resend configuration: RESEND_API_KEY and verified MAIL_FROM required');

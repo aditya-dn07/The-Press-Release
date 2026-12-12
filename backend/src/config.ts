@@ -32,12 +32,16 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (!['http:', 'https:'].includes(origin.protocol) || frontendUrl.includes('*') || origin.origin !== frontendUrl) {
     throw new Error('Invalid FRONTEND_URL');
   }
-  const redisUrl = parseUrl(required(env, 'REDIS_URL'), 'REDIS_URL');
+  const redisEnabled = env.REDIS_ENABLED ?? 'true';
+  if (!['true', 'false'].includes(redisEnabled)) throw new Error('Invalid REDIS_ENABLED');
+  const redisUrl = redisEnabled === 'true' ? parseUrl(required(env, 'REDIS_URL'), 'REDIS_URL') : undefined;
+  if (redisUrl) {
   const localRedis = ['localhost', '127.0.0.1', '[::1]'].includes(redisUrl.hostname);
   if (!['redis:', 'rediss:'].includes(redisUrl.protocol) || !redisUrl.hostname ||
       (nodeEnv !== 'production' && (!localRedis || redisUrl.protocol !== 'redis:' || redisUrl.username || redisUrl.password)) ||
       redisUrl.search || redisUrl.hash || !['', '/', '/0'].includes(redisUrl.pathname) ||
       redisUrl.port === '0') throw new Error('Invalid REDIS_URL');
+  }
   const demo = env.SHOW_DEMO_CONTENT ?? 'false';
   if (!['true', 'false'].includes(demo) || (nodeEnv === 'production' && demo === 'true')) throw new Error('Invalid SHOW_DEMO_CONTENT');
   const recipient = z.email().max(254).safeParse(env.CONTACT_RECIPIENT ?? 'operator@example.invalid');

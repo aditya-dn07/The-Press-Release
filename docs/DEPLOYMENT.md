@@ -14,6 +14,16 @@
 
 A Ready frontend build is not a working backend connection. The first live page showed Page temporarily unavailable. Render's auto-deploy ran yarn as its build command, then npm start / nest start, and exhausted its 256 MB Node heap while compiling during startup (exit 134). The existing service's build command was saved as npm ci --include=dev && npm run build, and its start command as npm run start:prod. Render confirmed a new build using the corrected command and successfully generated Prisma/compiled the backend. No environment variables or environment groups were configured on that API at inspection time. The corrected build completed successfully, then node dist/main.js exited with Invalid DATABASE_URL, confirming the next blocker is missing runtime configuration.
 
+## Current owner instruction: timeout repair without DNS or Resend
+
+The owner explicitly stopped DNS linking and Resend setup and requested fixing the live timeout. No further DNS/provider/key work or paid-resource provisioning is part of this repair.
+
+The API previously exited at startup because REDIS_URL was absent; Resend credentials would have been the next startup blocker. The timeout fix adds explicit optional-service settings: REDIS_ENABLED=false and MAIL_TRANSPORT=disabled. Redis remains mandatory by default. In this explicit mode readiness checks the real PostgreSQL database, and the core API can serve public pages and existing-account sessions. A publication worker refuses to start without Redis; future scheduling returns 503, and hosted private preview handoffs remain unavailable instead of silently connecting to localhost. Publish-now remains database-backed.
+
+Disabled mail does not log, write outbox files, send, or acknowledge delivery. Register/resend/reset requests return the same 503 before any account lookup or mutation; verification and authentication requirements remain intact. Contact/invitation sending fails without false delivery success. Production still rejects test/outbox senders and insecure cookies. Email-dependent flows are unavailable until a sender is intentionally enabled.
+
+The historical DNS/Resend/budget notes below describe the earlier deployment attempt; the owner has deferred those workflows.
+
 ## Signed-in database connection and migrations
 
 After the owner signed in, Neon account aditya@digitalneighbour.nz was verified. The owner-created Free project my-neon-project (royal-sound-30337852), production branch br-proud-king-bixocyk4, is in AWS Singapore. Its PostgreSQL version is 18; the existing owner-created database was retained instead of creating a duplicate or changing its version. The public schema was empty before deployment.
@@ -36,15 +46,15 @@ Keep all credentials in hosting secrets. Never commit actual environment values 
 | PORT | Render web-service port; explicitly set a valid port for the worker's shared configuration |
 | FRONTEND_URL | The one canonical frontend HTTPS origin |
 | DATABASE_URL | Dedicated Neon PostgreSQL connection with TLS; use the direct endpoint for this long-running API/worker and migrations |
-| REDIS_URL | Dedicated project Key Value connection, private DNS or authenticated TLS |
+| REDIS_ENABLED | false for the owner-requested optional-service deployment; defaults to true |\n| REDIS_URL | Required only when Redis is enabled; dedicated private DNS or authenticated TLS |
 | AUTH_SECRET | Independently generated session/auth secret |
 | MFA_ENCRYPTION_KEY | Independent 32-byte base64url key |
 | GATEWAY_SECRET | Another independent 32-byte base64url key, identical only between this API and its Vercel frontend |
 | COOKIE_SECURE | true |
 | COOKIE_SAMESITE | Lax |
-| MAIL_TRANSPORT | resend |
-| RESEND_API_KEY | Sending credential entered privately in Render |
-| MAIL_FROM | Sender on a domain verified in Resend |
+| MAIL_TRANSPORT | disabled for this deployment; resend only when a live sender is intentionally configured |
+| RESEND_API_KEY | Required only when MAIL_TRANSPORT=resend |
+| MAIL_FROM | Required only when MAIL_TRANSPORT=resend |
 | CONTACT_RECIPIENT | aditya@digitalneighbour.nz |
 | SHOW_DEMO_CONTENT | false |
 | MEDIA_STORAGE_DIRECTORY | Absolute path on persistent storage for durable uploads |

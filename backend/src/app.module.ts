@@ -33,7 +33,7 @@ import { IdentityService } from "./auth/identity.service.js";
 import { LocalStorage, StoragePort } from "./media/storage.js";
 import { LocalOutbox } from "./auth/local-outbox.js";
 import { ResendMail } from "./auth/resend-mail.js";
-import { MailPort, TestMailbox } from "./auth/mail.js";
+import { MailPort, TestMailbox, DisabledMail } from "./auth/mail.js";
 import { AuthSettings } from "./auth/settings.js";
 import { StaffController } from "./staff/staff.controller.js";
 import { StaffService } from "./staff/staff.service.js";
@@ -97,7 +97,9 @@ import { MfaService } from "./auth/mfa.service.js";
       provide: MailPort,
       inject: [AuthSettings],
       useFactory: (config: AuthSettings) =>
-        config.values.MAIL_TRANSPORT === "resend"
+        config.values.MAIL_TRANSPORT === "disabled"
+          ? new DisabledMail()
+          : config.values.MAIL_TRANSPORT === "resend"
           ? new ResendMail(config.values.RESEND_API_KEY!, config.values.MAIL_FROM!)
           : config.values.MAIL_TRANSPORT === "local-outbox"
           ? new LocalOutbox()

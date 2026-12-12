@@ -9,7 +9,9 @@ export class PreviewTickets implements OnApplicationShutdown {
   private redis?: Redis;
   private client() {
     if (!this.redis) {
-      this.redis = new Redis(readConfig(process.env).redisUrl.href, { lazyConnect: true,
+      const url = readConfig(process.env).redisUrl;
+      if (!url) throw new Error('Preview handoff unavailable');
+      this.redis = new Redis(url.href, { lazyConnect: true,
         connectTimeout: 2000, commandTimeout: 2500, retryStrategy: () => null, maxRetriesPerRequest: 1 });
       this.redis.on('error', () => undefined);
     }

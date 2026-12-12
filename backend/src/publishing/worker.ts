@@ -10,6 +10,7 @@ import { PublicationService } from './publication.service.js';
 import { ClientNotifications } from '../client/notifications.service.js';
 import { readConfig } from '../config.js';
 const config=readConfig(process.env);
+if (!config.redisUrl) throw new Error('Publication worker requires Redis');
 const connection=new Redis(config.redisUrl.href,{maxRetriesPerRequest:null});
 connection.on('error',()=>process.stderr.write('Worker Redis connection unavailable.\n'));
 // Isolate queues for disposable databases as well as separate environments.

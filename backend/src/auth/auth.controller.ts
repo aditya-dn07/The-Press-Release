@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Req, Res, ServiceUnavailableException } from '@nestjs/common';
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
 import { IdentityService } from './identity.service.js';
@@ -30,8 +30,13 @@ function validate<T>(schema: z.ZodType<T>, value: unknown): T {
 export class AuthController {
   constructor(private readonly identity: IdentityService, private readonly config: AuthSettings) {}
 
+  private requireMail() {
+    if (this.config.values?.MAIL_TRANSPORT === 'disabled') throw new ServiceUnavailableException();
+  }
+
   @Public() @Post('auth/register') @HttpCode(202)
   async register(@Body() body: unknown) {
+    this.requireMail();
     const input = validate(z.strictObject({ email, name: z.string().trim().min(1).max(120), password, newsletter: z.boolean().optional() }), body);
     await acceptedDelivery(() => this.identity.register(input.email, input.name, input.password, input.newsletter));
     return accepted;
@@ -39,6 +44,7 @@ export class AuthController {
 
   @Public() @Post('auth/verification/resend') @HttpCode(202)
   async resend(@Body() body: unknown) {
+    this.requireMail();
     const address = validate(z.strictObject({ email }), body).email;
     await acceptedDelivery(() => this.identity.request(address, 'verify_email'));
     return accepted;
@@ -46,6 +52,7 @@ export class AuthController {
 
   @Public() @Post('auth/password-reset/request') @HttpCode(202)
   async requestReset(@Body() body: unknown) {
+    this.requireMail();
     const address = validate(z.strictObject({ email }), body).email;
     await acceptedDelivery(() => this.identity.request(address, 'reset_password'));
     return accepted;

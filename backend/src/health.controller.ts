@@ -19,7 +19,8 @@ export class HealthController {
   @Header('Cache-Control', 'no-store')
   async ready() {
     try {
-      await Promise.all([this.db.$queryRaw`SELECT 1`, checkRedis(readConfig(process.env).redisUrl)]);
+      const redis = readConfig(process.env).redisUrl;
+      await Promise.all([this.db.$queryRaw`SELECT 1`, ...(redis ? [checkRedis(redis)] : [])]);
       return { status: 'ok' };
     } catch {
       throw new ServiceUnavailableException({ status: 'degraded' });

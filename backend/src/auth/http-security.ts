@@ -104,6 +104,7 @@ export class SafeErrorFilter implements ExceptionFilter {
       403: ['forbidden','Access denied'], 404: ['not_found','Resource unavailable'],
       409: ['conflict','Request conflicts with current state'],
       413: ['too_large','Request too large'], 429: ['rate_limited','Too many requests'],
+      503: ['service_unavailable','Service temporarily unavailable'],
     };
     if (error instanceof ReleaseError) {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });

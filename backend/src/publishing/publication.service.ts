@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma.service.js';
 import { EditorialService, object } from '../editorial/editorial.service.js';
@@ -11,6 +11,7 @@ import { scheduleTime } from '../editorial/contracts.js';
 export class PublicationService {
   constructor(private readonly db: PrismaService, private readonly editorial: EditorialService, private readonly notifications: ClientNotifications, private readonly clients: ClientService) {}
   async schedule(s: Subject,id: string,revision: number,at?: string,timezone='Pacific/Auckland') {
+    if (at && !readConfig(process.env).redisUrl) throw new ServiceUnavailableException();
     const instant=at?scheduleTime(at,timezone):new Date();
     const job=await this.db.$transaction(async tx=>{
       const {r}=await this.editorial.scope(tx,s,id,at?'release.schedule':'release.publish');

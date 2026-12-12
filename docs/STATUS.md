@@ -1,5 +1,11 @@
 # Local verification status
 
+## Current timeout repair
+
+The owner stopped DNS/Resend setup and asked to fix the timeout. The Render API was crashing before listen because Redis was unconfigured; the production mail gate also required the skipped Resend credentials. Explicit REDIS_ENABLED=false and MAIL_TRANSPORT=disabled modes now allow the core API/database to start. Redis remains required by default; production test/outbox transports and insecure cookies remain forbidden. Disabled mail-dependent auth requests fail uniformly before lookup/mutation; no verification bypass or fake email success. Future schedules require Redis and hosted preview tickets fail closed without it.
+
+Verification: backend lint/build/typecheck passed; all 146 unit checks passed (15 suites, 7.821 seconds), followed by three integration checks across the new actual-production core-mode test and existing foundation suite (36.948 seconds). The production process ran against a disposable migrated database with no Redis URL or Resend credentials: real DB readiness/public endpoints 200, protected sessions 401, email endpoints/contact 503, no new users or outbox writes. Earlier full backend/browser results are historical and were not rerun for this backend-only repair.
+
 ## Live infrastructure progress after provider sign-in
 
 12 December 2026: verified Neon and Resend under aditya@digitalneighbour.nz. The owner-created Neon Free PostgreSQL 18 database in Singapore is connected to the existing Render API using its direct TLS endpoint. The schema was empty before deployment; Render successfully applied all 20 migrations in deployment dep-dceh3bl9fdbs73f3opeg. Thirteen production settings/secrets were saved privately. Startup now stops at missing REDIS_URL. No operator seed/demo data or first-admin account was created.
