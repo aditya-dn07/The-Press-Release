@@ -14,6 +14,18 @@
 
 A Ready frontend build is not a working backend connection. The first live page showed Page temporarily unavailable. Render's auto-deploy ran yarn as its build command, then npm start / nest start, and exhausted its 256 MB Node heap while compiling during startup (exit 134). The existing service's build command was saved as npm ci --include=dev && npm run build, and its start command as npm run start:prod. Render confirmed a new build using the corrected command and successfully generated Prisma/compiled the backend. No environment variables or environment groups were configured on that API at inspection time. The corrected build completed successfully, then node dist/main.js exited with Invalid DATABASE_URL, confirming the next blocker is missing runtime configuration.
 
+## Signed-in database connection and migrations
+
+After the owner signed in, Neon account aditya@digitalneighbour.nz was verified. The owner-created Free project my-neon-project (royal-sound-30337852), production branch br-proud-king-bixocyk4, is in AWS Singapore. Its PostgreSQL version is 18; the existing owner-created database was retained instead of creating a duplicate or changing its version. The public schema was empty before deployment.
+
+The direct TLS connection was copied from the visible Neon connection dialog into Render's DATABASE_URL without printing its password or storing it in a repository/local environment file. Thirteen runtime settings were saved on the existing API: DATABASE_URL, NODE_ENV, PORT, FRONTEND_URL, COOKIE_SECURE, COOKIE_SAMESITE, MAIL_TRANSPORT, MAIL_FROM, CONTACT_RECIPIENT, SHOW_DEMO_CONTENT, AUTH_SECRET, MFA_ENCRYPTION_KEY and GATEWAY_SECRET. Independent secrets were generated using Render's Generate controls; MFA/gateway values were encoded as 32-byte base64url keys. Values remain in hosting secrets.
+
+The single-instance start command is now npm run db:migrate:deploy && npm run start:prod. Render deployment dep-dceh3bl9fdbs73f3opeg built commit 0ca1681 and successfully applied all 20 migrations at 14:51 IST on 12 December. The following application startup failed with Invalid REDIS_URL because no dedicated queue connection exists yet. This verifies database connectivity/schema deployment, not application readiness.
+
+The second normal fast-forward push, 0ca1681d4888305d8f13c2f85a6ee4e1b2a2b99f, contains the hosted adapters. Vercel auto-deployment 132sma4oMPXj4qS3vdDAbgqxSAuw was Ready in 27 seconds. The existing project's Domains page confirms frontend-zeta-lemon-44.vercel.app is its Production domain. No Vercel variables were changed through the .co.nz account. That browser session was signed out, and the requested .nz email sign-in was initiated; Vercel is awaiting the emailed verification code.
+
+Resend account aditya@digitalneighbour.nz is signed in. Sender subdomain updates.digitalneighbour.nz was added (domain f10f31bd-1dd4-488d-87d9-4c2acdc2a656, Tokyo region); sending is enabled and receiving disabled. Status is pending: DNS records have not been added; [the prepared DNS checklist](DEPLOYMENT-DNS.md) records the three public values. MAIL_FROM is prepared as no-reply@updates.digitalneighbour.nz. A Sending access key form is prepared, but no API key has been created. The domain selector currently offers only All domains while verification is pending, so a domain-restricted credential is not yet available.
+
 ## Runtime configuration
 
 Keep all credentials in hosting secrets. Never commit actual environment values or expose secrets through NEXT_PUBLIC_ variables. Do not pull production credentials over the local development environment.
@@ -43,7 +55,7 @@ Render roots and commands:
 
 | Process | Root | Build | Start |
 |---|---|---|---|
-| Existing API | backend | npm ci --include=dev && npm run build | npm run start:prod |
+| Existing API | backend | npm ci --include=dev && npm run build | npm run db:migrate:deploy && npm run start:prod |
 | Separate publication worker | backend | npm ci --include=dev && npm run build | npm run start:worker |
 
 Run npm run db:migrate:deploy exactly once in a controlled release step after verifying the new dedicated database target. A paid API's pre-deploy step can perform it. On a single free test instance, prepend the migration command to API startup only after DATABASE_URL is confirmed; never migrate an unrelated existing database. The worker does not run migrations. Normal demo/operator seeds deliberately refuse production. Real taxonomy and first-Administrator setup remain controlled operator work.
@@ -62,11 +74,12 @@ Serverless request-log infrastructure is outside the application's log filter. H
 
 ## Database choice and access still required
 
-- The owner subsequently requested Neon or Supabase, whichever fits this app. Neon PostgreSQL on the Free plan was selected because this app already has its own backend/authentication and needs a standard PostgreSQL database. No Render database will be created. Choose Singapore and PostgreSQL 17 if offered; verify the final console region/version before provisioning. The Neon console currently requires sign-in with the owner's .nz account.
+- Neon Free PostgreSQL is connected and all migrations are applied, as recorded above. No Render PostgreSQL database was created.
 - Neon Free has usage limits and scales to zero when idle; validate first-request connection latency against the existing bounded database readiness/request timeouts. This is not a promise of unlimited always-on capacity. See [Neon Free storage announcement](https://neon.com/blog/neon-free-plan-1-gb-per-project) and [Neon plans](https://neon.com/docs/introduction/plans).
 - Earlier automatic approval review rejected selecting a paid Render plan because no recurring spending limit had been approved. No paid resource was created or charged; that plan is now superseded by the Neon choice.
-- The owner selected Resend. Its browser session currently requires sign-in; API key and verified sender are not configured.
-- A continuously running publication worker and durable upload storage need eligible hosting resources. No paid worker, disk or upgrade was purchased.
+- Resend DNS verification and a restricted sending key remain pending. The authoritative nameservers are branded ns1.digitalneighbour.nz and ns2.digitalneighbour.nz; that does not identify the DNS control panel. The owner was asked which provider manages these records.
+- The Render workspace already has a different Free Key Value instance, cache (red-dc2tf840916s73b3qk7g), verified as $0/25 MB/no persistence. It was not changed or reused. A dedicated press-release-queue creation form was prepared for Free/noeviction/Singapore/My project, but provisioning did not complete. Render allows only one active Free Key Value instance per workspace ([free limits](https://render.com/docs/free)); no paid queue was created.
+- The owner has been asked to approve up to US$25/month for API $7 + worker $7 + dedicated Key Value $10 + 1 GB disk $0.25 base pricing. This decision is pending. No paid resource or upgrade was purchased. A free-only alternative would need another Redis provider and leave the continuously running worker/durable local uploads unresolved.
 - A GitHub push/redeploy does not create or connect these missing resources automatically.
 
 ## Verification

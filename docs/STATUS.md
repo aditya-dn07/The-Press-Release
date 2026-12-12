@@ -1,10 +1,18 @@
 # Local verification status
 
+## Live infrastructure progress after provider sign-in
+
+12 December 2026: verified Neon and Resend under aditya@digitalneighbour.nz. The owner-created Neon Free PostgreSQL 18 database in Singapore is connected to the existing Render API using its direct TLS endpoint. The schema was empty before deployment; Render successfully applied all 20 migrations in deployment dep-dceh3bl9fdbs73f3opeg. Thirteen production settings/secrets were saved privately. Startup now stops at missing REDIS_URL. No operator seed/demo data or first-admin account was created.
+
+Hosted adapter commit 0ca1681d4888305d8f13c2f85a6ee4e1b2a2b99f was pushed normally to main; Vercel deployment 132sma4oMPXj4qS3vdDAbgqxSAuw is Ready. Its Domains page confirms frontend-zeta-lemon-44.vercel.app is Production. The .co.nz Vercel browser session was signed out; .nz email sign-in is now awaiting its verification code. The MCP connector remains .co.nz and was not reauthorised. No frontend environment values have been changed.
+
+Resend sender updates.digitalneighbour.nz is added, pending DNS. No API key or live email was created/sent. DNS-provider detail and a Render budget decision (up to US$25/month for API/worker/queue/disk) are pending. The existing unrelated Free Redis was inspected read-only and left untouched; a second Free instance did not provision. No paid purchase was made. See [DEPLOYMENT](DEPLOYMENT.md) for exact targets and remaining gates.
+
 ## GitHub push and hosted connection work
 
 12 December 2026. The owner authorised deployment, then specified GitHub push first and updates to the existing connected Vercel/Render projects. Normal fast-forward push of 08a9d545f688e6580e08c50d3930cc4c102b7e4a to origin/main was verified against the remote hash. Vercel's production auto-deploy became Ready; the live data page still needs its backend connection. Render's existing API failed with heap exhaustion while nest start compiled at runtime. Build/start settings were corrected on that existing service. [DEPLOYMENT](DEPLOYMENT.md) records target IDs, configuration, observed errors and outstanding access/cost decisions.
 
-Prepared hosted code: HTTPS API origins; private/TLS Redis connections and health; asynchronous Resend transport; independent authenticated forwarding for SSR/BFF/contact/MFA; encrypted single-use preview handoff with native Next Proxy; configurable absolute media storage. Production still rejects test/outbox mail and insecure cookies. No database, paid worker or disk has been created. Resend was selected but credentials/sender are not configured. Paid-database selection was blocked by automatic approval review because a recurring cost was not approved; the owner's database-type question was answered as PostgreSQL 17. The owner then requested Neon or Supabase; Neon Free was selected for this existing PostgreSQL backend. Its console requires sign-in, so no database exists yet.
+Prepared hosted code: HTTPS API origins; private/TLS Redis connections and health; asynchronous Resend transport; independent authenticated forwarding for SSR/BFF/contact/MFA; encrypted single-use preview handoff with native Next Proxy; configurable absolute media storage. Production still rejects test/outbox mail and insecure cookies. At that earlier verification point no database, paid worker or disk had been created. Resend was selected but credentials/sender are not configured. Paid-database selection was blocked by automatic approval review because a recurring cost was not approved; the owner's database-type question was answered as PostgreSQL 17. The owner then requested Neon or Supabase; Neon Free was selected for this existing PostgreSQL backend. At that earlier point its console required sign-in; the completed connection/migrations are recorded above.
 
 | Hosted verification | Result |
 |---|---|
