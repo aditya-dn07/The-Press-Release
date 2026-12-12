@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit --incremental false",
     "test:smoke": "node scripts/run-smoke.mjs",
     "test:preview-privacy": "node scripts/check-preview-privacy.mjs",
-    "test:hosted": "node scripts/check-hosted-deployment.mjs"
+    "test:hosted": "node scripts/check-hosted-deployment.mjs",
+    "test:cold-start": "node scripts/check-cold-start.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.1",

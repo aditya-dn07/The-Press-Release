@@ -1,14 +1,14 @@
 "use server";
 import {headers} from "next/headers";
 import {apiOrigin} from "@/lib/public-api";
-import {serverApiHeaders} from '@/lib/server-api-headers';
+import {serverApiHeaders,serverApiSignal} from '@/lib/server-api-headers';
 
 export async function sendContact(form:FormData) {
   const origin=(await headers()).get("origin");
   if(!origin) return "The message could not be sent. Reload and try again.";
   try {
     const res=await fetch(apiOrigin()+"/contact",{method:"POST",headers:await serverApiHeaders('POST','/contact',{"Content-Type":"application/json",Origin:origin}),
-      redirect:"error",signal:AbortSignal.timeout(8000),
+      redirect:"error",signal:serverApiSignal(),
       body:JSON.stringify({name:form.get("name"),email:form.get("email"),message:form.get("message"),website:form.get("website"),consent:form.get("consent")==="on"})});
     if(res.status===204) return "sent";
     if(res.status===429) return "Too many messages. Wait a minute and try again.";

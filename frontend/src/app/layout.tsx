@@ -8,6 +8,8 @@ import "./discovery.css";
 import "./workspace.css";
 import SiteSession from "@/components/SiteSession";
 
+export const maxDuration = 60;
+
 export const metadata: Metadata = {
   title: "The Press Release",
   description: "Read press releases from across New Zealand.",

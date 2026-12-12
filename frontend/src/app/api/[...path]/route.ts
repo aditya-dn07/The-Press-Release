@@ -1,6 +1,8 @@
 import { mediaLimits } from "../../../../../backend/src/media/policy";
 import { apiOrigin } from "@/lib/public-api";
 import { gatewayHeaders, hostedClientAddress } from '@/lib/hosted-gateway';
+import { serverApiSignal } from '@/lib/server-api-headers';
+export const maxDuration = 60;
 async function proxy(
   request: Request,
   { params }: { params: Promise<{ path: string[] }> },
@@ -67,7 +69,7 @@ async function proxy(
       body: multipart ? body : write ? await request.text() : undefined,
       cache: "no-store",
       redirect: "error",
-      signal: AbortSignal.timeout(30000),
+      signal: serverApiSignal(30000),
       ...(multipart ? { duplex: "half" as const } : {}),
     };
     const res = await fetch(

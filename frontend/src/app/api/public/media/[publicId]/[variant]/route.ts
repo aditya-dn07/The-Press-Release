@@ -1,5 +1,7 @@
 import { apiOrigin } from "@/lib/public-api";
 import {gatewayHeaders,hostedClientAddress} from "@/lib/hosted-gateway";
+import {serverApiSignal} from '@/lib/server-api-headers';
+export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 async function media(
   request: Request,
@@ -27,7 +29,7 @@ async function media(
         method: request.method,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(10000),
+        signal: serverApiSignal(10000),
       },
     );
     const out = new Headers();

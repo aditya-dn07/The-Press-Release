@@ -2,7 +2,7 @@ import type {ArticleMedia} from "./media-types";
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { serverApiHeaders } from './server-api-headers';
+import { serverApiHeaders, serverApiSignal } from './server-api-headers';
 
 export type Card = { image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
 export type Results = {items: Card[]; next: string | null; previous: string | null};
@@ -35,7 +35,7 @@ export function parameters(query: Query) {
 const read = cache(async (url: string): Promise<unknown> => {
   const res = await fetch(url, {
     headers: await serverApiHeaders('GET', new URL(url).pathname + new URL(url).search),
-    cache:"no-store", signal:AbortSignal.timeout(8000), redirect:"error",
+    cache:"no-store", signal:serverApiSignal(), redirect:"error",
   });
   if (!res.ok) throw new PublicApiError(res.status);
   return res.json();

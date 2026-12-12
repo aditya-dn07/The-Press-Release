@@ -24,6 +24,16 @@ Disabled mail does not log, write outbox files, send, or acknowledge delivery. R
 
 The historical DNS/Resend/budget notes below describe the earlier deployment attempt; the owner has deferred those workflows.
 
+## Verified timeout-repair rollout
+
+Backend code f7b5134f7c0354fa118783ad43d69be4c4bb8cfa was pushed normally to main before the existing Render environment was updated. REDIS_ENABLED=false was saved. The first existing MAIL_TRANSPORT edit did not persist; the next deployment correctly passed the Redis gate but still stopped at Resend validation. The mail-mode row was safely replaced with a newly entered disabled value without revealing existing secrets.
+
+Render deployment dep-dcehltvf3r2c73cp5640 subsequently succeeded and became Live in 1 minute 23 seconds. Its logs confirm normal application startup and no pending migrations. Real https://the-press-release.onrender.com/health/ready returned 200 with status ok. The live Vercel homepage, release archive, industry/location indexes, featured page, registered static/auth pages, RSS, sitemap and robots now respond successfully. The homepage response was about 3.2 seconds during the first repair verification; the API BFF readiness response was 200. Protected sessions remain 401, and both disabled verification-resend and password-reset requests return 503/service_unavailable. No user or email was created by these checks.
+
+Probes of unregistered /about, /newsrooms and /organisations returned 404; these are not page routes in this application. Legacy /article returns a redirect. No fake article or taxonomy seed was added to the real database; the live homepage correctly shows its empty release state.
+
+Free Render can resume slowly after idle. The follow-up frontend change uses a 55-second hosted backend-request budget inside explicit 60-second Next function limits; local timeouts retain their earlier values, and private preview deadlines remain unchanged. This covers public SSR, normal API proxy requests, contact actions, public media and guidelines. Requests remain bounded and visibility is rechecked instead of caching stale public data. Next's installed maxDuration guide and [Vercel function-duration reference](https://vercel.com/docs/functions/configuring-functions/duration) were consulted. npm.cmd run test:cold-start passed using real built Next and a loopback API delayed 9 seconds for SSR and 31 seconds for the BFF. Actual long-idle wake-up duration is provider-controlled; no paid upgrade or artificial keep-alive monitor was created.
+
 ## Signed-in database connection and migrations
 
 After the owner signed in, Neon account aditya@digitalneighbour.nz was verified. The owner-created Free project my-neon-project (royal-sound-30337852), production branch br-proud-king-bixocyk4, is in AWS Singapore. Its PostgreSQL version is 18; the existing owner-created database was retained instead of creating a duplicate or changing its version. The public schema was empty before deployment.
