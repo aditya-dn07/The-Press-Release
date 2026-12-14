@@ -41,7 +41,7 @@ export default async function EditorialGuidelinesPage() {
                 <div style={{ marginBottom: "24px" }}>
                   <h3 style={{ fontSize: "1.3rem", color: "var(--brand-deep-navy)", marginBottom: "8px" }}>2. The Dateline & Lead Paragraph</h3>
                   <p style={{ color: "var(--text-muted)", fontSize: "1.05rem", lineHeight: "1.6" }}>
-                    Start with the City, Country – Date. The first paragraph must concisely answer Who, What, When, Where, and Why within the first 30 to 40 words.
+                    Start with the City, Country, Date. The first paragraph must concisely answer Who, What, When, Where, and Why within the first 30 to 40 words.
                   </p>
                 </div>
                 

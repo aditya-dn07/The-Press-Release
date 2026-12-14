@@ -4,7 +4,6 @@
 .press-main select {border:1px solid #69798d;border-radius:6px;padding:.5rem;background:white;color:#182438}
 .press-main fieldset {border:1px solid #69798d;padding:1rem}
 .mast button {color:#fff;background:#073b9a}
-.press-main button[aria-pressed="true"] {background:#175f3a}
 .press-main button:disabled {opacity:.7;cursor:wait}
 :is(.terms-page,.privacy-page,.guidelines-page) .hero-section {background:#102446}
 :is(.terms-page,.privacy-page,.guidelines-page) .hero-section .hero-eyebrow {color:#b6e8ff}

@@ -42,11 +42,29 @@ try{
     await delay(100);
   }
   browser=await chromium.launch({headless:true});
-  let audited=0;
+  let audited=0, colourStates=0;
   for(const width of [390,768,1280]){
     const context=await browser.newContext({viewport:{width,height:900},extraHTTPHeaders:{'x-vercel-forwarded-for':'127.0.0.2'}});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
+    // Static axe checks do not cover SVG icon contrast or colours introduced by hover.
+    const contrast = element => element.evaluate(el=>{
+      const rgba=value=>value.match(/[\d.]+/g).map(Number);
+      const over=(front,back)=>front.slice(0,3).map((v,i)=>v*(front[3]??1)+back[i]*(1-(front[3]??1)));
+      const ancestors=[];
+      for(let node=el;node;node=node.parentElement)ancestors.push(node);
+      let background=[255,255,255];
+      for(const node of ancestors.reverse())background=over(rgba(getComputedStyle(node).backgroundColor),background);
+      const foreground=over(rgba(getComputedStyle(el).color),background);
+      const luminance=rgb=>rgb.map(v=>{const n=v/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+      const a=luminance(foreground),b=luminance(background);
+      return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    const hoverContrast=async(target,element=target,minimum=4.5)=>{
+      await target.hover();
+      await expect.poll(()=>contrast(element), 'Hovered text or icon must remain readable').toBeGreaterThanOrEqual(minimum);
+      colourStates++;
+    };
     const audit=async()=>{
       await expect(page.getByRole('main')).toHaveCount(1);
       await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
@@ -76,24 +94,42 @@ try{
     await page.goto(origin);
     await expect(page.locator('[data-sample-release]')).toHaveCount(3);
     if(design){
-      await expect(page.getByRole('heading',{level:1})).toContainText('Good stories');
+      await expect(page.getByRole('heading',{level:1})).toContainText('Press Release Distribution Service in New Zealand');
       await expect(page.getByRole('heading',{level:1})).toHaveCSS('font-style','normal');
-      expect(await page.getByRole('heading',{level:1}).evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Arial');
+      expect(await page.getByRole('heading',{level:1}).evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Georgia');
+      for(const id of ['home','list-layout','featured','sectors','why-us','recent','process-redesign','value-prop-modern','submit']){
+        await expect(page.locator('#'+id)).toBeVisible();
+      }
+      for(const [id,colour] of [['home','rgb(7, 20, 46)'],['list-layout','rgb(255, 255, 255)'],['sectors','rgb(7, 20, 46)'],['recent','rgb(18, 18, 18)'],['process-redesign','rgb(255, 255, 255)'],['value-prop-modern','rgb(7, 20, 46)']]){
+        await expect(page.locator('#'+id)).toHaveCSS('background-color',colour);
+      }
       expect(await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)).length)).toBe(0);
       await audit();
       await page.screenshot({path:join(tmpdir(),'tpr-editorial-home-'+width+'.png'),fullPage:true});
+      for(const selector of ['.mast .submit-link','#home a[href="/client/start"]','#home a[href="#featured"]','#recent h3 a','#sectors li a','#submit a[href="/contact"]','#submit a[href="/client/start"]','a[aria-label="Back to top"]']){
+        await hoverContrast(page.locator(selector).first());
+      }
       const menu=page.getByRole('button',{name:'Open menu',exact:true});
       if(width<1101){
+        await hoverContrast(menu,menu.locator('svg'),3);
+        await page.mouse.move(0,0);
+        await menu.focus();
+        await expect.poll(()=>contrast(menu.locator('svg')),'Focused menu icon must remain readable').toBeGreaterThanOrEqual(3);
+        colourStates++;
         await expect(page.getByRole('searchbox',{name:'Search releases',exact:true})).toBeHidden();
         await menu.click();
         await expect(page.getByRole('button',{name:'Close menu',exact:true})).toHaveAttribute('aria-expanded','true');
         await expect(page.getByRole('searchbox',{name:'Search releases',exact:true})).toBeVisible();
+        const close=page.getByRole('button',{name:'Close menu',exact:true});
+        await hoverContrast(close,close.locator('svg'),3);
         await audit();
         await page.getByRole('searchbox',{name:'Search releases',exact:true}).press('Escape');
         await expect(menu).toBeFocused();
         await expect(menu).toHaveAttribute('aria-expanded','false');
         await menu.click();
       }else await expect(menu).toBeHidden();
+      const search=page.getByRole('button',{name:'Search',exact:true});
+      await hoverContrast(search,search.locator('svg'),3);
       await page.getByRole('searchbox',{name:'Search releases',exact:true}).fill('unmatched');
       await page.getByRole('button',{name:'Search',exact:true}).click();
       await expect(page).toHaveURL(/q=unmatched/);
@@ -115,7 +151,7 @@ try{
   await expect(page.locator('[data-sample-release]')).toHaveCount(0);
   await expect(page.locator('[data-release]')).toHaveCount(1);
   assert.equal((await fetch(origin+'/press-releases/samples/not-a-sample')).status,404);
-  console.info('PASS: 3 sample articles; '+audited+' page/width WCAG and overflow audits; working images, labels, noindex/canonical, filtered empty state, real-release precedence and unknown-slug 404.'+(design?' Responsive menu, Escape focus and header search passed; 21 additional public/auth/anonymous workspace entry routes checked at each width. Local screenshots in OS temp.':''));
+  console.info('PASS: 3 sample articles; '+audited+' page/width WCAG and overflow audits; working images, labels, noindex/canonical, filtered empty state, real-release precedence and unknown-slug 404.'+(design?' '+colourStates+' hover/focus text and SVG icon contrast checks; responsive menu, Escape focus and header search passed; 21 additional public/auth/anonymous workspace entry routes checked at each width. Local screenshots in OS temp.':''));
 }finally{
   await browser?.close();
   if(child&&child.exitCode===null&&child.signalCode===null){const closed=once(child,'close');child.kill();await closed;}

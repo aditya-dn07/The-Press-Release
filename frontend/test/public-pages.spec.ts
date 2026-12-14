@@ -25,7 +25,7 @@ for (const path of publicPages) {
         family:getComputedStyle(el).fontFamily,style:getComputedStyle(el).fontStyle,
         downloaded:performance.getEntriesByType('resource').some(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)),
       }));
-      expect(typography.family).toContain('Arial');
+      expect(typography.family).toContain('Georgia');
       expect(typography.style).toBe('normal');
       expect(typography.downloaded).toBe(false);
     }

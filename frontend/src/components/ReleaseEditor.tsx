@@ -334,7 +334,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
     <section className="release-editor">
       <h2>Release editor</h2>
       <p>
-        Launch placeholder · {limits.bodyMin}–{limits.bodyMax} words ·{" "}
+        Launch placeholder · {limits.bodyMin} to {limits.bodyMax} words ·{" "}
         {limits.drafts} drafts · {limits.submissions} submissions per rolling 24
         hours. No price or credits.
       </p>

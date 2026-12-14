@@ -23,7 +23,7 @@ export default function Header() {
           <button aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button></form>
         <AccountMenu/>
       </div>
-      <Link prefetch={false} className="submit-link" href="/client/start">Submit Release <span aria-hidden="true">↗</span></Link>
+      <Link prefetch={false} className="submit-link" href="/client/start">Submit Release</Link>
       <button ref={menu} type="button" className="mast-menu" aria-expanded={open} aria-controls="mast-navigation" aria-label={open?'Close menu':'Open menu'} onClick={()=>setOpen(!open)}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{open?<path d="m6 6 12 12M6 18 18 6"/>:<path d="M4 6h16M4 12h16M4 18h16"/>}</svg>
       </button>

@@ -1,6 +1,6 @@
 const {randomBytes,createHmac,randomUUID}=require('node:crypto');
 const {Buffer}=require('node:buffer');
-const {jest}=require('@jest/globals');
+const {jest:jestApi}=require('@jest/globals');
 let readConfig,authSettings,ResendMail,signedClientAddress,ClientNotifications;
 const production=()=>({NODE_ENV:'production',PORT:'3100',DATABASE_URL:'postgresql://localhost/test',FRONTEND_URL:'https://app.example.invalid',REDIS_URL:'redis://cache.internal:6379',AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),GATEWAY_SECRET:randomBytes(32).toString('base64url'),MAIL_TRANSPORT:'resend',RESEND_API_KEY:'re_'+randomBytes(24).toString('base64url'),MAIL_FROM:'no-reply@example.invalid',COOKIE_SECURE:'true'});
 beforeAll(async()=>{({readConfig}=await import('../dist/config.js'));({authSettings}=await import('../dist/auth/settings.js'));({ResendMail}=await import('../dist/auth/resend-mail.js'));({signedClientAddress}=await import('../dist/gateway.js'));({ClientNotifications}=await import('../dist/client/notifications.service.js'));});
@@ -87,7 +87,7 @@ it('allows explicitly disabled production mail without allowing test senders or 
 });
 it('rejects disabled-mail auth requests before any account lookup or mutation',async()=>{
   const {AuthController}=await import('../dist/auth/auth.controller.js');
-  const identity={register:jest.fn(),request:jest.fn()};
+  const identity={register:jestApi.fn(),request:jestApi.fn()};
   const controller=new AuthController(identity,{values:{MAIL_TRANSPORT:'disabled'}});
   await expect(controller.register({})).rejects.toMatchObject({status:503});
   for(const email of ['known@example.invalid','unknown@example.invalid']){
@@ -104,7 +104,7 @@ it('does not accept future schedules when the queue is disabled',async()=>{
   const {PublicationService}=await import('../dist/publishing/publication.service.js');
   const previous=process.env.REDIS_ENABLED;process.env.REDIS_ENABLED='false';
   const env=production(),saved={};for(const key of ['NODE_ENV','PORT','DATABASE_URL','FRONTEND_URL']){saved[key]=process.env[key];process.env[key]=env[key];}
-  const db={$transaction:jest.fn()};
+  const db={$transaction:jestApi.fn()};
   try{await expect(new PublicationService(db,{}, {},{}).schedule({},randomUUID(),1,'2099-01-01T00:00:00Z')).rejects.toMatchObject({status:503});expect(db.$transaction).not.toHaveBeenCalled();}
   finally{if(previous===undefined)delete process.env.REDIS_ENABLED;else process.env.REDIS_ENABLED=previous;for(const [key,value] of Object.entries(saved)){if(value===undefined)delete process.env[key];else process.env[key]=value;}}
 });

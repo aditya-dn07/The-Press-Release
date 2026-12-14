@@ -25,7 +25,10 @@ test("Reader registration, saves, follows, preferences, cross-device privacy and
   await page.goto("/verify-email#"+new URL(msg.url).hash.slice(1));await page.getByRole("button",{name:"Verify email",exact:true}).click();
   await expect(page.getByRole("main").getByRole("status")).toContainText("Email verified");
   await login(page,email,"/press-releases");
+  const menu=page.getByRole("button",{name:"Open menu",exact:true}),mobileMenu=await menu.isVisible();
+  if(mobileMenu)await menu.click();
   await expect(page.getByRole("navigation",{name:"Account"})).toContainText("Local Reader");
+  if(mobileMenu)await page.getByRole("button",{name:"Close menu",exact:true}).click();
   const save=page.locator("button[data-save]").first(),slug=await save.getAttribute("data-save");
   await save.click();await expect(save).toHaveAttribute("aria-pressed","true");
   await page.goto("/press-releases/demo-bulletin-01");

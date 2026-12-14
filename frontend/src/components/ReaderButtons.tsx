@@ -34,12 +34,13 @@ export function SaveButtons({slugs}:{slugs:string[]}){
 }
 export function FollowButton({type,slug}:{type:string;slug:string}){
   const {me,ready}=useReader(),[following,setFollowing]=useState(false),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
-  useEffect(()=>{let active=true;void Promise.resolve().then(async()=>{if(!active)return;setBusy(true);
+  const [loadedFor,setLoadedFor]=useState<{owner:typeof me;type:string;slug:string}|null>(null);
+  useEffect(()=>{let active=true;if(!ready)return;void Promise.resolve().then(async()=>{if(!active)return;
     try{const result=me?await request<{items:{type:string;slug?:string}[]}>("reader/follows"):null;
       if(active)setFollowing(result?.items.some(t=>t.type===type&&t.slug===slug)??false);
-    }catch{if(active)setMessage("Follow status unavailable.");}finally{if(active)setBusy(false);}
-  });return()=>{active=false;};},[me,type,slug]);
-  return <div><button aria-pressed={following} disabled={busy||!ready} onClick={async()=>{
+    }catch{if(active)setMessage("Follow status unavailable.");}finally{if(active)setLoadedFor({owner:me,type,slug});}
+  });return()=>{active=false;};},[ready,me,type,slug]);
+  return <div><button aria-pressed={following} disabled={busy||!ready||loadedFor?.owner!==me||loadedFor?.type!==type||loadedFor?.slug!==slug} onClick={async()=>{
     if(!me){window.location.assign("/login?returnTo="+encodeURIComponent(window.location.pathname));return;}setBusy(true);
     try{await request("reader/follows/"+type+"/"+slug,following?"DELETE":"PUT",{});setFollowing(!following);setMessage(following?"Unfollowed.":"Following.");}
     catch{setMessage("Follow failed. Please retry.");}finally{setBusy(false);}

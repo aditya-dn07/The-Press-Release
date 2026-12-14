@@ -17,7 +17,7 @@ export default function SampleReleases({exclude}: {exclude?: string}) {
           <h3 className="sample-card-title"><Link prefetch={false} data-sample-release={article.slug}
             href={'/press-releases/samples/' + article.slug}>{article.title}</Link></h3>
           <p>{article.summary}</p>
-          <span className="card-read" aria-hidden="true">Read sample article <span>↗</span></span>
+          <Link prefetch={false} className="card-read" href={'/press-releases/samples/' + article.slug}>Read sample article</Link>
         </div>
       </article>)}
     </div>
