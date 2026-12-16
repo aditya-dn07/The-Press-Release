@@ -4,7 +4,7 @@ The owner-authorised GitHub-connected release and required Vercel/Render setting
 
 # The Press Release
 
-Phases 5 and 6 add the local staff workspace, reviewed-version publication, Redis worker, withdrawal and owned reports. See [the workflow guide](docs/PHASE_5_6.md) and [current verification](docs/STATUS.md). After the normal backend build and migration commands, run `npm.cmd run start:worker` in a separate backend terminal with the same local environment. Staff sign in through `/login`, complete `/staff/mfa`, and use `/admin`. The first-Administrator bootstrap remains the entry point.
+Phases 5 and 6 add the local staff workspace, reviewed-version publication, Redis worker, withdrawal and owned reports. See [the workflow guide](docs/PHASE_5_6.md) and [current verification](docs/STATUS.md). After the normal backend build and migration commands, run `npm.cmd run start:worker` in a separate backend terminal with the same local environment. Staff sign in through `/admin/login`, complete `/staff/mfa`, and use `/admin`. Reader/publisher sign-in stays at `/login`. The [authentication deployment guide](docs/AUTH-DEPLOYMENT.md) explains exact frontend origins, verification mail and the optional backend-only `ADMIN_ENV_ENABLED`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `ADMIN_NAME` settings. The existing first-Administrator bootstrap remains available for local operator workflows.
 
 Client release history links to immutable submitted versions and `/client/releases/:id/report`. Reports show committed owned-site facts, notification state, CSV and print/save-as-PDF. Public images revalidate eligibility on every request. No hosting or external provider was enabled.
 

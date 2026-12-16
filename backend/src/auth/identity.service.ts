@@ -124,7 +124,7 @@ export class IdentityService {
     await tx.authChallenge.deleteMany({ where: { userId, purpose: 'reset_password', consumedAt: null } });
   }
 
-  async login(email: string, password: string, previous?: string) {
+  async login(email: string, password: string, previous?: string, staffOnly = false) {
     const result = await this.db.$transaction(async tx => {
       const found = await tx.authUser.findUnique({ where: { email }, select: { id: true } });
       if (found) await this.lock(tx, found.id);
@@ -134,9 +134,13 @@ export class IdentityService {
         await this.audit(tx, 'login_failure', null, user?.id ?? null);
         return null;
       }
+      const staff = await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } });
+      if (staffOnly && !await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null, role: { in: ['administrator', 'editor'] } } })) {
+        await this.audit(tx, 'login_failure', null, user.id);
+        return null;
+      }
       if (previous) await tx.authSession.deleteMany({ where: { userId: user.id, digest: this.digest('session', previous) } });
       const raw = randomToken();
-      const staff = await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } });
       const session = await tx.authSession.create({ data: { userId: user.id, digest: this.digest('session', raw),
         restricted: staff > 0,
         expiresAt: new Date(Date.now() + this.settings.values.COOKIE_LIFETIME_SECONDS * 1000) } });

@@ -42,6 +42,8 @@ export async function request<T>(
     ![
       "auth/register",
       "auth/login",
+      "auth/staff-login",
+      "auth/verification/resend",
       "auth/verify-email",
       "auth/password-reset/request",
       "auth/password-reset/confirm",

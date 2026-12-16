@@ -77,6 +77,14 @@ export class AuthController {
     return { csrfToken: csrf(this.config.values.AUTH_SECRET, raw) };
   }
 
+  @Public() @Post('auth/staff-login') @HttpCode(200)
+  async staffLogin(@Body() body: unknown, @Req() req: AuthRequest, @Res({ passthrough: true }) res: ServerResponse) {
+    const input = validate(z.strictObject({ email, password: z.string().min(1).max(256) }), body);
+    const raw = await this.identity.login(input.email, input.password, cookieValue(req, this.config.values.COOKIE_NAME), true);
+    res.setHeader('Set-Cookie', this.config.cookie(raw));
+    return { csrfToken: csrf(this.config.values.AUTH_SECRET, raw) };
+  }
+
   @Get('me') @RestrictedAllowed()
   async me(@Req() req: AuthRequest) {
     return { ...await this.identity.me(req.subject), role: 'Reader', session: req.access,

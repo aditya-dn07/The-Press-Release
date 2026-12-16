@@ -33,6 +33,8 @@ import { IdentityService } from "./auth/identity.service.js";
 import { LocalStorage, StoragePort } from "./media/storage.js";
 import { LocalOutbox } from "./auth/local-outbox.js";
 import { ResendMail } from "./auth/resend-mail.js";
+import { BrevoMail } from "./auth/brevo-mail.js";
+import { EnvironmentAdministrator } from "./staff/environment-admin.js";
 import { MailPort, TestMailbox, DisabledMail } from "./auth/mail.js";
 import { AuthSettings } from "./auth/settings.js";
 import { StaffController } from "./staff/staff.controller.js";
@@ -87,6 +89,7 @@ import { MfaService } from "./auth/mfa.service.js";
       useFactory: () => new LocalStorage(undefined, uploadLimit()),
     },
     PrismaService,
+    EnvironmentAdministrator,
     IdentityService,
     AuthSettings,
     PermissionService,
@@ -99,6 +102,8 @@ import { MfaService } from "./auth/mfa.service.js";
       useFactory: (config: AuthSettings) =>
         config.values.MAIL_TRANSPORT === "disabled"
           ? new DisabledMail()
+          : config.values.MAIL_TRANSPORT === "brevo"
+          ? new BrevoMail(config.values.BREVO_API_KEY!, config.values.MAIL_FROM!)
           : config.values.MAIL_TRANSPORT === "resend"
           ? new ResendMail(config.values.RESEND_API_KEY!, config.values.MAIL_FROM!)
           : config.values.MAIL_TRANSPORT === "local-outbox"

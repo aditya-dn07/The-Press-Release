@@ -15,6 +15,19 @@ function parseUrl(value: string, key: string): URL {
   }
 }
 
+export function frontendOrigins(env: NodeJS.ProcessEnv) {
+  const primary = required(env, 'FRONTEND_URL');
+  const extra = env.FRONTEND_ALLOWED_ORIGINS;
+  const values = [primary, ...(extra?.trim() ? extra.split(',').map(value => value.trim()) : [])];
+  for (const value of values) {
+    const key = value === primary ? 'FRONTEND_URL' : 'FRONTEND_ALLOWED_ORIGINS';
+    const url = parseUrl(value, key);
+    if (!['http:', 'https:'].includes(url.protocol) || value.includes('*') || url.origin !== value)
+      throw new Error(`Invalid ${key}`);
+  }
+  return [...new Set(values)];
+}
+
 export function readConfig(env: NodeJS.ProcessEnv) {
   const nodeEnv = required(env, 'NODE_ENV');
   if (!['development', 'test', 'production'].includes(nodeEnv)) throw new Error('Invalid NODE_ENV');
@@ -28,10 +41,7 @@ export function readConfig(env: NodeJS.ProcessEnv) {
     throw new Error('Invalid DATABASE_URL');
   }
   const frontendUrl = required(env, 'FRONTEND_URL');
-  const origin = parseUrl(frontendUrl, 'FRONTEND_URL');
-  if (!['http:', 'https:'].includes(origin.protocol) || frontendUrl.includes('*') || origin.origin !== frontendUrl) {
-    throw new Error('Invalid FRONTEND_URL');
-  }
+  const allowedOrigins = frontendOrigins(env);
   const redisEnabled = env.REDIS_ENABLED ?? 'true';
   if (!['true', 'false'].includes(redisEnabled)) throw new Error('Invalid REDIS_ENABLED');
   const redisUrl = redisEnabled === 'true' ? parseUrl(required(env, 'REDIS_URL'), 'REDIS_URL') : undefined;
@@ -46,5 +56,5 @@ export function readConfig(env: NodeJS.ProcessEnv) {
   if (!['true', 'false'].includes(demo) || (nodeEnv === 'production' && demo === 'true')) throw new Error('Invalid SHOW_DEMO_CONTENT');
   const recipient = z.email().max(254).safeParse(env.CONTACT_RECIPIENT ?? 'operator@example.invalid');
   if (!recipient.success) throw new Error('Invalid CONTACT_RECIPIENT');
-  return { nodeEnv, port, databaseUrl, frontendUrl, redisUrl, showDemo: demo === 'true', contactRecipient: recipient.data };
+  return { nodeEnv, port, databaseUrl, frontendUrl, frontendOrigins: allowedOrigins, redisUrl, showDemo: demo === 'true', contactRecipient: recipient.data };
 }

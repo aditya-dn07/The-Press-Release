@@ -11,6 +11,7 @@ import { StepUpRequired } from '../permissions/fresh-mfa.js';
 import { ReleaseError } from '../releases/errors.js';
 import { AuthSettings } from './settings.js';
 import { trustedClientAddress } from '../gateway.js';
+import { frontendOrigins } from '../config.js';
 
 export const PUBLIC = Symbol('public-route');
 export const Public = () => SetMetadata(PUBLIC, true);
@@ -68,7 +69,7 @@ export class SessionGuard implements CanActivate {
       res.setHeader('Cache-Control', 'no-store');
       this.limit(req);
     }
-    if (write && req.headers.origin !== process.env.FRONTEND_URL) throw new ForbiddenException();
+    if (write && !frontendOrigins(process.env).includes(String(req.headers.origin ?? ''))) throw new ForbiddenException();
     if (isPublic) return true;
     const cookie = cookieValue(req, this.config.values.COOKIE_NAME);
     req.subject = await this.identity.resolve(cookie);

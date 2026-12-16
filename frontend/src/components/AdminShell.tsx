@@ -42,7 +42,7 @@ export default function AdminShell({ administrator, children }: { administrator:
   }
   async function logout() {
     setLeaving(true); setError('');
-    try { await request('auth/logout', 'POST', {}); await refresh(); window.location.assign('/'); }
+    try { await request('auth/logout', 'POST', {}); await refresh(); window.location.assign('/admin/login'); }
     catch { setError('Unable to sign out. Please retry.'); setLeaving(false); }
   }
   return <div className="admin-shell" data-collapsed={collapsed} data-menu-open={open} onKeyDown={event => { if (event.key === 'Escape' && open) close(); }}>

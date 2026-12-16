@@ -1,5 +1,17 @@
 # Local verification status
 
+## Registration and separate staff access — 16 December 2026
+
+Production inspection found disabled mail on Render, an unverified Resend sender with missing DNS records, and a different frontend hostname from the configured canonical origin. The alternate hostname also requires Vercel Authentication. The owner has no DNS access and requested a temporary sender alternative.
+
+The implementation adds Brevo transactional mail support, verification resend feedback, a shared exact frontend-origin allowlist, `/admin/login` with a distinct responsive layout, and a staff-only password endpoint. Administrator credentials can be synchronised from explicitly enabled backend environment settings while preserving MFA and refusing to promote Reader accounts. Real credentials remain ignored and are absent from source control. See [the deployment guide](AUTH-DEPLOYMENT.md).
+
+Backend lint, typecheck and build passed; 152 unit tests and 47 focused database integration tests passed. Frontend lint, typecheck and production build passed. All six focused desktop/mobile browser journeys passed, covering accessible entry screens at 390/768/1280px, registration/resend/verification, Reader denial at staff sign-in, Reader login/logout, administrator MFA/logout, redirect safety and useful outage/rate-limit feedback. The native Vercel-style gateway probe and the running local website authentication/reset/session/CORS probe passed. No horizontal overflow or WCAG AA axe violations were found on the three entry screens.
+
+The source heuristic scanner still flags an unchanged existing `backend/test/hosted.spec.cjs` URL expression; it is outside this change. A separate comparison of all 38 staged files against the six actual local secret values found zero matches. Browser evidence: OS temp `tpr-auth-entry-tests-final-20261216.log` and `tpr-auth-entry-20261216/` screenshots.
+
+Render now has `FRONTEND_ALLOWED_ORIGINS=https://frontend-aditya-6748.vercel.app` saved for the next deployment. The canonical `FRONTEND_URL` remains `https://frontend-zeta-lemon-44.vercel.app`. Production email is still disabled pending Brevo account/sender verification, transactional approval and private API-key configuration. Production environment administrator settings still require private operator entry. Vercel's account-security prompt requires user action; automatic approval review rejected deferring its 2FA setup. No DNS records or existing database/gateway/MFA secrets were changed.
+
 ## Readable interactive controls — 16 December 2026
 
 Follow-up on the owner's existing browser tab: the previously opened Staff page still held the old stylesheet (`205jx_1qxuswn.css`) and reproduced the dark-on-dark hover. Refreshed that same tab, completed fresh verification for the disposable account, and confirmed it loaded the current stylesheet (`37dcq26bjuygq.css`). Its actual hovered recovery button now renders navy `rgb(39, 71, 119)` text on pale blue `rgb(227, 236, 250)`, with colour transitions removed. The original tab is left open; screenshot: OS temp `tpr-existing-tab-hover-fixed-20261216.jpg`.

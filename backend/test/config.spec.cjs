@@ -24,3 +24,10 @@ it.each([
 it('normalises the listener port and preserves one configured origin', () => {
   expect(readConfig(valid)).toMatchObject({ port: 3100, frontendUrl: valid.FRONTEND_URL });
 });
+
+it('allows only explicitly configured complete frontend origins',()=>{
+  expect(readConfig({...valid,FRONTEND_ALLOWED_ORIGINS:'https://app.example.invalid, https://alias.example.invalid'}).frontendOrigins)
+    .toEqual([valid.FRONTEND_URL,'https://app.example.invalid','https://alias.example.invalid']);
+  for(const value of ['https://*.example.invalid','https://app.example.invalid/path','https://user@app.example.invalid','https://app.example.invalid,','null'])
+    expect(()=>readConfig({...valid,FRONTEND_ALLOWED_ORIGINS:value})).toThrow('FRONTEND_ALLOWED_ORIGINS');
+});

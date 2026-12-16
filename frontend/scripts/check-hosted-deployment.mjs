@@ -103,6 +103,7 @@ try {
   const verification=mails.find(m=>m.to===email&&m.purpose==='verify_email');assert(verification);
   assert.equal((await get('/api/auth/verify-email','127.0.0.7',{}, {token:new URL(verification.url).hash.slice(1)},'POST')).status,204);
   const login=await get('/api/auth/login','127.0.0.7',{}, {email,password},'POST');assert.equal(login.status,200);
+  assert.equal((await get('/api/auth/staff-login','127.0.0.7',{}, {email,password},'POST')).status,401);
   const cookie=login.headers['set-cookie'][0].split(';')[0], csrf=JSON.parse(login.body).csrfToken;
   const account=await get('/api/me','127.0.0.7',{cookie,'x-tpr-client-address':'203.0.113.99','x-tpr-client-signature':'0'.repeat(64)});
   assert.equal(account.status,200);assert.equal(JSON.parse(account.body).email,email);

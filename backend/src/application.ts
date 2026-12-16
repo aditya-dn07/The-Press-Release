@@ -12,7 +12,7 @@ export async function createApplication() {
   app.enableCors({
     credentials: true,
     origin: (origin: string | undefined, callback: (error: Error | null, allowed: boolean) => void) =>
-      callback(null, origin === config.frontendUrl),
+      callback(null, typeof origin === 'string' && config.frontendOrigins.includes(origin)),
   });
   app.enableShutdownHooks();
   return app;

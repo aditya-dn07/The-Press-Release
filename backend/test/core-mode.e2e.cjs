@@ -15,7 +15,7 @@ it('serves the real production API with mail and Redis disabled while retaining 
     const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
     const database=new URL(process.env.DATABASE_URL);database.pathname='/'+f.db.connectionParameters.database;
     const env={...process.env,NODE_ENV:'production',PORT:String(port),FRONTEND_URL:origin,
-      DATABASE_URL:database.href,REDIS_ENABLED:'false',MAIL_TRANSPORT:'disabled',SHOW_DEMO_CONTENT:'false',COOKIE_SECURE:'true',
+      DATABASE_URL:database.href,REDIS_ENABLED:'false',MAIL_TRANSPORT:'disabled',SHOW_DEMO_CONTENT:'false',COOKIE_SECURE:'true',ADMIN_ENV_ENABLED:'false',
       AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),GATEWAY_SECRET:randomBytes(32).toString('base64url')};
     delete env.REDIS_URL;delete env.RESEND_API_KEY;delete env.MAIL_FROM;
     child=spawn(process.execPath,['dist/main.js'],{env,stdio:'ignore',windowsHide:true});

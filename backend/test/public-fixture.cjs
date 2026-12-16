@@ -37,7 +37,7 @@ async function fixture(origin){
     await admin.query('CREATE DATABASE '+name);created=true;url.pathname='/'+name;
     Object.assign(env,{DATABASE_URL:url.href,FRONTEND_URL:origin,NODE_ENV:'test',MAIL_TRANSPORT:'local-outbox',COOKIE_SECURE:'false',
       AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),
-      CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,TEST_UPLOAD_DIRECTORY:uploads,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true'});
+      CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,TEST_UPLOAD_DIRECTORY:uploads,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true',ADMIN_ENV_ENABLED:'false'});
     function run(args){execFileSync(process.execPath,args,{env,cwd,stdio:'pipe',timeout:60000});}
     run(['node_modules/prisma/build/index.js','migrate','deploy']);
     function seed(){ for(const script of ['seed','seed-demo','seed-public','seed-launch','seed-media']) run(['dist/'+script+'.js']); }
