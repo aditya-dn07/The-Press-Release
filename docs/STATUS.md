@@ -10,7 +10,11 @@ Backend lint, typecheck and build passed; 152 unit tests and 47 focused database
 
 The source heuristic scanner still flags an unchanged existing `backend/test/hosted.spec.cjs` URL expression; it is outside this change. A separate comparison of all 38 staged files against the six actual local secret values found zero matches. Browser evidence: OS temp `tpr-auth-entry-tests-final-20261216.log` and `tpr-auth-entry-20261216/` screenshots.
 
-Render now has `FRONTEND_ALLOWED_ORIGINS=https://frontend-aditya-6748.vercel.app` saved for the next deployment. The canonical `FRONTEND_URL` remains `https://frontend-zeta-lemon-44.vercel.app`. Production email is still disabled pending Brevo account/sender verification, transactional approval and private API-key configuration. Production environment administrator settings still require private operator entry. Vercel's account-security prompt requires user action; automatic approval review rejected deferring its 2FA setup. No DNS records or existing database/gateway/MFA secrets were changed.
+Commit `aef101c` is Live on Render and Ready on Vercel. Both explicitly approved frontend origins pass credentialed CORS; an untrusted origin receives no CORS permission. The canonical `FRONTEND_URL` remains `https://frontend-zeta-lemon-44.vercel.app`.
+
+Brevo phone and sender verification are complete. The approved restricted Transactional email key is saved only on the Render backend, with `MAIL_TRANSPORT=brevo` and `MAIL_FROM=aditya@digitalneighbour.nz`. The environment deployment succeeded. Live browser registration, actual delivered email-link verification, Reader dashboard login/logout and denial of the verified Reader at `/admin/login` passed. The email landed in Gmail Spam: SPF/DKIM passed, but DMARC failed because the custom From domain was retained. Temporary replacement must not be assumed from documentation; custom-domain authentication/inbox placement remains unresolved without DNS access or a provider-confirmed aligned sender.
+
+No production `ADMIN_*` variables are configured. The existing local administrator credentials returned 401 on the live staff endpoint; positive production administrator password/MFA/dashboard/logout checks still need private operator credentials/setup. Automatic approval review rejected reading Brevo's one-time email code from the private browser inbox; that route was not retried. No DNS records or existing database/gateway/MFA secrets were changed.
 
 ## Readable interactive controls — 16 December 2026
 

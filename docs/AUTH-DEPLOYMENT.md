@@ -12,6 +12,17 @@
 
 The staff form uses a separate backend endpoint. Verified Reader accounts cannot sign in through it. Staff password sessions remain restricted until MFA succeeds. Normal account sign-in remains compatible with existing accounts.
 
+## Live verification on 16 December 2026
+
+- Commit `aef101c` is deployed on Vercel and Render. Public sign-in, registration, staff sign-in and API readiness return 200.
+- Brevo phone verification and the `aditya@digitalneighbour.nz` sender verification are complete.
+- The Render backend now uses `MAIL_TRANSPORT=brevo`, `MAIL_FROM=aditya@digitalneighbour.nz` and a private `BREVO_API_KEY`. The key has Restricted access to Transactional email only and expires on 16 December 2027, or after 90 days unused. Other Brevo resource permissions are disabled.
+- The live browser registration test delivered a verification email to an operator-owned QA alias. Its link verified the account. Reader login, the protected Reader dashboard and logout passed. The same verified Reader was denied at `/admin/login`.
+- Delivery limitation: this message arrived in Gmail Spam. Its headers showed SPF/DKIM pass but DMARC fail because the visible From domain remained `digitalneighbour.nz` while DKIM used a Brevo domain. The documented temporary sender replacement was not applied to this test message. Do not claim authenticated custom-domain delivery or guaranteed inbox placement.
+- Render has no `ADMIN_*` settings yet, and existing local environment administrator credentials were rejected by the live staff endpoint. Successful production administrator password/MFA/dashboard/logout verification therefore remains pending the operator's private live credentials or environment setup.
+
+No DNS records, existing database credentials, gateway secrets or MFA encryption keys were changed. Production mail secrets are not copied into the repository or the local development outbox configuration.
+
 ## Why hosted registration failed
 
 - Render's API was Live and `/health/ready` returned 200.
@@ -36,7 +47,7 @@ The owner does not have domain/DNS access and requested a temporary alternative.
 - `MAIL_FROM`: the individual sender email verified in the Brevo account.
 - A Brevo account with transactional sending enabled.
 
-Brevo documents automatic sender-domain replacement with its `brevosend.com` domain while a custom domain is unauthenticated. Account and sender verification must still be completed; the adapter does not bypass provider approval or sending limits. Verify delivery to another recipient before calling public registration operational. No paid plan is required by the application, and no paid resource is provisioned by this change.
+Brevo documents automatic sender-domain replacement while a custom domain is unauthenticated: `brevosend.com` for marketing and `t-sender-sib.com` for transactional messages. Actual message headers must be checked: the live test above retained the custom From address and failed DMARC. Account and sender verification, provider approval and sending limits still apply. No paid resource was provisioned by this change.
 
 Do not use Resend's default `onboarding@resend.dev` to claim public registration works. It is restricted to the Resend account's own email. Existing `resend`, local outbox and explicitly disabled modes remain supported.
 
