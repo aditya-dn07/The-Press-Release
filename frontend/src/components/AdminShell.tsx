@@ -1,0 +1,74 @@
+"use client";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useReader } from './ReaderSession';
+import { request } from '@/lib/reader-client';
+import AdminIcon from './AdminIcon';
+
+const pages = [
+  ['/admin', 'Overview', 'grid', 'Your publishing workspace, at a glance.'],
+  ['/admin/review', 'Review queue', 'file', 'Review submissions and move stories toward publication.'],
+  ['/admin/organisations', 'Organisations', 'building', 'Verify publishers and manage their public newsrooms.'],
+  ['/admin/taxonomy', 'Taxonomy', 'layers', 'Keep industries, locations and categories organised.'],
+  ['/admin/guidelines', 'Guidelines', 'book', 'Manage the editorial standards your publishers see.'],
+  ['/admin/readers', 'Readers', 'users', 'Manage account access with privacy and accountability.'],
+  ['/admin/staff', 'Staff', 'shield', 'Manage named team members, roles and secure access.'],
+  ['/admin/audit', 'Audit log', 'history', 'A record of changes and operational actions.'],
+] as const;
+
+export default function AdminShell({ administrator, children }: { administrator: boolean; children: ReactNode }) {
+  const path = usePathname(), { me, refresh } = useReader();
+  const [open, setOpen] = useState(false), [collapsed, setCollapsed] = useState(false), [leaving, setLeaving] = useState(false), [error, setError] = useState('');
+  const toggle = useRef<HTMLButtonElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+  useEffect(() => { if (open) sidebar.current?.querySelector<HTMLButtonElement>('.admin-mobile-close')?.focus(); }, [open]);
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 961px)');
+    const leaveMobileMenu = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener('change', leaveMobileMenu);
+    return () => desktop.removeEventListener('change', leaveMobileMenu);
+  }, []);
+  const current = pages.find(([href]) => path === href) ?? (path === '/admin/security' ? ['/admin/security', 'Security', 'shield', 'Keep your staff account and authentication secure.'] : ['/admin', 'Release review', 'file', 'Review the submitted version and manage its publication.']);
+  const name = me?.name ?? 'Staff account', initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase();
+  const links = administrator ? pages : pages.slice(0, 2);
+  function close() { setOpen(false); requestAnimationFrame(() => toggle.current?.focus()); }
+  function keepMenuFocus(event: KeyboardEvent<HTMLElement>) {
+    if (!open || event.key !== 'Tab') return;
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')).filter(element => element.getClientRects().length > 0);
+    const first = controls[0], last = controls[controls.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+  }
+  async function logout() {
+    setLeaving(true); setError('');
+    try { await request('auth/logout', 'POST', {}); await refresh(); window.location.assign('/'); }
+    catch { setError('Unable to sign out. Please retry.'); setLeaving(false); }
+  }
+  return <div className="admin-shell" data-collapsed={collapsed} data-menu-open={open} onKeyDown={event => { if (event.key === 'Escape' && open) close(); }}>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    {open && <button className="admin-scrim" aria-label="Close navigation" onClick={close}/>}
+    <aside className="admin-sidebar" id="admin-sidebar" aria-label="Workspace sidebar" ref={sidebar} onKeyDown={keepMenuFocus}>
+      <button className="admin-mobile-close admin-icon-button" aria-label="Close sidebar" onClick={close}><AdminIcon name="close"/></button>
+      <Link href="/admin" className="admin-brand" prefetch={false} onClick={() => setOpen(false)} title="Administration home" aria-label={collapsed ? 'pr. The Press Release publishing workspace' : undefined}><span className="admin-brand-mark">pr<span>.</span></span><span className="admin-brand-copy">The Press Release<small>Publishing workspace</small></span></Link>
+      <div className="admin-space-label">WORKSPACE</div>
+      <nav aria-label="Staff navigation" className="admin-side-nav">
+        {links.map(([href, label, icon]) => <Link key={href} href={href} prefetch={false} title={label} aria-current={path === href || (href === '/admin/review' && path.startsWith('/admin/releases/')) ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name={icon}/><span>{label}</span>{label === 'Overview' && <span className="admin-nav-dot"/>}</Link>)}
+      </nav>
+      <div className="admin-sidebar-bottom"><div className="admin-space-label">ACCOUNT</div><Link href="/admin/security" prefetch={false} title="Security" aria-current={path === '/admin/security' ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name="shield"/><span>Security</span></Link><Link href="/" prefetch={false} title="View website"><AdminIcon name="external"/><span>View website</span></Link><div className="admin-side-profile"><span className="admin-avatar">{initials}</span><span><strong>{name}</strong><small>{administrator ? 'Administrator' : 'Editor'}</small></span><span className="admin-presence" title="Signed in"/></div></div>
+    </aside>
+    <div className="admin-workspace" inert={open}>
+      <header className="admin-topbar">
+        <div className="admin-topbar-left"><button className="admin-mobile-toggle admin-icon-button" ref={toggle} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="admin-sidebar" onClick={() => setOpen(!open)}><AdminIcon name={open ? 'close' : 'menu'}/></button><button className="admin-desktop-toggle admin-icon-button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="admin-sidebar" onClick={() => setCollapsed(!collapsed)}><AdminIcon name="menu"/></button><div className="admin-breadcrumb"><span>Workspace</span><AdminIcon name="chevron" size={13}/><strong>{current[1]}</strong></div></div>
+        <form className="admin-topbar-search" action="/admin/review" role="search"><label className="sr-only" htmlFor="admin-search">Search workspace</label><AdminIcon name="search" size={16}/><input id="admin-search" name="q" type="search" maxLength={160} placeholder="Search submissions…"/><button type="submit" aria-label="Search workspace"><AdminIcon name="arrow" size={15}/></button></form>
+        <div className="admin-topbar-right"><span className="admin-secure"><AdminIcon name="shield" size={15}/> MFA protected</span><Link href="/" prefetch={false} className="admin-website-link">View website <AdminIcon name="external" size={15}/></Link><span className="admin-topbar-divider"/><span className="admin-avatar admin-avatar-small" title={name}>{initials}</span><button className="admin-icon-button" onClick={() => void logout()} disabled={leaving} aria-label="Log out" title="Log out"><AdminIcon name="logout" size={19}/></button></div>
+      </header>
+      <main id="main-content" tabIndex={-1} className="admin-main press-main">
+        <div className="admin-page-heading"><div><div className="admin-eyebrow">{administrator ? 'ADMINISTRATION' : 'EDITORIAL WORKSPACE'}</div><h1>{current[1] === 'Overview' ? 'Dashboard' : current[1]}</h1><p>{current[3]}</p></div><button className="admin-refresh" onClick={() => window.location.reload()}><AdminIcon name="refresh" size={16}/> Refresh</button></div>
+        {error && <p role="alert" className="admin-error">{error}</p>}
+        <div className="admin-content">{children}</div>
+        <footer className="admin-workspace-footer"><span>© The Press Release</span><span>Editorial control. Clear accountability.</span></footer>
+      </main>
+    </div>
+  </div>;
+}

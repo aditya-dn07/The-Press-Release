@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/public-sans/wght.css";
+import "@fontsource-variable/public-sans/wght-italic.css";
 import "./globals.css";
 import "./template.css";
 import "./discovery.css";

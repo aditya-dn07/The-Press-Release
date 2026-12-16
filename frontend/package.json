@@ -9,6 +9,7 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit --incremental false",
     "test:smoke": "node scripts/run-smoke.mjs",
+    "test:local": "node scripts/check-local-connection.mjs",
     "test:preview-privacy": "node scripts/check-preview-privacy.mjs",
     "test:hosted": "node scripts/check-hosted-deployment.mjs",
     "test:cold-start": "node scripts/check-cold-start.mjs",
@@ -16,9 +17,7 @@
     "test:design": "node scripts/check-sample-articles.mjs --design"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "5.3.1",
-    "@fontsource-variable/jetbrains-mono": "5.3.1",
-    "@fontsource-variable/playfair-display": "5.3.1",
+    "@fontsource-variable/public-sans": "5.3.1",
     "next": "16.4.5",
     "react": "19.2.4",
     "react-dom": "19.2.4"

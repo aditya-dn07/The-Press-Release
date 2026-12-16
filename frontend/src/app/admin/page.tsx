@@ -1,2 +1,3 @@
 import ReviewQueue from '@/components/ReviewQueue';
-export default function Page(){return <ReviewQueue/>;}
+import AdminOverview from '@/components/AdminOverview';
+export default function Page(){return <><AdminOverview/><ReviewQueue preview/></>;}

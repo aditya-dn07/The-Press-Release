@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Page,type Locator} from '@playwright/test';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -10,14 +10,65 @@ const {Client}=localRequire('../backend/node_modules/pg') as {Client:new(options
 const {URI}=localRequire('../backend/node_modules/otpauth') as {URI:{parse(uri:string):{generate():string}}};
 function database(){const url=new URL(process.env.CLIENT_TEST_DATABASE_URL??'');if(url.hostname!=='127.0.0.1'||url.port!=='55432'||!/^\/test_public_[0-9a-f]{32}$/.test(url.pathname))throw Error('Disposable browser fixture required');return new Client({connectionString:url.href});}
 const auditDir=join(tmpdir(),'tpr-ui-audit-2026-12-12');mkdirSync(auditDir,{recursive:true});
+async function buttonContrast(button:Locator){
+  return button.evaluate(el=>{
+    const rgba=(value:string)=>value.match(/[\d.]+/g)!.map(Number);
+    const blend=(front:number[],back:number[])=>front.slice(0,3).map((v,i)=>v*(front[3]??1)+back[i]*(1-(front[3]??1)));
+    const chain:Element[]=[];for(let node:Element|null=el;node;node=node.parentElement)chain.unshift(node);
+    let background=[255,255,255];for(const node of chain)background=blend(rgba(getComputedStyle(node).backgroundColor),background);
+    const style=getComputedStyle(el),foreground=blend(rgba(style.color),background);
+    const luminance=(rgb:number[])=>rgb.map(v=>{const n=v/255;return n<=.04045?n/12.92:((n+.055)/1.055)**2.4;}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+    return (Math.max(luminance(foreground),luminance(background))+.05)/(Math.min(luminance(foreground),luminance(background))+.05);
+  });
+}
+async function adminButtonStates(page:Page){
+  const checked=new Set<string>();
+  for(const button of await page.locator('.admin-main button').all()){
+    if(!await button.isVisible())continue;
+    const style=await button.evaluate(el=>{const s=getComputedStyle(el);return {type:el.getAttribute('type'),classes:el.className,background:s.backgroundColor,colour:s.color,disabled:(el as HTMLButtonElement).disabled};});
+    const key=JSON.stringify(style);if(checked.has(key))continue;checked.add(key);
+    const label=(await button.innerText()).trim()||await button.getAttribute('aria-label')||'Button';
+    expect(await buttonContrast(button),label+' default contrast').toBeGreaterThanOrEqual(4.5);
+    await button.hover();
+    await expect.poll(()=>buttonContrast(button),label+' hover contrast').toBeGreaterThanOrEqual(4.5);
+    if(!style.disabled){
+      await page.mouse.move(0,0);await button.focus();
+      await expect.poll(()=>buttonContrast(button),label+' keyboard-focus contrast').toBeGreaterThanOrEqual(4.5);
+      await button.evaluate(el=>(el as HTMLElement).blur());
+      try{
+        await button.evaluate(el=>{(el as HTMLButtonElement).disabled=true;});await button.hover();
+        await expect(button,label+' disabled controls keep readable labels').toHaveCSS('opacity','1');
+        expect(await buttonContrast(button),label+' disabled hover contrast').toBeGreaterThanOrEqual(4.5);
+      }finally{await button.evaluate(el=>{(el as HTMLButtonElement).disabled=false;});}
+    }else await expect(button).toHaveCSS('opacity','1');
+  }
+  await page.mouse.move(0,0);
+}
 async function ui(page:Page,path:string|null,label:string,width:number){
   await page.setViewportSize({width,height:900});
   if(path){const res=await page.goto(path);expect(res?.status(),path).toBe(200);}
+  await page.evaluate(async()=>{await document.fonts.ready;});
   await expect(page.getByRole('main')).toHaveCount(1);await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
   await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Loading panel…',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Loading queue…',{exact:true})).toHaveCount(0);
   await expect(page.getByText('Loading report…',{exact:true})).toHaveCount(0);
+  if(path?.startsWith('/admin')){
+    const typography=await page.evaluate(()=>{
+      const body=getComputedStyle(document.body).fontFamily,heading=getComputedStyle(document.querySelector('h1')!).fontFamily;
+      return {body,heading,headingWeight:getComputedStyle(document.querySelector('h1')!).fontWeight,headings:Array.from(document.querySelectorAll('.admin-main h2,.admin-main h3')).map(el=>getComputedStyle(el).fontFamily),headingWeights:Array.from(document.querySelectorAll('.admin-main h2,.admin-main h3')).map(el=>getComputedStyle(el).fontWeight),controls:Array.from(document.querySelectorAll('.admin-main input,.admin-main select,.admin-main textarea,.admin-main button')).map(el=>getComputedStyle(el).fontFamily)};
+    });
+    expect(typography.headings.every(font=>font===typography.heading),'All admin headings match the homepage font').toBe(true);
+    expect(typography.headingWeights.every(weight=>weight===typography.headingWeight),'All admin headings match the homepage heading weight').toBe(true);
+    expect(typography.controls.every(font=>font===typography.body),'All admin form controls match the public body font').toBe(true);
+    // Audit the expanded forms and disclosures, not just the collapsed initial page.
+    if(path==='/admin/taxonomy')for(const summary of await page.locator('.admin-category-list summary').all())await summary.click();
+    if(path==='/admin/audit'&&await page.locator('.admin-audit-list summary').count())await page.locator('.admin-audit-list summary').first().click();
+    if(path==='/admin/organisations'&&await page.locator('.admin-record summary').count())await page.locator('.admin-record summary').first().click();
+    if(path==='/admin/organisations'&&await page.locator('.admin-org-management>summary').count())await page.locator('.admin-org-management>summary').first().click();
+    await adminButtonStates(page);
+  }
+  expect(await page.locator('body').innerText()).not.toMatch(/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/gu);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' overflow at '+width).toBe(true);
   const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
   expect(results.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),path+' accessibility at '+width).toEqual([]);
@@ -65,11 +116,11 @@ test('staff MFA review changes resubmission publication withdrawal and staff pag
     const owner=await actor(client,origin);
     await mutate(client,owner.headers,'client/start',{name:'Editorial journey company',acceptTerms:true});
     await mutate(client,owner.headers,'client/verification',{statement:'Authority confirmed by the local owner.',website:null});
-    await page.goto('/admin/organisations');const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Editorial journey company',exact:true})});await card.getByLabel('Evidence and decision reason').fill('Company ownership verified in this local journey.');await card.getByRole('button',{name:'Record verification decision'}).click();await expect(card.getByText('verified',{exact:true}).first()).toBeVisible();
+    await page.goto('/admin/organisations');const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:'Editorial journey company',exact:true})});await card.getByText('Manage verification and newsroom',{exact:true}).click();await card.getByLabel('Evidence and decision reason').fill('Company ownership verified in this local journey.');await card.getByRole('button',{name:'Record verification decision'}).click();await expect(card.getByText('verified',{exact:true}).first()).toBeVisible();
     const contact=await mutate(client,owner.headers,'client/contacts',{name:'Local press contact',role:'Media',email:'press@example.invalid'}),options=await(await client.request.get('/api/client/releases/options')).json();
     let release=await mutate(client,owner.headers,'client/releases',{});release=await mutate(client,owner.headers,'client/releases/'+release.id,{revision:release.revision,title:'Editorial browser journey',body:Array(65).fill('local').join(' '),industries:[options.industries[0].id],region:options.regions[0].id,contactId:contact.id},'PATCH');
     release=await(await client.request.get('/api/client/releases/'+release.id)).json();await mutate(client,owner.headers,'client/releases/'+release.id+'/submit',{revision:release.revision,declarations:[true,true,true,true]});
-    for(const path of ['/admin','/admin/organisations','/admin/taxonomy','/admin/guidelines','/admin/readers','/admin/staff','/admin/audit','/admin/releases/'+release.id])await ui(page,path,info.project.name+'-'+path.slice(1).replace(release.id,'release').replaceAll('/','-'),viewport);
+    for(const path of ['/admin','/admin/review','/admin/security','/admin/organisations','/admin/taxonomy','/admin/guidelines','/admin/readers','/admin/staff','/admin/audit','/admin/releases/'+release.id])await ui(page,path,info.project.name+'-'+path.slice(1).replace(release.id,'release').replaceAll('/','-'),viewport);
     await page.goto('/admin/releases/'+release.id);const staff=(await(await page.request.get('/api/admin/context')).json()).userId;
     await page.getByRole('main').getByText('Submitted details and contact',{exact:true}).click();await expect(page.getByRole('main').getByText(options.industries[0].name,{exact:true})).toBeVisible();
     await page.getByRole('main').getByLabel('Assigned reviewer').selectOption(staff);await page.getByRole('button',{name:'Start review',exact:true}).click();await expect(page.getByRole('main').getByLabel('Review outcome')).toBeVisible();await ui(page,null,info.project.name+'-review-in-progress',viewport);

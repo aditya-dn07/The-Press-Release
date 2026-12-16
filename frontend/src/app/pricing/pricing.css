@@ -500,16 +500,8 @@ body {
       box-shadow: var(--shadow-sm);
     }
     
-.pricing-page .filter-box::after {
-      content: '▼';
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      position: absolute;
-      right: 18px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-    }
+.pricing-page
+
 
     /* ==========================================
        PAGINATION CONTROLS

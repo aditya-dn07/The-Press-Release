@@ -4,6 +4,7 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useRef,useState} from "react";
 import {AccountMenu} from "./ReaderSession";
+import Icon from "./Icon";
 
 const links = [["/press-releases","Latest"],["/featured","Featured"],["/industries","Industry"],["/locations","Location"]] as const;
 export default function Header() {
@@ -20,12 +21,12 @@ export default function Header() {
           aria-current={pathname===href||pathname.startsWith(href+'/')?'page':undefined}>{label}</Link>)}</nav>
         <form action="/press-releases" role="search"><label className="sr-only" htmlFor="header-search">Search releases</label>
           <input id="header-search" type="search" name="q" maxLength={160} placeholder="Search the newsroom" />
-          <button aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button></form>
+          <button aria-label="Search"><Icon name="search" size={18}/></button></form>
         <AccountMenu/>
       </div>
       <Link prefetch={false} className="submit-link" href="/client/start">Submit Release</Link>
       <button ref={menu} type="button" className="mast-menu" aria-expanded={open} aria-controls="mast-navigation" aria-label={open?'Close menu':'Open menu'} onClick={()=>setOpen(!open)}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">{open?<path d="m6 6 12 12M6 18 18 6"/>:<path d="M4 6h16M4 12h16M4 18h16"/>}</svg>
+        <Icon name={open?"close":"menu"} size={22}/>
       </button>
     </div></header></>;
 }

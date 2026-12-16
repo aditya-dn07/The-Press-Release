@@ -12,6 +12,10 @@ The Next.js site lives in `frontend/`. The NestJS API, Prisma migrations, local 
 
 ## Start the local public site
 
+With the existing local environment files and dependencies installed, run `powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1` from the repository root. It starts Docker Desktop when needed, waits for PostgreSQL and Redis, applies pending local migrations, starts missing API/frontend/worker processes, and verifies API readiness, the same-origin proxy and exact-origin credentialed CORS. Open the address it prints (normally `http://localhost:3000`); use that hostname consistently for authenticated requests. Logs go to the operating-system temporary folder. Healthy existing app processes are reused, and the existing database and environment files are retained.
+
+After startup, `npm.cmd --prefix frontend run test:local` checks real Chromium CORS and account flows against that running development site. It creates and removes one temporary Reader and its local outbox messages. This also checks verification, reset and invitation fragment capture under development Strict Mode.
+
 Stop older manual frontend/API terminals with Ctrl+C first, then run these PowerShell commands from the repository root. Preserve existing ignored environment files. The offline installs below use the local npm cache. A fresh machine needs the npm packages, matching Playwright Chromium, and Docker images `postgres:17-alpine` and `redis:7.4-alpine` available locally.
 
 ```powershell

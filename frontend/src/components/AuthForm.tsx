@@ -5,9 +5,10 @@ import {request,returnPath} from "@/lib/reader-client";
 import {useReader} from "./ReaderSession";
 const wording="Email me a periodic digest of new press releases matching my selected interests. You can withdraw this at any time in your account settings.";
 export default function AuthForm({mode}:{mode:string}){
-  const [message,setMessage]=useState(""),[busy,setBusy]=useState(false),token=useRef("");
+  const [message,setMessage]=useState(""),[busy,setBusy]=useState(false),token=useRef(""),capturedMode=useRef<string|null>(null);
   const {refresh}=useReader();
-  useEffect(()=>{if(mode==="verify-email"||mode==="reset-password"){token.current=window.location.hash.slice(1);history.replaceState(null,"",window.location.pathname);}},[mode]);
+  // Strict Mode replays effects after the address-bar fragment has been removed.
+  useEffect(()=>{if((mode==="verify-email"||mode==="reset-password")&&capturedMode.current!==mode){capturedMode.current=mode;token.current=window.location.hash.slice(1);history.replaceState(null,"",window.location.pathname);}},[mode]);
   return <form className="contact-fields" onSubmit={async e=>{
     e.preventDefault();setBusy(true);setMessage("");const f=new FormData(e.currentTarget);
     try{

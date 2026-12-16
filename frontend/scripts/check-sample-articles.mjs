@@ -66,7 +66,17 @@ try{
       colourStates++;
     };
     const audit=async()=>{
+      await page.evaluate(async()=>{await document.fonts.ready;});
       await expect(page.getByRole('main')).toHaveCount(1);
+      expect(await page.locator('body').innerText()).not.toMatch(/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/gu);
+      const inconsistentFonts=await page.evaluate(()=>Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,a,button,input,select,textarea,summary')).filter(el=>el.getClientRects().length&&!getComputedStyle(el).fontFamily.includes(el.closest('h1,h2,h3,h4,h5,h6')?'Georgia':'Public Sans Variable')).map(el=>({tag:el.tagName,family:getComputedStyle(el).fontFamily})));
+      expect(inconsistentFonts,'Georgia headings and Public Sans body/controls are consistent').toEqual([]);
+      const dropdownIcons=await page.evaluate(()=>({
+        selects:Array.from(document.querySelectorAll('select:not([multiple]):not([size]),select:not([multiple])[size="1"]')).map(el=>getComputedStyle(el).backgroundImage.includes('data:image/svg+xml')),
+        disclosures:Array.from(document.querySelectorAll('details>summary')).map(el=>getComputedStyle(el,'::after').maskImage.includes('data:image/svg+xml')),
+      }));
+      expect(dropdownIcons.selects.every(Boolean),'Every select uses the shared SVG chevron').toBe(true);
+      expect(dropdownIcons.disclosures.every(Boolean),'Every disclosure uses the shared SVG chevron').toBe(true);
       await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
@@ -103,9 +113,21 @@ try{
       for(const [id,colour] of [['home','rgb(7, 20, 46)'],['list-layout','rgb(255, 255, 255)'],['sectors','rgb(7, 20, 46)'],['recent','rgb(18, 18, 18)'],['process-redesign','rgb(255, 255, 255)'],['value-prop-modern','rgb(7, 20, 46)']]){
         await expect(page.locator('#'+id)).toHaveCSS('background-color',colour);
       }
-      expect(await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)).length)).toBe(0);
+      const processCards=page.locator('#process-redesign ol>li');
+      await expect(processCards).toHaveCount(3);
+      for(const card of await processCards.all()){
+        await expect(card).toHaveCSS('background-color','rgb(7, 20, 46)');
+        await expect(card.locator(':scope>div')).toHaveCSS('background-color','rgb(255, 255, 255)');
+        await expect(card.locator(':scope>div>span')).toHaveCSS('background-color','rgb(7, 20, 46)');
+        await expect(card.locator(':scope>div>svg')).toHaveCSS('color','rgb(7, 20, 46)');
+      }
+      const fontFiles=await page.evaluate(()=>performance.getEntriesByType('resource').filter(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)).map(entry=>entry.name));
+      expect(fontFiles.length).toBeGreaterThan(0);
+      expect(fontFiles.every(file=>new URL(file).origin===origin),'Fonts are self-hosted').toBe(true);
       await audit();
       await page.screenshot({path:join(tmpdir(),'tpr-editorial-home-'+width+'.png'),fullPage:true});
+      await page.screenshot({path:join(tmpdir(),'tpr-public-sans-home-'+width+'.png'),fullPage:false});
+      await page.locator('#process-redesign').screenshot({path:join(tmpdir(),'tpr-navy-process-cards-'+width+'.png')});
       for(const selector of ['.mast .submit-link','#home a[href="/client/start"]','#home a[href="#featured"]','#recent h3 a','#sectors li a','#submit a[href="/contact"]','#submit a[href="/client/start"]','a[aria-label="Back to top"]']){
         await hoverContrast(page.locator(selector).first());
       }

@@ -1,0 +1,8 @@
+import ReviewQueue from '@/components/ReviewQueue';
+import { statuses } from '@/lib/releases';
+export default async function Page({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+  const query = await searchParams;
+  const status = statuses.find(status => status !== 'Draft' && status === query.status) ?? '';
+  const search = typeof query.q === 'string' ? query.q.slice(0, 160) : '';
+  return <ReviewQueue key={status + ':' + search} initialStatus={status} initialSearch={search}/>;
+}

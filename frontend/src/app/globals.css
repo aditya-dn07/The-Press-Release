@@ -20,9 +20,9 @@
        ========================================== */
     :root {
       /* Theme Agnostic */
-      --font-playfair: 'Playfair Display Variable', Georgia, "Times New Roman", serif;
-      --font-inter: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-      --font-jetbrains: 'JetBrains Mono Variable', monospace;
+      --font-playfair: var(--font-news);
+      --font-inter: var(--font-news);
+      --font-jetbrains: var(--font-news);
       
       --spacing-base: 8px;
       --radius-sm: 8px;
@@ -586,17 +586,7 @@
       outline: none;
       box-shadow: var(--shadow-sm);
     }
-    
-    .filter-box::after {
-      content: '▼';
-      font-size: 0.65rem;
-      color: var(--text-muted);
-      position: absolute;
-      right: 18px;
-      top: 50%;
-      transform: translateY(-50%);
-      pointer-events: none;
-    }
+
 
     /* ==========================================
        PAGINATION CONTROLS

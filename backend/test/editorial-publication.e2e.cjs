@@ -60,6 +60,11 @@ it('publishes once under a real race, records a receipt, withdraws every public 
   const r=await release();await approve(r);const d=await detail(r);
   const results=await Promise.all([call('admin/releases/'+r.id+'/publish','POST',{revision:d.revision}),call('admin/releases/'+r.id+'/publish','POST',{revision:d.revision})]);expect(results.map(r=>r.status).sort()).toEqual([200,409]);
   expect((await call('public/releases/'+r.slug,'GET',undefined,null)).status).toBe(200);
+  expect((await detail(r)).featured).toBe(false);
+  for(const featured of [true,false]){
+    await json('admin/releases/'+r.id+'/feature','PATCH',{featured,reason:'Verify featured curation state in the staff detail response.'});
+    expect((await detail(r)).featured).toBe(featured);
+  }
   const report=await json('client/releases/'+r.id+'/report','GET',undefined,owner);expect(report.receipt.status).toBe('Published');expect(report.receipt.url).toContain(r.slug);
   const foreign=await user();expect((await call('client/releases/'+r.id+'/report','GET',undefined,foreign)).status).toBe(404);
   await json('admin/releases/'+r.id+'/withdraw','POST',{revision:(await detail(r)).revision,reason:'Withdrawn after an editorial correction request.'});
@@ -94,6 +99,20 @@ it('runs two real Redis workers, recovers persisted jobs after restart, and reje
     for(let n=0;n<150;n++){if((await detail(r)).status==='Published')break;if(workers.slice(1).some(w=>w.exitCode!==null))throw Error(output);await delay(200);}expect((await detail(r)).status).toBe('Published');expect((await detail(bad)).status).toBe('InReview');expect((await f.db.query('SELECT state FROM "PublishJob" WHERE "releaseId"=$1',[bad.id])).rows[0].state).toBe('invalidated');expect((await f.db.query(`SELECT count(*)::int n FROM audit_event WHERE action='release_published' AND object=$1`,[r.id])).rows[0].n).toBe(1);
   }finally{for(const w of workers){if(w.exitCode===null&&w.signalCode===null){const closed=once(w,'close');w.kill();await closed;}}await q.obliterate({force:true});await q.close();}
 },60000);
+it('scopes dashboard counts and attention items to the same authorised review queue',async()=>{
+  for(const actor of [admin,editor]){
+    const dashboard=await json('admin/dashboard','GET',undefined,actor),queue=await json('admin/releases','GET',undefined,actor);
+    expect(dashboard.total).toBe(queue.total);
+    expect(Object.values(dashboard.counts).reduce((sum,count)=>sum+count,0)).toBe(dashboard.total);
+    expect(dashboard.counts.Draft).toBeUndefined();
+    for(const item of dashboard.attention){
+      expect(['Submitted','Resubmitted','InReview']).toContain(item.status);
+      expect((await call('admin/releases/'+item.id,'GET',undefined,actor)).status).toBe(200);
+    }
+  }
+  expect((await call('admin/dashboard','GET',undefined,null)).status).toBe(401);
+  expect((await call('admin/dashboard','GET',undefined,owner)).status).toBe(403);
+});
 it('keeps Reader aggregates private, audits targeted access and refuses editor admin actions',async()=>{
   const agg=await json('admin/readers');expect(Object.keys(agg).sort()).toEqual(['follows','newsletter','saves','suspended','total','verified']);
   for(const route of ['admin/readers','admin/taxonomy','admin/staff','admin/audit'])expect((await call(route,'GET',undefined,editor)).status).toBe(403);

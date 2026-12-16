@@ -9,13 +9,17 @@ export default function InvitationAccept({
   organisation: string;
 }) {
   const token = useRef(""),
+    capturedOrganisation = useRef<string | null>(null),
     { me, ready } = useReader(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
+    // The fragment is already cleared when Strict Mode replays this effect.
+    if (capturedOrganisation.current === organisation) return;
+    capturedOrganisation.current = organisation;
     token.current = location.hash.slice(1);
     history.replaceState(null, "", location.pathname);
-  }, []);
+  }, [organisation]);
   if (!ready) return <p role="status">Loading…</p>;
   if (!me)
     return (

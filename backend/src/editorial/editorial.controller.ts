@@ -12,6 +12,7 @@ const page=(q:unknown)=>parse(z.coerce.number().int().min(1).max(10000).default(
 export class EditorialController {
   constructor(private readonly reviews:EditorialService,private readonly admin:AdminService,private readonly publication:PublicationService){}
   @Get('context') @RequirePermission('release.review') context(@Req()r:AuthRequest){return this.reviews.context(r.subject);}
+  @Get('dashboard') @RequirePermission('release.review') dashboard(@Req()r:AuthRequest){return this.reviews.dashboard(r.subject);}
   @Get('releases') @RequirePermission('release.review') queue(@Req()r:AuthRequest,@Query()q:unknown){return this.reviews.queue(r.subject,q);}
   @Get('releases/:id') @RequirePermission('release.review') detail(@Req()r:AuthRequest,@Param('id')id:string){return this.reviews.detail(r.subject,parse(uuid,id));}
   @Post('releases/:id/assign') @HttpCode(200) @RequirePermission('release.review') assign(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){

@@ -30,16 +30,30 @@ export class EditorialService {
     if (!admin && r.reviewAssigneeId!==s.userId && !(r.reviewAssigneeId===null && ['Submitted','Resubmitted'].includes(r.status))) throw new NotFoundException();
     return {r,admin};
   }
-  async queue(s: Subject, input: unknown) {
-    const f=parse(queueInput,input), c=await this.context(s);
+  private async visibleReleases(s: Subject): Promise<Prisma.ReleaseWhereInput> {
+    const c=await this.context(s);
     const own = await this.db.organisationMembership.findMany({where:{userId:s.userId,revokedAt:null},select:{organisationId:true}});
-    const where: Prisma.ReleaseWhereInput = {
-      status: f.status ?? {not:'Draft'}, organisationId:{notIn:own.map(m=>m.organisationId)}, organisation:{createdBy:{not:s.userId}},
-      ...(f.q?{OR:[{title:{contains:f.q,mode:'insensitive'}},{organisation:{name:{contains:f.q,mode:'insensitive'}}},{organisation:{memberships:{some:{revokedAt:null,user:{OR:[{name:{contains:f.q,mode:'insensitive'}},{email:{contains:f.q,mode:'insensitive'}}]}}}}}]}:{}),
+    return {
+      status:{not:'Draft'}, organisationId:{notIn:own.map(m=>m.organisationId)},
+      organisation:{OR:[{createdBy:null},{createdBy:{not:s.userId}}]},
       ...(!c.administrator?{AND:[{OR:[{reviewAssigneeId:s.userId},{reviewAssigneeId:null,status:{in:['Submitted','Resubmitted']}}]}]}:{}),
     };
-    // NULL creators (legacy/demo organisations) are eligible too.
-    where.organisation={OR:[{createdBy:null},{createdBy:{not:s.userId}}]};
+  }
+  async dashboard(s: Subject) {
+    const where=await this.visibleReleases(s);
+    const grouping={by:['status'],orderBy:{status:'asc'},where,_count:{_all:true}} satisfies Prisma.ReleaseGroupByArgs;
+    const grouped=this.db.release.groupBy(grouping);
+    const [groups,attention]=await this.db.$transaction([
+      grouped,
+      this.db.release.findMany({where:{AND:[where,{status:{in:['Submitted','Resubmitted','InReview']}}]},take:5,
+        orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,title:true,status:true,updatedAt:true,organisation:{select:{name:true}}}}),
+    ]);
+    return {counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total:groups.reduce((sum,row)=>sum+row._count._all,0),attention};
+  }
+  async queue(s: Subject, input: unknown) {
+    const f=parse(queueInput,input),where=await this.visibleReleases(s);
+    if(f.status)where.status=f.status;
+    if(f.q)where.OR=[{title:{contains:f.q,mode:'insensitive'}},{organisation:{name:{contains:f.q,mode:'insensitive'}}},{organisation:{memberships:{some:{revokedAt:null,user:{OR:[{name:{contains:f.q,mode:'insensitive'}},{email:{contains:f.q,mode:'insensitive'}}]}}}}}];
     const [items,total]=await this.db.$transaction([
       this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true}}}}),
       this.db.release.count({where}),
@@ -73,7 +87,7 @@ export class EditorialService {
           return [{id:link.assetId,altText:String(meta.altText??''),caption:String(meta.caption??''),credit:String(meta.credit??''),hero:meta.hero===true,position:Number(meta.position??0),variants:Object.fromEntries(['thumb','hero','social'].filter(k=>stored[k]).map(k=>[k,{url:`/api/admin/releases/${id}/versions/${versionId}/media/${link.assetId}/${k}`,width:stored[k].width,height:stored[k].height}]))}];
         })};
       };
-      return {id:r.id,title:r.title,status:r.status,revision:r.revision,assignee:r.reviewAssignee,approvedVersionId:r.approvedVersionId,
+      return {id:r.id,title:r.title,status:r.status,revision:r.revision,featured:r.featured,assignee:r.reviewAssignee,approvedVersionId:r.approvedVersionId,
         company:{name:r.organisation.name,verificationStatus:r.organisation.verificationStatus},
         versions:r.releaseVersionRows.map(v=>({id:v.id,number:v.number,submittedAt:v.submittedAt,snapshot:v.snapshot,classification:classification(v.snapshot),media:mediaFor(v.id,v.snapshot)})),history,administrator:admin,
         jobs:await tx.publishJob.findMany({where:{releaseId:id},orderBy:{scheduledAt:'desc'},take:10,select:{id:true,state:true,attempts:true,error:true,scheduledAt:true,timezone:true}}),

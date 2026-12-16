@@ -21,13 +21,14 @@ for (const path of publicPages) {
     await expect(page.getByRole("contentinfo")).toBeVisible();
 
     if (path === "/") {
+      await page.evaluate(async()=>{await document.fonts.ready;});
       const typography = await page.getByRole('heading',{level:1}).evaluate(el=>({
         family:getComputedStyle(el).fontFamily,style:getComputedStyle(el).fontStyle,
         downloaded:performance.getEntriesByType('resource').some(entry=>/\.(woff2?|ttf|otf)(\?|$)/.test(entry.name)),
       }));
       expect(typography.family).toContain('Georgia');
       expect(typography.style).toBe('normal');
-      expect(typography.downloaded).toBe(false);
+      expect(typography.downloaded).toBe(true);
     }
     expect(errors).toEqual([]);
   });

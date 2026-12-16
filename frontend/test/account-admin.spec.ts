@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { actor, database, mutate } from "./media-support";
 
 const localRequire = createRequire(join(process.cwd(), "package.json"));
@@ -10,6 +11,25 @@ const { URI } = localRequire("../backend/node_modules/otpauth") as {
   URI: { parse(uri: string): { generate(): string } };
 };
 test.use({ actionTimeout: 15000 });
+
+async function renderedFontFamilies(page: Page, selector: string, expectedFamily: string) {
+  await page.evaluate(async()=>{await document.fonts.ready;});
+  const session = await page.context().newCDPSession(page);
+  try {
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const {root} = await session.send('DOM.getDocument', {depth: 0});
+    const {nodeId} = await session.send('DOM.querySelector', {nodeId: root.nodeId, selector});
+    expect(nodeId, 'Font sample exists: '+selector).toBeGreaterThan(0);
+    const {fonts} = await session.send('CSS.getPlatformFontsForNode', {nodeId});
+    const families = [...new Set<string>(fonts.filter((font: {glyphCount: number})=>font.glyphCount>0).map((font: {familyName: string})=>font.familyName))].sort();
+    expect(families.length, 'Browser rendered a font for '+selector).toBeGreaterThan(0);
+    expect(families.some(family=>family.toLowerCase().includes(expectedFamily.toLowerCase())), expectedFamily+' is actually rendered, not a fallback').toBe(true);
+    return families;
+  } finally {
+    await session.detach();
+  }
+}
 
 function mail(email: string, purpose: string) {
   const directory = process.env.READER_TEST_OUTBOX!;
@@ -216,6 +236,193 @@ test("Administrator creates and edits taxonomy, publishes guidance and suspends 
   }
 });
 
+test("Administrator forms validate input, preserve failed edits and recover from expired MFA", async ({ page, baseURL }) => {
+  test.setTimeout(180000);
+  await admin(page, new URL(baseURL!).origin);
+  await page.goto('/admin/taxonomy');
+  const form=page.locator('form').filter({has:page.getByLabel('Category name',{exact:true})});
+  let writes=0;
+  page.on('request',request=>{if(request.method()==='POST'&&request.url().endsWith('/api/admin/taxonomy'))writes++;});
+  await page.getByLabel('Category name',{exact:true}).fill('Validation category');
+  await page.getByLabel('Permanent slug').fill('Invalid Slug');
+  await page.getByRole('button',{name:'Add category',exact:true}).click();
+  expect(await form.evaluate(node=>(node as HTMLFormElement).checkValidity())).toBe(false);
+  expect(writes).toBe(0);
+  await page.getByLabel('Permanent slug').fill('qa-city-'+randomUUID().slice(0,8));
+  await page.getByLabel('Category type').selectOption('city');
+  await expect(page.getByLabel('Region for a new city')).toBeEnabled();
+  await page.getByRole('button',{name:'Add category',exact:true}).click();
+  expect(await form.evaluate(node=>(node as HTMLFormElement).checkValidity())).toBe(false);
+  expect(writes).toBe(0);
+  const categories=await (await page.request.get('/api/admin/taxonomy')).json();
+  await page.getByLabel('Region for a new city').selectOption(categories.region[0].id);
+  await page.getByRole('button',{name:'Add category',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('server confirmed');
+  expect(writes).toBe(1);
+  const draftSlug='qa-retained-'+randomUUID().slice(0,8);
+  await page.getByLabel('Category type').selectOption('topic');
+  await expect(page.getByLabel('Region for a new city')).toBeDisabled();
+  await page.getByLabel('Category name',{exact:true}).fill('Retained form input');
+  await page.getByLabel('Permanent slug').fill(draftSlug);
+  await page.route('**/api/admin/taxonomy',route=>route.request().method()==='POST'?route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'step_up_required'})}):route.continue());
+  await page.getByRole('button',{name:'Add category',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Verification required');
+  await expect(page.getByLabel('Category name',{exact:true})).toHaveValue('Retained form input');
+  await expect(page.getByLabel('Permanent slug')).toHaveValue(draftSlug);
+  await expect(page.getByText('Loading panel…',{exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Verify MFA again',exact:true})).toHaveAttribute('href','/admin/security?returnTo=%2Fadmin%2Ftaxonomy');
+  await page.unroute('**/api/admin/taxonomy');
+  await page.getByRole('button',{name:'Add category',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('server confirmed');
+  await page.route('**/api/admin/taxonomy',route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'step_up_required'})}));
+  await page.reload();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Verification required');
+  await expect(page.getByText('Loading panel…',{exact:true})).toHaveCount(0);
+  await page.getByRole('link',{name:'Verify MFA again',exact:true}).click();
+  await expect(page).toHaveURL(/\/admin\/security\?returnTo=/);
+  await expect(page.getByLabel('Verification code')).toBeVisible();
+  await page.unroute('**/api/admin/taxonomy');
+});
+
+test("Administrator dashboard uses real counts, functional shortcuts and responsive navigation", async ({ page, baseURL }, info) => {
+  test.setTimeout(120000);
+  await admin(page, new URL(baseURL!).origin);
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard", exact: true })).toBeVisible();
+  const publicPage = await page.context().newPage();
+  await publicPage.goto("/");
+  const publicRendered = {heading: await renderedFontFamilies(publicPage,'h1','Georgia'), body: await renderedFontFamilies(publicPage,'#home-title + p','Public Sans')};
+  const publicFonts = await publicPage.evaluate(() => ({ body: getComputedStyle(document.body).fontFamily, heading: getComputedStyle(document.querySelector("h1")!).fontFamily, headingWeight: getComputedStyle(document.querySelector("h1")!).fontWeight }));
+  await publicPage.close();
+  const adminFonts = await page.evaluate(() => ({ body: getComputedStyle(document.querySelector(".admin-shell")!).fontFamily, heading: getComputedStyle(document.querySelector("h1")!).fontFamily, headingWeight: getComputedStyle(document.querySelector("h1")!).fontWeight }));
+  expect(adminFonts).toEqual(publicFonts);
+  const adminRendered = {heading: await renderedFontFamilies(page,'h1','Georgia'), body: await renderedFontFamilies(page,'.admin-page-heading p','Public Sans')};
+  expect(adminRendered).toEqual(publicRendered);
+  console.info('Homepage/admin rendered font match: '+JSON.stringify(publicRendered)+'; heading weight '+publicFonts.headingWeight);
+  const data = await (await page.request.get("/api/admin/dashboard")).json();
+  const overview = page.getByRole("region", { name: "Publishing overview" });
+  await expect(overview.locator(".admin-donut strong")).toHaveText(String(data.total));
+  await expect(overview.locator(".admin-stat-card").filter({ hasText: "Awaiting review" }).locator(":scope > strong")).toHaveText(String((data.counts.Submitted ?? 0) + (data.counts.Resubmitted ?? 0)));
+  await expect(overview.locator(".admin-stat-card").filter({ hasText: "Published" }).locator(":scope > strong")).toHaveText(String(data.counts.Published ?? 0));
+  const menu = page.getByRole("button", { name: "Open menu", exact: true });
+  if (await menu.isVisible()) {
+    await expect(page.getByRole("navigation", { name: "Staff navigation" })).toBeHidden();
+    await menu.click();
+    await expect(page.getByRole("navigation", { name: "Staff navigation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close sidebar", exact: true })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.locator(".admin-sidebar-bottom").getByRole("link", { name: "View website", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Close sidebar", exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("navigation", { name: "Staff navigation" })).toBeHidden();
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await page.getByRole("button", { name: "Close sidebar", exact: true }).click();
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await page.getByRole("button", { name: "Close navigation", exact: true }).click();
+    await expect(page.getByRole("navigation", { name: "Staff navigation" })).toBeHidden();
+  } else {
+    await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Expand sidebar", exact: true })).toHaveAttribute("aria-expanded", "false");
+    await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: join(tmpdir(), "tpr-admin-dashboard-" + info.project.name + "-20261216.png"), fullPage: true });
+  await overview.locator(".admin-stat-card").filter({ hasText: "Published" }).click();
+  await expect(page).toHaveURL(/\/admin\/review\?status=Published$/);
+  await expect(page.getByRole("combobox", { name: "Review status", exact: true })).toHaveValue("Published");
+  await expect(page.getByText(String(data.counts.Published ?? 0) + " submissions", { exact: true })).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Search workspace", exact: true });
+  if (await search.isVisible()) {
+    await search.fill("Private fixture Submitted");
+    await page.getByRole("button", { name: "Search workspace", exact: true }).click();
+    await expect(page.getByRole("link", { name: "Private fixture Submitted", exact: true })).toBeVisible();
+    await expect(page.getByRole("searchbox", { name: "Search submissions", exact: true })).toHaveValue("Private fixture Submitted");
+  }
+});
+
+test("Administrator offers only active administrators and editors as reviewers", async ({ page, baseURL }) => {
+  test.setTimeout(120000);
+  await admin(page, new URL(baseURL!).origin);
+  await database(async db => {
+    for (const [name, role, status] of [
+      ["QA Eligible Editor", "editor", "active"],
+      ["QA Suspended Editor", "editor", "suspended"],
+      ["QA Finance Reviewer", "finance", "active"],
+      ["QA Support Reviewer", "support", "active"],
+    ]) {
+      const id = randomUUID();
+      await db.query('INSERT INTO auth_user(id,email,name,status,"emailVerifiedAt") VALUES($1,$2,$3,$4,now())', [id, id + "@example.invalid", name, status]);
+      await db.query('INSERT INTO staff_assignment("userId",role) VALUES($1,$2)', [id, role]);
+    }
+  });
+  const queue = await (await page.request.get("/api/admin/releases?status=Submitted")).json();
+  await page.goto("/admin/releases/" + queue.items[0].id);
+  const reviewers = page.getByRole("combobox", { name: "Assigned reviewer", exact: true });
+  await expect(reviewers.getByRole("option", { name: "QA Eligible Editor", exact: true })).toHaveCount(1);
+  for (const name of ["QA Suspended Editor", "QA Finance Reviewer", "QA Support Reviewer"]) {
+    await expect(reviewers.getByRole("option", { name, exact: true })).toHaveCount(0);
+  }
+  await reviewers.selectOption({ label: "QA Eligible Editor" });
+  await page.getByRole("button", { name: "Start review", exact: true }).click();
+  await expect(page.getByText("Reviewer: QA Eligible Editor", { exact: true })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Review outcome", exact: true })).toBeVisible();
+});
+
+test("Administrator can repeat unchanged queue filters and recover from empty results", async ({ page, baseURL }) => {
+  test.setTimeout(120000);
+  await admin(page, new URL(baseURL!).origin);
+  const filter = page.getByRole("button", { name: "Filter queue", exact: true });
+  const refresh = () => Promise.all([
+    page.waitForResponse(response => response.request().method() === "GET" && new URL(response.url()).pathname === "/api/admin/releases"),
+    filter.click(),
+  ]);
+  await expect(page.getByRole("table")).toBeVisible();
+  for (let repeat = 0; repeat < 2; repeat++) {
+    await refresh();
+    await expect(page.getByText("Loading queue…", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("table")).toBeVisible();
+  }
+  await page.getByLabel("Search submissions").fill("no-matching-release-" + randomUUID());
+  for (let repeat = 0; repeat < 2; repeat++) {
+    await refresh();
+    await expect(page.getByText("No submissions match these filters.", { exact: true })).toBeVisible();
+  }
+  await page.getByLabel("Search submissions").fill("");
+  await page.getByRole("combobox", { name: "Review status", exact: true }).selectOption("Published");
+  await refresh();
+  await expect(page.getByRole("table")).toBeVisible();
+  await refresh();
+  await expect(page.getByText("Loading queue…", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("Administrator featured selection matches saved state after refresh and reload", async ({ page, baseURL }) => {
+  test.setTimeout(120000);
+  await admin(page, new URL(baseURL!).origin);
+  const queue = await (await page.request.get("/api/admin/releases?status=Published")).json();
+  const release = queue.items[0];
+  const path = "/admin/releases/" + release.id;
+  const original = await (await page.request.get("/api" + path)).json();
+  expect(typeof original.featured).toBe("boolean");
+  await page.goto(path);
+  const selected = page.getByRole("checkbox", { name: "Include in featured releases", exact: true });
+  await expect(selected).toBeChecked({ checked: original.featured });
+  for (const featured of [!original.featured, original.featured]) {
+    await selected.setChecked(featured);
+    await page.getByRole("textbox", { name: "Curation reason", exact: true }).fill("Disposable browser regression for saved featured selection");
+    await page.getByRole("button", { name: "Save featured selection", exact: true }).click();
+    await expect(page.getByText("Featured selection saved.", { exact: true })).toBeVisible();
+    await expect.poll(async () => (await (await page.request.get("/api" + path)).json()).featured).toBe(featured);
+    await page.getByRole("button", { name: "Reload current status", exact: true }).click();
+    await expect(selected).toBeChecked({ checked: featured });
+    await page.reload();
+    await expect(selected).toBeChecked({ checked: featured });
+  }
+});
+
 test("Administrator verifies and moderates an organisation and manages invited staff access", async ({ page, browser, baseURL }) => {
   test.setTimeout(150000);
   const origin = new URL(baseURL!).origin;
@@ -229,6 +436,7 @@ test("Administrator verifies and moderates an organisation and manages invited s
     await admin(page, origin);
     await page.goto("/admin/organisations");
     const organisation = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await organisation.getByText('Manage verification and newsroom',{exact:true}).click();
     await organisation.getByLabel("Verification decision").selectOption("Verified");
     await organisation.getByLabel("Evidence and decision reason").fill("Verified authority in the disposable QA fixture");
     await organisation.getByRole("button", { name: "Record verification decision" }).click();
@@ -263,6 +471,11 @@ test("Administrator verifies and moderates an organisation and manages invited s
     const staff = page.locator("article").filter({ hasText: invited.email });
     await expect(staff).toContainText("editor");
     await staff.getByLabel("New role").selectOption("support");
+    page.once("dialog", (dialog) => void dialog.dismiss());
+    await staff.getByRole("button", { name: "Update staff role" }).click();
+    await page.reload();
+    await expect(staff.getByLabel("New role")).toHaveValue("editor");
+    await staff.getByLabel("New role").selectOption("support");
     page.once("dialog", (dialog) => void dialog.accept());
     await staff.getByRole("button", { name: "Update staff role" }).click();
     await expect(staff.getByLabel("New role")).toHaveValue("support");
@@ -277,6 +490,13 @@ test("Administrator verifies and moderates an organisation and manages invited s
     await staff.getByRole("button", { name: "Send password recovery", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("server confirmed");
     expect(mail(invited.email, "reset_password")).toBeDefined();
+    page.once("dialog", (dialog) => void dialog.accept());
+    const [mfaReset] = await Promise.all([
+      page.waitForResponse(response=>response.url().includes('/api/staff/')&&response.url().endsWith('/recovery')&&response.request().method()==='POST'&&response.request().postDataJSON()?.action==='reset_mfa'),
+      staff.getByRole("button", { name: "Reset staff MFA", exact: true }).click(),
+    ]);
+    expect(mfaReset.ok()).toBe(true);
+    await expect(page.getByRole("status")).toContainText("server confirmed");
     await staff.getByLabel("New role").selectOption("");
     page.once("dialog", (dialog) => void dialog.accept());
     await staff.getByRole("button", { name: "Update staff role" }).click();
