@@ -186,3 +186,40 @@ it('scopes package assignment and applies overrides only to the selected organis
   expect((await call(path,'PATCH',{action:'delete',id})).status).toBe(409);
   expect(await json('public/packages')).toEqual([]);
 });
+
+it('projects only subscriber consent, records withdrawal, and redacts audit reasons',async()=>{
+  const account=await user();
+  const body={reason:'Support case private example',page:1};
+  await json('reader/preferences','PATCH',{topics:[],alertFrequency:'off',newsletterOptIn:true},account);
+  for(const endpoint of ['subscribers','subscribers/unsubscribe','inbox']){
+    expect((await call('admin/'+endpoint,'POST',body,editor)).status).toBe(403);
+    expect((await call('admin/'+endpoint,'POST',body,owner)).status).toBe(403);
+  }
+  const list=await json('admin/subscribers','POST',{...body,export:true});
+  const row=list.items.find(i=>i.id===account.id);
+  expect(Object.keys(row).sort()).toEqual(['consented','email','id','notice']);
+  await json('admin/subscribers/unsubscribe','POST',{id:account.id,reason:body.reason});
+  expect((await json('reader/preferences','GET',undefined,account)).newsletterOptIn).toBe(false);
+  expect((await json('admin/subscribers','POST',body)).items.some(i=>i.id===account.id)).toBe(false);
+  const log=await json('admin/audit?action=newsletter_unsubscribed&actor='+admin.id+'&object='+account.id);
+  expect(log.items).toHaveLength(1);
+  expect(JSON.stringify(log)).not.toContain(body.reason);
+  expect((await call('admin/reports','GET',undefined,editor)).status).toBe(403);
+  expect((await call('admin/reports?period=bad')).status).toBe(400);
+  const report=await json('admin/reports?period=day');
+  expect(report.rows.some(r=>r.kind==='period'&&r.count>0)).toBe(true);
+  expect(report.timing.reviews).toBeGreaterThan(0);
+});
+it('restricts inbox access to explicitly enabled contact-only local mail without copying bodies to audit',async()=>{
+  const body={reason:'Support case lookup',page:1};
+  expect((await call('admin/inbox','POST',body)).status).toBe(403);
+  base=await f.api(true,false,undefined,true);
+  const message='Local QA question '+randomUUID();
+  await json('contact','POST',{name:'QA',email:'inquirer@example.invalid',message,consent:true},null,204);
+  const list=await json('admin/inbox','POST',body);
+  expect(list.items).toHaveLength(1);
+  const {id}=list.items[0];
+  expect(list.items[0]).toMatchObject({body:message,status:'new'});
+  expect((await json('admin/inbox','POST',{...body,change:{id,status:'closed'}})).items[0].status).toBe('closed');
+  expect((await f.db.query('SELECT count(*)::int n FROM audit_event WHERE "newValues"::text LIKE $1',['%'+message+'%'])).rows[0].n).toBe(0);
+});

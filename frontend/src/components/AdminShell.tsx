@@ -20,6 +20,9 @@ const pages = [
   ['/admin/guidelines', 'Guidelines', 'book', 'Manage the editorial standards your publishers see.'],
   ['/admin/readers', 'Readers', 'users', 'Manage account access with privacy and accountability.'],
   ['/admin/staff', 'Staff', 'shield', 'Manage named team members, roles and secure access.'],
+  ['/admin/reports','Reports','grid','Publication trends and editorial turnaround.'],
+  ['/admin/subscribers','Subscribers','users','Newsletter consent and unsubscribe requests.'],
+  ['/admin/inbox','Inbox','file','Manage local contact messages.'],
   ['/admin/audit', 'Audit log', 'history', 'A record of changes and operational actions.'],
 ] as const;
 
@@ -27,9 +30,10 @@ const groups = [
   ['Publishing', ['Overview','Review queue','Articles']],
   ['Content', ['Homepage','Taxonomy','Pages','Guidelines']],
   ['People', ['Publishers','Organisations','Readers','Staff']],
-  ['Operations', ['Packages','Settings','Audit log']],
+  ['Operations', ['Reports','Subscribers','Inbox','Packages','Settings','Audit log']],
 ] as const;
 const actions:Record<string,[string,string]>={
+  Reports:['#reports','Filter report'],Subscribers:['#access','View subscribers'],Inbox:['#access','Open inbox'],
   Pages:['#content-editor','Edit page'],Settings:['#content-editor','Site identity'],Packages:['#create-plan','Add package'],
   Homepage:['/','View homepage'], Overview:['/admin/review','Open queue'], 'Review queue':['#review-queue','Find submission'],
   Publishers:['#new-publisher','Add publisher'], Articles:['/admin/review','Review queue'],
@@ -37,7 +41,7 @@ const actions:Record<string,[string,string]>={
   Readers:['#panel-form','Find account'], Staff:['#panel-form','Invite member'],
   Guidelines:['/editorial-guidelines','View live page'], 'Release review':['/admin/review','Open queue'],
 };
-export default function AdminShell({ administrator, passwordOnlyAdmin=false, children }: { administrator: boolean; passwordOnlyAdmin?: boolean; children: ReactNode }) {
+export default function AdminShell({ inbox, administrator, passwordOnlyAdmin=false, children }: { inbox:boolean;administrator: boolean; passwordOnlyAdmin?: boolean; children: ReactNode }) {
   const path = usePathname(), { me, refresh } = useReader();
   const [open, setOpen] = useState(false), [collapsed, setCollapsed] = useState(false), [leaving, setLeaving] = useState(false), [error, setError] = useState('');
   const account=useRef<HTMLDetailsElement>(null);
@@ -59,7 +63,7 @@ export default function AdminShell({ administrator, passwordOnlyAdmin=false, chi
   const current = pages.find(([href]) => path === href || (['/admin/articles','/admin/organisations'].includes(href) && path.startsWith(href+'/'))) ?? (path === '/admin/security' ? ['/admin/security', 'Security', 'shield', 'Keep your staff account and authentication secure.'] : ['/admin', 'Release review', 'file', 'Review the submitted version and manage its publication.']);
   const name = me?.name ?? 'Staff account', initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const action=actions[current[1]];
-  const links = administrator ? pages : pages.slice(0, 2);
+  const links = administrator ? pages.filter(([path])=>inbox||path!=="/admin/inbox") : pages.slice(0, 2);
   function close() { setOpen(false); requestAnimationFrame(() => toggle.current?.focus()); }
   function keepMenuFocus(event: KeyboardEvent<HTMLElement>) {
     if (!open || event.key !== 'Tab') return;

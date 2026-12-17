@@ -8,7 +8,6 @@ import { EditorialService } from './editorial.service.js';
 import { AdminService } from './admin.service.js';
 import { PublicationService } from '../publishing/publication.service.js';
 import { parse, reason, revision, uuid } from './contracts.js';
-const page=(q:unknown)=>parse(z.coerce.number().int().min(1).max(10000).default(1),q);
 @Controller('admin')
 export class EditorialController {
   constructor(private readonly reviews:EditorialService,private readonly admin:AdminService,private readonly publication:PublicationService){}
@@ -44,7 +43,11 @@ export class EditorialController {
   @Post('readers/lookup') @HttpCode(200) @RequirePermission('reader.aggregate') lookup(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.lookup(r.subject,body);}
   @Post('readers/export') @HttpCode(200) @RequirePermission('reader.aggregate') export(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.lookup(r.subject,body,true);}
   @Patch('readers/:id/status') @RequirePermission('reader.aggregate') status(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({status:z.enum(['active','suspended']),reason}),body);return this.admin.status(r.subject,parse(uuid,id),d.status,d.reason);}
-  @Get('audit') @RequirePermission('audit.read') audit(@Req()r:AuthRequest,@Query('page')p:unknown){return this.admin.audit(r.subject,page(p));}
+  @Get('audit') @RequirePermission('audit.read') audit(@Req()r:AuthRequest,@Query()q:unknown){return this.admin.audit(r.subject,q);}
+  @Get('reports') @RequirePermission('reports.read') reports(@Req()r:AuthRequest,@Query()q:unknown){return this.admin.reports(r.subject,q);}
+  @Post('subscribers') @HttpCode(200) @RequirePermission('subscribers.manage') audience(@Req()r:AuthRequest,@Body()b:unknown){return this.admin.audience(r.subject,'subscribers',b);}
+  @Post('subscribers/unsubscribe') @HttpCode(200) @RequirePermission('subscribers.manage') remove(@Req()r:AuthRequest,@Body()b:unknown){return this.admin.audience(r.subject,'unsubscribe',b);}
+  @Post('inbox') @HttpCode(200) @RequirePermission('inbox.manage') mail(@Req()r:AuthRequest,@Body()b:unknown){return this.admin.audience(r.subject,'inbox',b);}
   @Get('taxonomy') @RequirePermission('taxonomy.manage') taxonomy(@Req()r:AuthRequest){return this.admin.taxonomy(r.subject);}
   @Post('taxonomy') @HttpCode(200) @RequirePermission('taxonomy.manage') taxonomyWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.taxonomyWrite(r.subject,body);}
   @Patch('taxonomy') @RequirePermission('taxonomy.manage') taxonomyAction(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.taxonomyAction(r.subject,body);}

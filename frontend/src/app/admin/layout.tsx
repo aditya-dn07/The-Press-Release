@@ -5,5 +5,5 @@ import './workspace.css';
 export const metadata={title:'Staff workspace',robots:{index:false,follow:false}};
 export default async function Layout({children}:{children:React.ReactNode}){
   const context=await staffRead<{administrator:boolean;passwordOnlyAdmin:boolean}>('context');
-  return <AdminShell administrator={context.administrator} passwordOnlyAdmin={context.passwordOnlyAdmin}>{children}</AdminShell>;
+  return <AdminShell inbox={process.env.ADMIN_CONTACT_INBOX==="true"} administrator={context.administrator} passwordOnlyAdmin={context.passwordOnlyAdmin}>{children}</AdminShell>;
 }

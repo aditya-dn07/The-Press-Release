@@ -141,3 +141,26 @@ test('owner previews a draft, publishes FAQs and updates the public banner',asyn
   await page.getByRole('button',{name:'Publish settings'}).click();
   await expect(page.getByRole('status')).toContainText('Published revision');
 });
+
+test('owner exports activity totals and checks consent and audit filters',async({page})=>{
+  await page.goto('/admin/login');
+  await page.getByLabel('Email',{exact:true}).fill(process.env.OWNER_TEST_EMAIL!);
+  await page.getByLabel('Password',{exact:true}).fill(process.env.OWNER_TEST_PASSWORD!);
+  await page.getByRole('button',{name:'Log in',exact:true}).click();
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/admin/reports');
+  await page.getByLabel('Group by').selectOption('day');
+  await page.getByRole('button',{name:'Update report'}).click();
+  await expect(page.getByRole('status')).toHaveText('Report updated.');
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export CSV'}).click()]);
+  expect(download.suggestedFilename()).toBe('publication-report.csv');
+  await page.goto('/admin/subscribers');
+  await page.getByLabel('Operational reason').fill('Verify consent records for support');
+  await page.getByRole('button',{name:'View subscribers'}).click();
+  await expect(page.getByRole('status')).toHaveText('Access recorded.');
+  await page.goto('/admin/audit');
+  await page.getByLabel('Action',{exact:true}).fill('newsletter_viewed');
+  await page.getByRole('button',{name:'Filter audit log'}).click();
+  await expect(page.getByRole('heading',{name:'newsletter viewed'}).first()).toBeVisible();
+  await expect(page.getByText('Verify consent records for support')).toHaveCount(0);
+});

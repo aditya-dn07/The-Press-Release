@@ -1,3 +1,4 @@
+import {auditQuery,reports,subscribers,unsubscribe,inbox} from './operations.js';
 import {catalog,changePlan,editCopy,packageAction,pageKey,writeCopy} from './content.js';
 import { IdentityService } from '../auth/identity.service.js';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
@@ -8,8 +9,8 @@ import { Prisma } from '../generated/prisma/client.js';
 import { z } from 'zod';
 import { featureInput, CategoryInUse, parse, revision, reason } from './contracts.js';
 import { kinds, lockTerms, operate, operation, saveTerm, slugEditing, termInput, termPath, terms } from './taxonomy.js';
-const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','name','slug','reason','suspended','key','kind']);
-const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>safeKeys.has(k))):null;
+const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','suspended','key','kind']);
+const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k,value])=>safeKeys.has(k)&&(['boolean','number'].includes(typeof value)||typeof value==='string'&&/^[a-zA-Z0-9_./:+-]{1,64}$/.test(value)))):null;
 @Injectable()
 export class AdminService {
   constructor(private readonly db: PrismaService,private readonly permissions: PermissionService,private readonly identity: IdentityService) {}
@@ -102,9 +103,23 @@ export class AdminService {
       return {status};
     });
   }
-  async audit(s:Subject,page:number){
+  reports(s:Subject,input:unknown){
+    return this.write(s,'reports.read',tx=>reports(tx,input));
+  }
+  audience(s:Subject,action:'inbox'|'subscribers'|'unsubscribe',input:unknown){
+    return this.write<unknown>(s,action==='inbox'?'inbox.manage':'subscribers.manage',async tx=>{
+      this.permissions.requireFresh(await this.permissions.load(s,tx));
+      if(action==='inbox')return inbox(tx,s.userId,input);
+      if(action==='unsubscribe')return unsubscribe(tx,s.userId,input);
+      return subscribers(tx,s.userId,input);
+    });
+  }
+  async audit(s:Subject,input:unknown){
+    const {page,actor,object,action,from,to}=parse(auditQuery,input);
+    const where:Prisma.AuditEventWhereInput={actor,object,action:action?{contains:action,mode:'insensitive'}:undefined,
+      createdAt:{gte:from?new Date(from):undefined,lt:to?new Date(Date.parse(to)+86400000):undefined}};
     return this.write(s,'audit.read',async tx=>{
-      const [rows,total]=await Promise.all([tx.auditEvent.findMany({skip:(page-1)*30,take:30,orderBy:[{createdAt:'desc'},{id:'desc'}]}),tx.auditEvent.count()]);
+      const [rows,total]=await Promise.all([tx.auditEvent.findMany({where,skip:(page-1)*30,take:30,orderBy:[{createdAt:'desc'},{id:'desc'}]}),tx.auditEvent.count({where})]);
       await tx.auditEvent.create({data:{actor:s.userId,action:'audit_viewed',newValues:{page}}});
       return {items:rows.map(r=>({id:r.id,actor:r.actor,action:r.action,object:r.object,createdAt:r.createdAt,organisationId:r.organisationId,oldValues:safeValues(r.oldValues),newValues:safeValues(r.newValues)})),page,pages:Math.ceil(total/30)};
     });

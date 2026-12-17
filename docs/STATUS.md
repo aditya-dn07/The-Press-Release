@@ -1,5 +1,9 @@
 # Local verification status
 
+## M6 — operational reports, audit and consent — 17 December 2026
+
+Backend lint, typecheck, build, 162 unit and 14 integration tests passed. Frontend lint, typecheck, build and the desktop report, CSV, subscriber and audit filter journey passed. Contact-only inbox isolation and status handling ran with a local test outbox. Live delivery and production retention are unapproved.
+
 ## M5 — versioned content, site identity, SEO and packages — 17 December 2026
 
 Backend lint, typecheck, build and 161 unit tests passed. Eight focused suites passed across runs (65 cases). Seven passed together and the editorial suite passed all 12 in 40.9s after host interruptions during earlier attempts. Frontend lint, typecheck and production build passed. The desktop owner browser journey verified draft isolation, preview, publication, public FAQ expansion, banner updates and restoration. Public pricing and legal replacement remain opt-in. No production settings or mail were changed.

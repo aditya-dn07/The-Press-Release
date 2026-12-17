@@ -14,7 +14,7 @@ export class LocalOutbox extends MailPort {
 
   send(message: MailMessage) {
     mkdirSync(this.directory, { recursive: true, mode: 0o700 });
-    const path = join(this.directory, randomUUID());
+    const path = join(this.directory, (message.purpose==='contact'?'contact-':'')+randomUUID());
     writeFileSync(path + '.tmp', JSON.stringify({ ...message, createdAt: new Date() }), { flag: 'wx', mode: 0o600 });
     try {
       renameSync(path + '.tmp', path + '.json');
