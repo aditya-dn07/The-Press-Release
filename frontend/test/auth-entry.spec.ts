@@ -94,7 +94,11 @@ test('admin sign-in separates credential, service, connection and session errors
   await page.goto('/admin/login');await page.getByLabel('Email',{exact:true}).fill('owner@example.invalid');await page.getByLabel('Password',{exact:true}).fill('Visibility check 2026');
   const message=page.getByRole('main').getByRole('status'),submit=page.getByRole('button',{name:'Log in',exact:true});
   await submit.click();await expect(message).toContainText('Sign-in services are temporarily unavailable');
-  result=401;await submit.click();await expect(message).toContainText('Unable to sign in with these details');
+  await page.getByRole('button',{name:'Show password',exact:true}).click();
+  result=401;await submit.click();await expect(message).toContainText('Check your staff email and password');
+  await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('type','password');
+  await expect(page.getByLabel('Password',{exact:true})).toHaveValue('Visibility check 2026');
+  await expect(page.getByRole('link',{name:'Reader sign in',exact:true})).toHaveAttribute('href','/login');
   result='offline';await submit.click();await expect(message).toContainText('Unable to connect');
   result=200;await submit.click();await expect(message).toContainText('Your sign-in was accepted, but we could not confirm your session');
   await expect(page).toHaveURL('/admin/login');await expect(submit).toBeEnabled();

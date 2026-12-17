@@ -22,8 +22,9 @@ test('environment owner signs in without codes, uses every admin tab and edits t
       await expect(page.getByRole('button',{name:'Set up authenticator',exact:true})).toHaveCount(0);
       await expect(page.getByRole('complementary').getByRole('link',{name:'Security',exact:true})).toHaveCount(0);
       if(path==='/admin/staff'){
-        await expect(page.getByRole('combobox',{name:'New role',exact:true})).toBeDisabled();
-        for(const name of ['Update staff role','Suspend staff','Send password recovery','Reset staff MFA'])await expect(page.getByRole('button',{name,exact:true})).toBeDisabled();
+        const owner=page.getByRole('article').filter({hasText:email});
+        await expect(owner.getByRole('combobox',{name:'New role',exact:true})).toBeDisabled();
+        for(const name of ['Update staff role','Suspend staff','Send password recovery','Reset staff MFA'])await expect(owner.getByRole('button',{name,exact:true})).toBeDisabled();
         await expect(page.getByRole('combobox',{name:'Staff role',exact:true})).toHaveValue('editor');
         expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(row=>row.id)).toEqual([]);
       }
@@ -35,6 +36,8 @@ test('environment owner signs in without codes, uses every admin tab and edits t
   await page.goto('/admin/taxonomy');const slug='owner-'+randomUUID();
   await page.getByLabel('Category name',{exact:true}).fill('Owner password category');await page.getByLabel('Permanent slug',{exact:true}).fill(slug);
   await page.getByRole('button',{name:'Add category',exact:true}).click();const category=page.getByLabel('Name for '+slug,{exact:true});await expect(category).toHaveValue('Owner password category');
+  await expect(page.getByLabel('Category name',{exact:true})).toHaveValue('');
+  await expect(page.getByLabel('Permanent slug',{exact:true})).toHaveValue('');
   await page.locator('details').filter({has:category}).locator('summary').click();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await category.fill('Updated owner category');
   await page.locator('form').filter({has:category}).getByRole('button',{name:'Save category',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('server confirmed');
   await page.reload();await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveValue('Updated owner category');

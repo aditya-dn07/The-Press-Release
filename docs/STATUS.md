@@ -2,6 +2,8 @@
 
 ## Admin operations audit — 17 December 2026
 
+Production follow-up on 8e2c6f3 confirmed owner sign-in without a verification code, all eight owner tabs on desktop and mobile, the Security redirect and logout protection. One approved QA tag was created, renamed and deleted. The taxonomy count returned to zero after reload and all three events appeared in Audit log.
+
 The owner explicitly approved deletion of unused taxonomy categories and removal of their unneeded Security tab. The owner now has eight navigation tabs; old Security URLs redirect to the dashboard. MFA staff retain their verification page. Self-staff role, suspension and recovery controls match the existing API restrictions. Staff invitations default to Editor and use transport-independent delivery feedback.
 
 The new category Delete action is authenticated, CSRF-protected, confirmed and audited. Current release links, immutable historical versions, Reader follows, organisation classifications and child cities prevent deletion. Category/follow/profile locks protect concurrent changes. Existing category slugs remain immutable. No database migration or environment change is required.
