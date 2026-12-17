@@ -25,7 +25,7 @@ export function AccountMenu(){
     } catch {setFailed(true);}
   }
   return <nav aria-label="Account">
-    {me?<><Link href={me.session?.restricted?'/staff/mfa':'/reader'}>{me.name}</Link>
+    {me?<><Link prefetch={false} href={me.session?.restricted?'/staff/mfa':'/reader'}>{me.name}</Link>
       {(me.session?.assuranceLevel==='mfa'||me.session?.passwordOnlyAdmin)&&<Link href="/admin">Staff workspace</Link>}
       {!me.session?.restricted&&<ClientAccess/>}
       <button onClick={logout}>Log out</button>

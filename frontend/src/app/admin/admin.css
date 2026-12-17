@@ -124,3 +124,12 @@
 .admin-shell .admin-main button.admin-danger:active:not(:disabled){background:#f6d5ce;color:#7c2420;border-color:#dba69b}
 .admin-shell button:disabled{opacity:1}
 .admin-shell .admin-main :is(button,.admin-refresh,.admin-panel-pagination button,.admin-page-heading button,.admin-queue>.reader-row button,.admin-security-card>section>button):disabled{background:#edf1f6;color:#52617a;border:1px dashed #b3bfd0;opacity:1;cursor:not-allowed}
+.review-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:16px;font-size:14px;font-weight:600}
+.admin-release-heading .review-shortcuts a[href="#review-actions"]{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:8px;background:#2857c1;color:white;text-decoration:none}
+.admin-release-heading .review-shortcuts a[href="#review-actions"]:is(:hover,:focus-visible){background:#153d83;color:white}
+.admin-main #review-actions{scroll-margin-top:24px;min-width:0}
+.admin-main #review-actions .contact-fields p{margin:0;font-size:13px;line-height:1.6}
+.admin-main #review-actions>button[type=button]{margin-top:20px}
+.admin-main #review-actions .admin-review-action-heading + form.contact-fields{border-top:0;margin-top:0;padding-top:0}
+.admin-main #review-actions button[type=submit]{width:100%;min-height:46px;font-size:14px}
+.admin-main #review-actions [role=alert]{color:#9e3025;background:#fff2ee;border-radius:8px;padding:12px}

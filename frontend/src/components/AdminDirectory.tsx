@@ -4,6 +4,7 @@ import { staffRead } from "@/lib/staff-server";
 import { statuses, statusLabel, type Status } from "@/lib/releases";
 import { ReleaseDate } from "./ReleaseNavigation";
 import AddPublisher from "./AddPublisher";
+import { ArticleReviewLink, SubmissionHint } from "./ArticleReviewLink";
 import Icon from "./Icon";
 import styles from "./Directory.module.css";
 
@@ -53,10 +54,14 @@ function ArticleRow({row}:{row:Row}) {
     </div>
     <Link href={publisherLink(row.organisation.id)} prefetch={false}>{row.organisation.name}</Link>
     <div><span className="status-chip" data-status={row.status}>{statusLabel[row.status]}</span>
+      <SubmissionHint status={row.status}/>
       {row.status==="Published"&&<Link className={styles.subLink} href={"/press-releases/"+row.slug}>View live</Link>}
     </div>
     {row.own?<Link href="/publisher/releases">Open workspace</Link>:
-      <Link prefetch={false} className={styles.action} href={href}>Read &amp; edit <Icon name="arrow" size={15}/></Link>}
+      <div className={styles.actions}>
+        <ArticleReviewLink status={row.status} slug={row.slug}/>
+        <Link prefetch={false} className={styles.action} href={href}>Read &amp; edit <Icon name="arrow" size={15}/></Link>
+      </div>}
   </article>;
 }
 

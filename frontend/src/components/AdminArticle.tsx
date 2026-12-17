@@ -6,6 +6,7 @@ import { ApiError, request } from "@/lib/reader-client";
 import { editable, limits, statusLabel, wordCount, type Status } from "@/lib/releases";
 import { renderBody, contentError } from "../../../backend/src/releases/format";
 import { ReleaseDate } from "./ReleaseNavigation";
+import { ArticleReviewLink, SubmissionHint } from "./ArticleReviewLink";
 import styles from "./Directory.module.css";
 
 const fields = {
@@ -62,8 +63,12 @@ export default function AdminArticle({article:a}:{article:Article}) {
           <span className="status-chip" data-status={a.status}>{statusLabel[a.status]}</span>
           <span className={styles.meta}>Revision {a.revision} · Updated <ReleaseDate value={a.updatedAt} includeTime/></span>
         </div>
-        {stage==="read"&&!locked&&<button disabled={busy} onClick={()=>{setMessage("");setStage("edit");}}>Edit article</button>}
+        {stage==="read"&&<div className={styles.pager}>
+          {!locked&&<button disabled={busy} onClick={()=>{setMessage("");setStage("edit");}}>Edit article</button>}
+          {!busy&&<ArticleReviewLink status={a.status} slug={a.slug}/>}
+        </div>}
       </div>
+      {stage==="read"&&<SubmissionHint status={a.status} detail/>}
       {locked&&<p className="notice">Editing is unavailable until the organisation is active and verified.</p>}
       {stage==="edit"?<form className={styles.create} onSubmit={e=>{
         e.preventDefault();

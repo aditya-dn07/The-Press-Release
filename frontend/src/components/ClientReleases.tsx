@@ -37,15 +37,22 @@ export function NewRelease() {
   );
 }
 type ListRow = Pick<Draft,"id"|"title"|"slug"|"status"> & {updatedAt:string};
+type ReleasePage = { items: ListRow[]; next: string | null; role: string };
+function SubmitLink({release,role}:{release:ListRow|Draft;role?:string}) {
+  if(role!=="client_owner"||!editable(release.status))return null;
+  return <Link prefetch={false} href={"/publisher/releases/"+release.slug+"/edit?step=submit"}>
+    {release.status==="Draft"?"Preview and submit":"Preview and resubmit"}
+  </Link>;
+}
 export function ReleaseList({ query,preview=false }: { query: string;preview?:boolean }) {
   const filters=new URLSearchParams(query);
   const paginated=filters.has("page");
   filters.delete("page");
-  const [data, setData] = useState<{ items: ListRow[]; next: string | null }>(),
+  const [data, setData] = useState<ReleasePage>(),
     [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    void request<{ items: ListRow[]; next: string | null }>(
+    void request<ReleasePage>(
       "client/releases" + (query ? "?" + query : ""),
     )
       .then((d) => {
@@ -112,6 +119,7 @@ export function ReleaseList({ query,preview=false }: { query: string;preview?:bo
                 <div className="publisher-tools">
                   <Link prefetch={false} href={"/publisher/releases/"+r.slug+"/preview"}>Read</Link>
                   {editable(r.status)&&<Link prefetch={false} href={"/publisher/releases/"+r.slug+"/edit"}>Edit</Link>}
+                  <SubmitLink release={r} role={data.role}/>
                   {r.status==="Published"&&<Link href={"/press-releases/"+r.slug}>View live</Link>}
                   <Link prefetch={false} href={"/publisher/releases/"+r.slug}>Details</Link>
                 </div>
@@ -187,6 +195,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
             >
               Edit release
             </Link>
+            {" "}<SubmitLink release={draft} role={draft.role}/>
           </p>
         </>
       )}

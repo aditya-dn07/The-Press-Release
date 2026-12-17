@@ -20,6 +20,10 @@
 .directory .subLink {display:inline-block;font-size:13px;margin-top:8px}
 .directory .action {display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#eff4ff;border:1px solid #d7e4fc;color:#184897;border-radius:8px;min-height:44px;padding:9px 14px;white-space:nowrap}
 .directory .action:is(:hover,:focus-visible) {color:white;background:#153d83;text-decoration:none}
+.actions {display:grid;gap:8px}
+.directory .primary {display:inline-flex;align-items:center;justify-content:center;border-radius:8px;min-height:44px;padding:9px 14px;color:white;background:#2857c1;text-align:center}
+.directory .primary:is(:hover,:focus-visible) {background:#153d83;color:white;text-decoration:none}
+.directory .notice {display:block;padding:14px 16px;margin-top:16px;background:#eff4ff;border-radius:8px;line-height:1.6;font-size:14px;color:#274777}
 .directory .filters,.directory .create {display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.65fr) auto auto;gap:16px;align-items:end;margin:22px 0 16px;padding:18px;background:#f5f8fc;border-radius:10px;border:1px solid #e0e8f4}
 .directory .filters>a {padding:13px 0}
 .directory .create {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}

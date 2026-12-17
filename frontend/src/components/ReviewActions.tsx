@@ -1,19 +1,111 @@
 "use client";
-import {useEffect,useState} from 'react';
+import {useEffect,useState,useTransition} from 'react';
 import {useRouter} from 'next/navigation';
 import Link from 'next/link';
 import {request} from '@/lib/reader-client';
-type Context={userId:string;administrator:boolean};
-export default function ReviewActions({id,status,revision,versionId,assigneeId,administrator,featured}:{id:string;status:string;revision:number;versionId:string;assigneeId:string|null;administrator:boolean;featured:boolean}){
-  const router=useRouter(),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[context,setContext]=useState<Context|null>(null),[staff,setStaff]=useState<{id:string;name:string}[]>([]);
-  useEffect(()=>{let active=true;void request<Context>('admin/context').then(c=>{if(active)setContext(c);}).catch(()=>{if(active)setMessage('Staff access changed. Reload the current status or sign in again.');});if(administrator)void request<{items:{id:string;name:string;status:string;staffAssignments:{role:string}[]}[]}>('admin/staff').then(r=>{if(active)setStaff(r.items.filter(s=>s.status==='active'&&s.staffAssignments.some(a=>['administrator','editor'].includes(a.role))));}).catch(()=>{});return()=>{active=false;};},[administrator]);
-  async function act(name:string,body:unknown){setBusy(true);setMessage('');try{await request('admin/releases/'+id+'/'+name,'POST',body);setMessage('Server confirmed. The workspace has been refreshed.');router.refresh();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}
-  const reviewable=['Submitted','Resubmitted','InReview'].includes(status);
-  return <aside className="review-actions"><header className="admin-review-action-heading"><h3>Review actions</h3><p>Manage this submitted version.</p></header><p role="status">{message}</p><button type="button" disabled={busy} onClick={()=>router.refresh()}>Reload current status</button>
-    {reviewable&&<form className="contact-fields" onSubmit={e=>{e.preventDefault();void act('assign',{revision,assigneeId:administrator?new FormData(e.currentTarget).get('assigneeId'):context?.userId});}}>{administrator?<label>Assigned reviewer<select name="assigneeId" required defaultValue={assigneeId??''}><option value="">Choose a reviewer</option>{staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>:<p>{assigneeId?'Assigned to you':'Available to claim'}</p>}<button disabled={busy||!context}>{assigneeId?'Update assignment':'Start review'}</button></form>}
-    {status==='InReview'&&<form className="contact-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);const action=String(f.get('action'));if(action==='approve'&&!window.confirm('Approve this exact submitted version?'))return;void act('decide',{revision,versionId,action,comment:f.get('comment'),checklist:Object.fromEntries(['accuracy','rights','safety','classification'].map(k=>[k,f.get(k)==='on']))});}}>
-      <fieldset><legend>Review checklist</legend>{[['accuracy','Factual and newsworthy content checked'],['rights','Rights, attribution and media checked'],['safety','Links and safety checked'],['classification','Classification and organisation checked']].map(([key,label])=><label className="check-field" key={key}><input type="checkbox" name={key}/>{label}</label>)}</fieldset>
-      <label>Review outcome<select name="action"><option value="changes">Request changes</option><option value="approve">Approve version</option><option value="reject">Reject release</option><option value="comment">Add internal note</option><option value="escalate">Escalate to Administrator</option></select></label><label>Review comment or reason<textarea name="comment" required minLength={10} maxLength={2000} rows={5}/></label><p>Change and rejection reasons are visible to the client. Notes and escalations stay within staff review.</p><button disabled={busy}>Record review decision</button>
+import type {Status} from '@/lib/releases';
+
+type Reviewer = {id:string;name:string;status:string;staffAssignments:{role:string}[]};
+type Props = {
+  id:string; status:Status; revision:number; versionId:string; assigneeId:string|null;
+  administrator:boolean; featured:boolean; userId:string; passwordOnlyAdmin:boolean; verified:boolean;
+};
+const checks = [
+  ['accuracy','Factual and newsworthy content checked'],
+  ['rights','Rights, attribution and media checked'],
+  ['safety','Links and safety checked'],
+  ['classification','Classification and organisation checked'],
+];
+
+export default function ReviewActions({id,status,revision,versionId,assigneeId,administrator,featured,userId,passwordOnlyAdmin,verified}:Props){
+  const router=useRouter();
+  const [message,setMessage]=useState('');
+  const [saving,setBusy]=useState(false);
+  const [refreshing,startRefresh]=useTransition();
+  const busy=saving||refreshing;
+  const [staff,setStaff]=useState<Reviewer[]>([]);
+  const [staffError,setStaffError]=useState(false);
+  const [checked,setChecked]=useState<string[]>([]);
+  const reviewing=status==='InReview';
+  const reviewable=reviewing||status==='Submitted'||status==='Resubmitted';
+
+  useEffect(()=>{
+    if(!administrator||!reviewable)return;
+    let active=true;
+    void request<{items:Reviewer[]}>('admin/staff').then(({items})=>{
+      if(active)setStaff(items.filter(s=>s.id!==userId&&s.status==='active'&&s.staffAssignments.some(a=>['administrator','editor'].includes(a.role))));
+    }).catch(()=>{if(active)setStaffError(true);});
+    return()=>{active=false;};
+  },[administrator,reviewable,userId]);
+
+  async function act(name:string,body:unknown){
+    if(busy)return;
+    setBusy(true);
+    setMessage('');
+    try{
+      await request('admin/releases/'+id+'/'+name,'POST',body);
+      startRefresh(()=>router.refresh());
+    }catch(e){setMessage((e as Error).message);}
+    finally{setBusy(false);}
+  }
+
+  return <aside className="review-actions" id="review-actions" tabIndex={-1}>
+    <header className="admin-review-action-heading">
+      <h3>Review actions</h3>
+      {reviewable&&<p>{reviewing
+        ? 'Check this version before approval. Publishing is a separate step.'
+        : 'Start the review to unlock approval, feedback and rejection.'}</p>}
+      {status==='ChangesRequested'&&<p>Waiting for the publisher to resubmit the revised article.</p>}
+      {status==='Draft'&&<p>The publisher must submit this draft before review.</p>}
+      {status==='Approved'&&!administrator&&<p>An administrator can publish this approved article.</p>}
+    </header>
+    {message&&<p role="alert">{message}</p>}
+    {reviewing&&<>
+      <form className="contact-fields" onSubmit={e=>{
+        e.preventDefault();
+        if(!verified||checked.length!==checks.length||!window.confirm('Approve this exact submitted version? It will stay private until published.'))return;
+        void act('decide',{revision,versionId,action:'approve',comment:new FormData(e.currentTarget).get('comment'),
+          checklist:Object.fromEntries(checks.map(([key])=>[key,checked.includes(key)]))});
+      }}>
+        <fieldset>
+          <legend>Review checklist</legend>
+          {checks.map(([key,label])=><label className="check-field" key={key}>
+            <input type="checkbox" name={key} required checked={checked.includes(key)}
+              onChange={e=>setChecked(e.target.checked?[...checked,key]:checked.filter(item=>item!==key))}/>
+            {label}
+          </label>)}
+        </fieldset>
+        <label>Approval note for publisher (optional)<textarea name="comment" maxLength={2000} rows={2}/></label>
+        <p id="approval-requirements" aria-live="polite">{!verified?'The organisation must be verified before approval.':
+          checked.length===checks.length?'All checks complete. Ready for approval.':
+          checked.length+' of '+checks.length+' checks complete. Complete all four to approve.'}</p>
+        <button type="submit" aria-describedby="approval-requirements" disabled={busy||!verified||checked.length!==checks.length}>Approve article</button>
+      </form>
+      <form className="contact-fields" onSubmit={e=>{
+        e.preventDefault();
+        const f=new FormData(e.currentTarget);
+        void act('decide',{revision,versionId,action:f.get('action'),comment:f.get('comment')});
+      }}>
+        <h3>Other decisions</h3>
+        <label>Review outcome<select name="action"><option value="changes">Request changes</option><option value="reject">Reject release</option><option value="comment">Add internal note</option><option value="escalate">Escalate to Administrator</option></select></label>
+        <label>Review comment or reason<textarea name="comment" required minLength={10} maxLength={2000} rows={4}/></label>
+        <p>Publishers see reasons for changes or rejection. Notes and escalations stay private.</p>
+        <button disabled={busy}>Record review decision</button>
+      </form>
+    </>}
+    {reviewable&&(!reviewing||administrator)&&<form className="contact-fields" onSubmit={e=>{
+      e.preventDefault();
+      void act('assign',{revision,assigneeId:administrator?new FormData(e.currentTarget).get('assigneeId'):userId});
+    }}>
+      {administrator&&<label>Assigned reviewer
+        <select name="assigneeId" required defaultValue={assigneeId??userId}>
+          <option value={userId}>Myself</option>
+          {assigneeId&&assigneeId!==userId&&!staff.some(s=>s.id===assigneeId)&&<option value={assigneeId}>Current reviewer</option>}
+          {staff.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </label>}
+      {staffError&&<p>Other reviewers could not be loaded. Reload to retry.</p>}
+      <button type="submit" disabled={busy}>{reviewing?'Update assignment':'Start review'}</button>
     </form>}
     {administrator&&['Approved','Scheduled'].includes(status)&&<>
       <h3>Publication</h3><p>Only the approved version can publish.</p><button disabled={busy} onClick={()=>{if(window.confirm('Publish the approved version on the public website now?'))void act('publish',{revision});}}>Publish now</button>
@@ -22,6 +114,7 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
       <form className="contact-fields" onSubmit={e=>{e.preventDefault();void act('decide',{revision,versionId,action:'reopen',comment:new FormData(e.currentTarget).get('reason')});}}><label>Reason to revoke approval<textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Revoke approval and reopen review</button></form>
     </>}
     {administrator&&status==='Published'&&<><h3>Published release controls</h3><form className="contact-fields" onSubmit={e=>{e.preventDefault();if(window.confirm('Withdraw this release from all public pages and feeds?'))void act('withdraw',{revision,reason:new FormData(e.currentTarget).get('reason')});}}><label>Withdrawal reason<textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Withdraw release</button></form><form key={String(featured)} className="contact-fields" onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);setBusy(true);try{await request('admin/releases/'+id+'/feature','PATCH',{featured:f.get('featured')==='on',reason:f.get('reason')});setMessage('Featured selection saved.');router.refresh();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}><label className="check-field"><input type="checkbox" name="featured" defaultChecked={featured}/>Include in featured releases</label><label>Curation reason<textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Save featured selection</button></form></>}
-    <p><Link href="/admin/security">Verify MFA again</Link></p>
+    <button type="button" disabled={busy} onClick={()=>router.refresh()}>Reload current status</button>
+    {!passwordOnlyAdmin&&<p><Link href="/admin/security">Verify MFA again</Link></p>}
   </aside>;
 }

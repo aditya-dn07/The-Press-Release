@@ -28,12 +28,12 @@ const steps = [
   "SEO and sharing",
   "Preview and submit",
 ];
-export default function ReleaseEditor({ initial }: { initial: Draft }) {
+export default function ReleaseEditor({ initial, preview = false }: { initial: Draft; preview?: boolean }) {
   const [draft, setDraft] = useState<Draft>({
       ...initial,
       requestedLocal: localTime(initial.requestedAt),
     }),
-    [step, setStep] = useState(0),
+    [step, setStep] = useState(preview && editable(initial.status) ? 6 : 0),
     [options, setOptions] = useState<Options>(),
     [contacts, setContacts] = useState<{ id: string; name: string }[]>([]),
     [message, setMessage] = useState("Saved"),
@@ -229,6 +229,8 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
       step !== 6 ||
       !owner ||
       locked ||
+      !consent.every(Boolean) ||
+      initial.organisationStatus !== "verified" ||
       mediaDirty ||
       !mediaReady ||
       missingAlt
@@ -336,9 +338,9 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
     <section className="release-editor">
       <h2>Release editor</h2>
       <p>
-        Launch placeholder · {limits.bodyMin} to {limits.bodyMax} words ·{" "}
+        {limits.bodyMin} to {limits.bodyMax} words ·{" "}
         {limits.drafts} drafts · {limits.submissions} submissions per rolling 24
-        hours. No price or credits.
+        hours.
       </p>
       <p role="status" aria-live="polite">
         {message}
@@ -567,6 +569,11 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
         )}
         {step === 6 && (
           <>
+            <h4>{draft.title || "Untitled release"}</h4>
+            <p>{wordCount(draft.body)} words · {draft.company}</p>
+            {editable(draft.status) && (owner
+              ? <p>Review the saved article and confirm all four declarations. Saving a draft alone does not send it to the review queue.</p>
+              : <p>Only the publisher owner can submit this article for review.</p>)}
             <p>
               <Link
                 prefetch={false}
@@ -587,8 +594,8 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
                 this draft while verification is pending.
               </p>
             )}
-            <fieldset disabled={locked}>
-              <legend>Required declarations (placeholder wording)</legend>
+            <fieldset disabled={locked || !owner || busy}>
+              <legend>Required declarations</legend>
               {declarations.map((text, i) => (
                 <label key={text}>
                   <input

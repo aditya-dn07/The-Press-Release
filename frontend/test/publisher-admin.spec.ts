@@ -107,10 +107,13 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     await expect(pub.getByRole('main')).toContainText('local community');
     await dir.getByRole('link',{name:'View articles'}).click();
     await expect(page).toHaveURL(/articles\?publisher=/);
+    const publisherArticles=page.url();
     await page.getByRole('combobox',{name:'Article status'}).selectOption('Draft');
     await page.getByRole('button',{name:'Search',exact:true}).click();
     await expect(page).toHaveURL(/status=Draft/);
     await expect(page.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
+    await expect(page.getByRole('main').getByText('Awaiting publisher submission').filter({visible:true})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Review & approve'})).toHaveCount(0);
     await inspect(page,'admin-articles');
     await page.getByRole('link',{name:'Read & edit'}).click();
     await expect(page).toHaveURL('/admin/articles/'+slug);
@@ -126,16 +129,48 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     const edited=await read();
     expect(edited).toMatchObject({status:'Draft',title:'Updated harbour briefing',revision:original.revision+1});
     expect((await pub.request.patch('/api/'+release,{headers:ph,data:{title:'Outdated',revision:original.revision}})).status()).toBe(409);
-    await mutate(pub,ph,release+'/submit',{revision:edited.revision,declarations:[true,true,true,true]});
+    await pub.goto('/publisher/releases');
+    await pub.getByRole('link',{name:'Preview and submit'}).click();
+    const submit=pub.getByRole('button',{name:'Submit for review',exact:true});
+    await expect(submit).toBeDisabled();
+    const declarations=pub.getByRole('group',{name:'Required declarations'}).getByRole('checkbox');
+    await expect(declarations).toHaveCount(4);
+    for(const checkbox of await declarations.all())await checkbox.check();
+    await submit.click();
+    await expect(pub.getByRole('status').filter({hasText:'Server confirmed Submitted'})).toBeVisible();
     const review='admin/releases/'+draft.id;
     const details=async()=>(await page.request.get('/api/'+review)).json();
-    const staff=(await(await page.request.get('/api/admin/context')).json()).userId;
-    await mutate(page,headers,review+'/assign',{revision:(await details()).revision,assigneeId:staff});
+    await page.goto(publisherArticles);
+    const submitted=page.getByRole('article').filter({hasText:'Updated harbour briefing'});
+    await submitted.screenshot({path:join(tmpdir(),'tpr-submitted-row-'+viewport.width+'.png')});
+    await submitted.getByRole('link',{name:'Review & approve'}).click();
+    await page.getByRole('link',{name:'Go to review actions'}).click();
+    await page.getByRole('button',{name:'Start review',exact:true}).click();
+    const approveButton=page.getByRole('button',{name:'Approve article',exact:true});
+    await expect(approveButton).toBeDisabled();
+    const checklist=page.getByRole('group',{name:'Review checklist'}).getByRole('checkbox');
+    await expect(checklist).toHaveCount(4);
+    for(const checkbox of await checklist.all()){
+      await expect(approveButton).toBeDisabled();
+      await checkbox.check();
+    }
+    await expect(approveButton).toBeEnabled();
+    await approveButton.locator('..').screenshot({path:join(tmpdir(),'tpr-approval-'+viewport.width+'.png')});
+    await inspect(page,'admin-review-ready');
+    page.once('dialog',dialog=>void dialog.dismiss());
+    await approveButton.click();
+    expect((await details()).status).toBe('InReview');
+    page.once('dialog',dialog=>void dialog.accept());
+    await approveButton.click();
+    await expect(page.getByRole('button',{name:'Publish now',exact:true})).toBeVisible();
+    expect((await details()).status).toBe('Approved');
+    await page.goto('/admin/articles/'+edited.slug);
+    await expect(page.getByRole('link',{name:'Publish or schedule'})).toBeVisible();
+    await expect(page.getByRole('link',{name:'Review & approve'})).toHaveCount(0);
     const approve=async()=>{
       const current=await details();
       await mutate(page,headers,review+'/decide',{revision:current.revision,versionId:current.versions[0].id,action:'approve',checklist:{accuracy:true,rights:true,safety:true,classification:true}});
     };
-    await approve();
     const article='admin/articles/'+draft.id;
     const correction={title:edited.title,body,summary:'Updated summary',byline:'',location:'',boilerplate:'',seoTitle:'',seoDescription:'',revision:(await details()).revision,reason:'Edit after approval',publish:false};
     const reopened=await mutate(page,headers,article,correction,'PATCH');
@@ -169,6 +204,8 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     await expect(page.getByRole('main').getByText(/Historical version/).filter({visible:true})).toBeVisible();
     await pub.goto('/press-releases/'+final.slug);
     await expect(pub.getByRole('heading',{level:1})).toHaveText('Harbour news corrected');
+    await pub.goto('/reader');
+    await expect(pub.getByRole('heading',{level:1,name:'Reader account'})).toBeVisible();
     await database(async db=>{
       const events=await db.query('SELECT * FROM audit_event WHERE object=$1 AND action=$2',[draft.id,'article_correction_published']);
       expect(events.rows.length).toBe(1);

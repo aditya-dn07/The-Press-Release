@@ -10,7 +10,7 @@ const pages = [
   ['/admin', 'Overview', 'grid', 'Your publishing workspace, at a glance.'],
   ['/admin/review', 'Review queue', 'file', 'Review submissions and move stories toward publication.'],
   ['/admin/publishers', 'Publishers', 'users', 'Find publisher accounts, view their teams and open their articles.'],
-  ['/admin/articles', 'Articles', 'archive', 'Read and edit articles across publisher workspaces.'],
+  ['/admin/articles', 'Articles', 'archive', 'Read drafts, review submissions and publish approved articles.'],
   ['/admin/organisations', 'Organisations', 'building', 'Verify publishers and manage their public newsrooms.'],
   ['/admin/taxonomy', 'Taxonomy', 'layers', 'Keep industries, locations and categories organised.'],
   ['/admin/guidelines', 'Guidelines', 'book', 'Manage the editorial standards your publishers see.'],

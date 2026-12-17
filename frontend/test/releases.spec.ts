@@ -256,7 +256,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await step(page, 6);
     for (const checkbox of await page
       .getByRole("group", {
-        name: "Required declarations (placeholder wording)",
+        name: "Required declarations",
       })
       .getByRole("checkbox")
       .all())
@@ -303,7 +303,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await step(page, 6);
     for (const c of await page
       .getByRole("group", {
-        name: "Required declarations (placeholder wording)",
+        name: "Required declarations",
       })
       .getByRole("checkbox")
       .all())
@@ -343,7 +343,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await step(page, 6);
     for (const c of await page
       .getByRole("group", {
-        name: "Required declarations (placeholder wording)",
+        name: "Required declarations",
       })
       .getByRole("checkbox")
       .all())

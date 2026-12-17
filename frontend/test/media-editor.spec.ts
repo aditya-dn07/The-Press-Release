@@ -74,7 +74,7 @@ test("Image upload requires rights and saved alt text before submission", async 
   await expect(region).toContainText("Media saved.");
   await step(page, 6);
   for (const c of await page
-    .getByRole("group", { name: "Required declarations (placeholder wording)" })
+    .getByRole("group", { name: "Required declarations" })
     .getByRole("checkbox")
     .all())
     await c.check();
