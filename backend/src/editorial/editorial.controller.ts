@@ -1,3 +1,4 @@
+import {featureInput,homeInput} from './contracts.js';
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
@@ -27,7 +28,9 @@ export class EditorialController {
   @Post('releases/:id/schedule') @HttpCode(200) @RequirePermission('release.schedule') schedule(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision,at:z.string().max(40),timezone:z.string().min(1).max(100)}),body);return this.publication.schedule(r.subject,parse(uuid,id),d.revision,d.at,d.timezone);}
   @Post('releases/:id/cancel') @HttpCode(200) @RequirePermission('release.cancel') cancel(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision}),body);return this.publication.cancel(r.subject,parse(uuid,id),d.revision);}
   @Post('releases/:id/withdraw') @HttpCode(200) @RequirePermission('release.withdraw') withdraw(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision,reason}),body);return this.publication.withdraw(r.subject,parse(uuid,id),d.revision,d.reason);}
-  @Patch('releases/:id/feature') @RequirePermission('release.feature') feature(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({featured:z.boolean(),reason}),body);return this.admin.feature(r.subject,parse(uuid,id),d.featured,d.reason);}
+  @Patch('releases/:id/feature') @RequirePermission('release.feature') feature(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){return this.admin.feature(r.subject,parse(uuid,id),parse(featureInput,body));}
+  @Get('curation') @RequirePermission('release.feature') curation(@Req()r:AuthRequest){return this.admin.curation(r.subject);}
+  @Patch('curation') @RequirePermission('release.feature') sections(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.sections(r.subject,parse(homeInput,body).sections);}
   @Get('organisations') @RequirePermission('org.verify') organisations(@Req()r:AuthRequest,@Query('page')p:unknown){return this.admin.organisations(r.subject,page(p));}
   @Patch('organisations/:id/newsroom') @RequirePermission('taxonomy.manage') newsroom(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({suspended:z.boolean(),reason,description:z.string().trim().max(1000).optional()}),body);return this.admin.newsroom(r.subject,parse(uuid,id),d.suspended,d.reason,d.description);}
   @Get('staff') @RequirePermission('staff.invite') staff(@Req()r:AuthRequest){return this.admin.staff(r.subject);}

@@ -139,3 +139,11 @@ it('serialises a client recall against assignment and blocks self-review',async(
   await f.db.query(`INSERT INTO organisation_membership("organisationId","userId",role) VALUES($1,$2,'client_contributor')`,[org,other.id]);
   try{expect((await call('admin/releases/'+r.id,'GET',undefined,other)).status).toBe(403);}finally{await f.db.query('DELETE FROM organisation_membership WHERE "organisationId"=$1 AND "userId"=$2',[org,other.id]);}
 });
+
+it('protects homepage curation and gives editors no account overview',async()=>{
+  expect((await call('admin/curation','GET',undefined,editor)).status).toBe(403);
+  expect((await json('admin/dashboard','GET',undefined,editor)).overview).toBeNull();
+  const sections=['recent','featured'];
+  await json('admin/curation','PATCH',{sections});
+  expect((await json('public/home')).sections).toEqual(sections);
+});

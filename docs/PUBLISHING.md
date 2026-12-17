@@ -84,3 +84,16 @@ npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=deskto
 ```
 
 In /admin/taxonomy create two industries, check auto-generated slugs and counts, then use Details & merge for description, icon, visibility and SEO. Change order and compare /industries. Try merging one term into the other. Enter the source slug and check both the public page and its feed. Verify an unused third term can be deleted. Check classification step four on a disposable publisher draft. Inactive terms cannot be submitted.
+
+### M3 — publication and homepage
+
+Migration 202612170023_curation adds optional start and end instants and a priority. GET and PATCH /admin/curation manage homepage sections. GET /public/home reads the published selection. PATCH /admin/releases/:id/feature accepts a rank and UTC window. GET /admin/releases adds reviewer, organisation (publisher), industry, region/city and updated date filters. GET /admin/dashboard restricts new account, pending organisation and activity figures to administrators.
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- editorial.spec.ts --project=desktop --grep "staff MFA review changes resubmission publication withdrawal and staff pages at 1280" --debug
+```
+
+- In the publisher Story step select text and format it. Save, reload and check the preview. Content stays in the restricted Markdown format. The 30-word sentence hint is advisory.
+- In /admin/review, filter by publisher and reviewer, open an assigned submission, use a reason template and request changes. After resubmission use Compare with, check the submitted story, media and checklist, then approve. Comparison marks added and removed lines. The 24-hour age warning is a provisional operational threshold and does not change eligibility.
+- Use Publish now or schedule with explicit offset and IANA timezone. The existing worker runs via npm.cmd --prefix backend run start:worker only with the intended database and Redis configured. Do not start it against the operator database to test. Verify the public article, feed.xml, sitemap.xml and the publisher report. Withdraw with a reason and check the URL returns 404.
+- Filter for Published, select rows to feature or remove together and inspect /admin/curation. Set rank, inclusive start and exclusive end in UTC. Bulk selection applies existing per-release transactions and reports partial progress on failure. In Sections toggle and move modules, save and reload the homepage.

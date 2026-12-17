@@ -1,5 +1,9 @@
 # Local verification status
 
+## M3 editorial and homepage controls — 17 December 2026
+
+Migration 202612170023_curation, ordered and timed featured selection, reconfigurable home sections, dashboard counts and age warnings, filters, bulk curation, version comparison, reason templates and a Markdown formatting toolbar. Both builds, lint and typechecks passed, as did 160 unit tests and 9 editorial-publication integration tests. A curation audit key went into a UUID field on first run and was moved to event metadata. Corrected the resubmission test to start review and wait for the publisher response. The 1280px MFA editorial journey passed (29.3s), including organisation verification, comparison, approval, public article, RSS and sitemap inclusion, withdrawal, absence from XML and a 404. See [hand tests](PUBLISHING.md).
+
 ## M2 managed taxonomy — 17 December 2026
 
 Added migration 202612170022_managed_taxonomy, admin fields, reordering, visibility, merge, reference protections, 301 page and RSS redirects, public category/tag routes and live editor choices. See [scope and hand tests](PUBLISHING.md). Existing slug edits require explicit opt-in. Both apps passed lint, typecheck and build, 159 backend unit tests, and 52 focused integration checks (taxonomy-delete, public-discovery, releases and reader). Both desktop owner smoke tests passed including typed deletion, merge, HTTP 301 for page and feed, SEO title and sitemap. Merge integration compared the submitted JSON before and after and checked the live join. Local disposable fixtures only.

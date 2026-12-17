@@ -13,6 +13,7 @@ const pages = [
   ['/admin/articles', 'Articles', 'archive', 'Read drafts, review submissions and publish approved articles.'],
   ['/admin/organisations', 'Organisations', 'building', 'Verify publishers and manage their public newsrooms.'],
   ['/admin/taxonomy', 'Taxonomy', 'layers', 'Keep industries, locations and categories organised.'],
+  ['/admin/curation', 'Homepage', 'grid', 'Order featured stories and choose the sections readers see.'],
   ['/admin/guidelines', 'Guidelines', 'book', 'Manage the editorial standards your publishers see.'],
   ['/admin/readers', 'Readers', 'users', 'Manage account access with privacy and accountability.'],
   ['/admin/staff', 'Staff', 'shield', 'Manage named team members, roles and secure access.'],
@@ -21,12 +22,12 @@ const pages = [
 
 const groups = [
   ['Publishing', ['Overview','Review queue','Articles']],
-  ['Content', ['Taxonomy','Guidelines']],
+  ['Content', ['Homepage','Taxonomy','Guidelines']],
   ['People', ['Publishers','Organisations','Readers','Staff']],
   ['Operations', ['Audit log']],
 ] as const;
 const actions:Record<string,[string,string]>={
-  Overview:['/admin/review','Open queue'], 'Review queue':['#review-queue','Find submission'],
+  Homepage:['/','View homepage'], Overview:['/admin/review','Open queue'], 'Review queue':['#review-queue','Find submission'],
   Publishers:['#new-publisher','Add publisher'], Articles:['/admin/review','Review queue'],
   Organisations:['/admin/publishers','Find publisher'], Taxonomy:['#panel-form','Add a term'],
   Readers:['#panel-form','Find account'], Staff:['#panel-form','Invite member'],

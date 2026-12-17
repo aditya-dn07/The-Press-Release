@@ -65,3 +65,18 @@
 .admin-shell .admin-main .taxonomy-row-actions button{width:auto}
 .admin-category-list>label,.admin-category-list>label input{display:block;width:100%;margin-block:8px}
 .admin-shell .admin-main .desk-drawer .contact-fields+.contact-fields{margin-top:26px;padding-top:24px;border-top:1px solid var(--admin-line)}
+
+.desk-fields,.desk-overview{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.desk-overview{background:white;border:1px solid var(--admin-line);border-radius:12px;padding:18px;margin-bottom:16px;font-size:14px}
+.admin-shell .admin-main .desk-overview details{margin:0;padding:0;border:0}
+.admin-shell .admin-main .desk-record{padding-block:22px;border-bottom:1px solid var(--admin-line);margin-bottom:12px}
+.admin-shell .admin-main .desk-overdue{color:#8b3905;background:#fff2dc;border-radius:5px;padding:3px 6px;font-size:12px}
+.admin-shell .admin-main .admin-queue>.archive-filters{grid-template-columns:repeat(auto-fit,minmax(min(100%,176px),1fr));align-items:end}
+@media(max-width:600px){
+ .admin-shell .admin-main .admin-queue tr{grid-template-columns:1fr}
+ .admin-shell .admin-main .admin-queue td[data-label]{grid-column:1/-1;overflow-wrap:anywhere}
+ .admin-shell .admin-main .admin-queue td[data-label]:before{content:attr(data-label);font-weight:600;margin-right:8px;color:#41536e}
+}
+
+.comparison-grid ins{background:#d6f6e6;color:#194b32}
+.comparison-grid del{background:#ffe5e1;color:#7e2825}

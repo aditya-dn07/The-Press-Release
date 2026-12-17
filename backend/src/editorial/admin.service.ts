@@ -4,7 +4,7 @@ import { PermissionService } from '../permissions/permission.service.js';
 import type { Subject } from '../auth/identity.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { z } from 'zod';
-import { CategoryInUse, parse, revision, reason } from './contracts.js';
+import { featureInput, CategoryInUse, parse, revision, reason } from './contracts.js';
 import { kinds, lockTerms, operate, operation, saveTerm, slugEditing, termInput, termPath, terms } from './taxonomy.js';
 const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','name','slug','reason','suspended','key','kind']);
 const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>safeKeys.has(k))):null;
@@ -132,13 +132,30 @@ export class AdminService {
       await tx.auditEvent.create({data:{actor:s.userId,organisationId:id,object:id,action:'newsroom_moderated',oldValues:{suspended:old.newsroomSuspended,description:old.description},newValues:{suspended,reason:note,description:description??old.description}}});return {suspended};
     });
   }
-  feature(s:Subject,id:string,featured:boolean,note:string){
+  async curation(s:Subject){
+    await this.permissions.require(s,'release.feature');
+    const items=await this.db.release.findMany({where:{status:'Published',featured:true},
+      orderBy:[{featureRank:'asc'},{publishedAt:'desc'}],select:{id:true,slug:true,title:true,featureRank:true,featureStart:true,featureEnd:true}});
+    const doc=await this.db.editorialDocument.findUnique({where:{key:'home'}});
+    return {items,sections:doc?JSON.parse(doc.body):null};
+  }
+  sections(s:Subject,sections:string[]){
+    return this.write(s,'release.feature',async tx=>{
+      const key='home',body=JSON.stringify(sections),updatedBy=s.userId;
+      const doc=await tx.editorialDocument.upsert({where:{key},create:{key,body,updatedBy},update:{body,updatedBy,revision:{increment:1}}});
+      await tx.editorialDocumentRevision.create({data:{key,body,updatedBy,revision:doc.revision}});
+      await tx.auditEvent.create({data:{actor:s.userId,action:'homepage_updated',newValues:{key,revision:doc.revision}}});
+      return {sections};
+    });
+  }
+  feature(s:Subject,id:string,d:z.infer<typeof featureInput>){
+    const {featured,reason:note,...settings}=d;
     return this.write(s,'release.feature',async tx=>{
       const ref=await tx.release.findUnique({where:{id}});if(!ref)throw new NotFoundException();
       await tx.$queryRaw`SELECT id FROM organisation WHERE id=${ref.organisationId}::uuid FOR UPDATE`;
       const row=await tx.release.findUniqueOrThrow({where:{id}});if(row.status!=='Published')throw new ConflictException();
-      await tx.release.update({where:{id},data:{featured,featuredAt:featured?new Date():null}});
-      await tx.auditEvent.create({data:{actor:s.userId,organisationId:row.organisationId,object:id,action:'release_featured',oldValues:{featured:row.featured},newValues:{featured,reason:note}}});return {featured};
+      await tx.release.update({where:{id},data:{featured,featuredAt:featured?new Date():null,...(featured?settings:{featureRank:0,featureStart:null,featureEnd:null})}});
+      await tx.auditEvent.create({data:{actor:s.userId,organisationId:row.organisationId,object:id,action:'release_featured',oldValues:{featured:row.featured},newValues:{featured,reason:note,...settings}}});return {featured};
     });
   }
 }

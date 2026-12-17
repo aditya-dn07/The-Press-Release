@@ -451,12 +451,29 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         )}
         {step === 1 && (
           <>
+            <div className="reader-row story-tools" role="group" aria-label="Story formatting">
+              {[
+                ["Heading","## ",""],["Subheading","### ",""],["Bold","**","**"],["Italic","*","*"],
+                ["Bullet list","- ",""],["Numbered list","1. ",""],["Quote","> ","\n> — Source"],["Link","[","](https://example.org)"],
+              ].map(([name,prefix,suffix])=><button type="button" key={name} disabled={locked||mediaBusy} onClick={()=>{
+                const field=document.getElementById("body") as HTMLTextAreaElement;
+                const {selectionStart:a,selectionEnd:b,value}=field;
+                const selection=value.slice(a,b)||"Text";
+                const block=["Heading","Subheading","Bullet list","Numbered list","Quote"].includes(name);
+                const before=value.slice(0,a)+(block&&a&&!value.slice(0,a).endsWith("\n\n")?"\n\n":"");
+                const selected=block?selection.split("\n").map((line,i)=>(name==="Numbered list"?(i+1)+". ":prefix)+line).join("\n"):prefix+selection;
+                const body=before+selected+suffix+(block&&b<value.length?"\n\n":"")+value.slice(b);
+                if(body.length>limits.bodyCharacters){setMessage("Formatting would exceed the story limit.");return;}
+                update("body",body);requestAnimationFrame(()=>{field.focus();field.setSelectionRange(before.length+prefix.length,before.length+selected.length);});
+              }}>{name}</button>)}
+            </div>
             {field("body", "Story body", limits.bodyCharacters, true)}
             <p>
               {wordCount(draft.body)} words. Use paragraphs, **bold**, *italic*,
               ## headings, ### subheadings, lists and &gt; quotes with an
               attribution line. Links: https or mailto only. No HTML or images.
             </p>
+            <p aria-live="polite">{draft.body.split(/[.!?]+/).some(sentence=>wordCount(sentence)>30)?"Consider splitting sentences longer than 30 words.":wordCount(draft.body)>limits.bodyMax?"Shorten the story to fit the word limit.":wordCount(draft.body)<limits.bodyMin?"Add detail about who, what, where and when.":"The story is within the word limit."}</p>
             {select("contactId", "Company contact", contacts)}
             {field(
               "boilerplate",

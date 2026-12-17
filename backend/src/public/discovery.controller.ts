@@ -8,6 +8,10 @@ import { PrismaService } from '../prisma.service.js';
 @Controller('public')
 export class DiscoveryController {
   constructor(private readonly service: DiscoveryService,private readonly db:PrismaService) {}
+  @Get('home') async home(){
+    const doc=await this.db.editorialDocument.findUnique({where:{key:'home'}});
+    return {sections:doc?JSON.parse(doc.body):null};
+  }
   @Get('guidelines') async guidelines(){return await this.db.editorialDocument.findUnique({where:{key:'guidelines'},select:{body:true,revision:true,updatedAt:true}})??{body:null,revision:0,updatedAt:null};}
   @Get('edition') edition() { return {demo:readConfig(process.env).showDemo}; }
   @Get('releases') list(@Query() query: Record<string,unknown>) { return this.service.list(query); }

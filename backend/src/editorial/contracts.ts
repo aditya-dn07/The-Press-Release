@@ -15,10 +15,21 @@ export const decisionInput = z.strictObject({
   comment: z.string().trim().max(2000).default(''), checklist: checklist.optional(),
 });
 export const queueInput = z.strictObject({
+  publisher:z.string().trim().max(160).optional(), industry:z.string().trim().max(120).optional(),
+  location:z.string().trim().max(120).optional(),reviewer:z.string().trim().max(120).optional(),
+  from:z.iso.date().optional(),to:z.iso.date().optional(),
   sort: z.enum(['updatedAt','title','status']).default('updatedAt'),
   direction: z.enum(['asc','desc']).default('desc'),
   q: z.string().trim().max(160).default(''), status: z.enum(['Submitted','InReview','ChangesRequested','Resubmitted','Approved','Scheduled','Published','Rejected','Withdrawn']).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
+});
+export const featureInput=z.strictObject({
+  featured:z.boolean(),reason,featureRank:z.number().int().min(0).max(99999).optional(),
+  featureStart:z.iso.datetime().nullable().optional(),featureEnd:z.iso.datetime().nullable().optional(),
+}).refine(d=>!d.featureStart||!d.featureEnd||Date.parse(d.featureStart)<Date.parse(d.featureEnd));
+export const homeInput=z.strictObject({
+  sections:z.array(z.enum(['featured','sectors','why-us','recent','process-redesign'])).max(5)
+    .refine(items=>new Set(items).size===items.length),
 });
 // A concrete offset is mandatory; the wall clock must round-trip in the selected IANA zone.
 export function scheduleTime(at: string, timezone: string, now = new Date()) {

@@ -74,56 +74,29 @@ const fallbackDirectories = [
 ] as const;
 
 export default async function Home() {
-  const [latest, featured, industries, locations] = await Promise.all([
+  const [latest, featured, industries, locations, home, edition] = await Promise.all([
     api<Results>("releases", new URLSearchParams({ limit: "12" })),
     api<Results>("featured", new URLSearchParams({ limit: "4" })),
     api<Category[]>("industries"),
     api<Category[]>("locations"),
+    api<{sections:string[]|null}>("home"),api<{demo:boolean}>("edition"),
   ]);
-  const stories = latest.items.length ? latest.items.map(publishedStory) : examples;
+  const stories = latest.items.length ? latest.items.map(publishedStory) : edition.demo ? examples : [];
   const spotlight = featured.items.length ? featured.items.map(publishedStory) : stories.slice(0, 4);
   const lead = stories[0];
   const recent = stories.length > 6 ? stories.slice(6, 12) : stories.slice(0, 6);
 
-  return <div className={styles.home}><Header/>
-    <main id="main-content" tabIndex={-1}>
-      <section id="home" className={styles.hero} aria-labelledby="home-title"><div className={`${styles.container} ${styles.heroGrid}`}>
-        <div className={styles.heroCopy}><p className={styles.eyebrow}>Publish. Be seen. Be trusted.</p>
-          <h1 id="home-title">The Premier Press Release Distribution Service in New Zealand.</h1>
-          <p className={styles.heroDescription}>Share your company updates through an editorial platform built for discovery. Give your business announcements a professional home and reach readers across Aotearoa New Zealand.</p>
-          <div className={styles.actions}><Link prefetch={false} href="/publisher/start" className={styles.outlineButton}>Submit Press Release</Link><a href="#featured" className={styles.lightButton}>View Examples</a></div>
-        </div>
-        <article className={styles.heroPaper}><div className={styles.paperMasthead}><Image src="/assets/logo-tpr.png" width={180} height={60} alt="The Press Release"/>
-          <span>{lead.sample ? "Sample edition" : "Latest announcement"}</span></div>
-          <Link prefetch={false} href={lead.href} className={styles.heroImage} aria-label={`Read ${lead.title}`}><StoryImage story={lead} hero/></Link>
-          <p className={styles.kicker}>{lead.category}</p><h2><Link prefetch={false} href={lead.href}>{lead.title}</Link></h2>
-          <p className={styles.heroSummary}>{lead.summary}</p><Publisher story={lead}/>
-        </article>
-      </div></section>
-
-      <section id="list-layout" className={styles.section} aria-labelledby="announcements-title"><div className={styles.container}>
-        <div className={styles.sectionHeading}><p className={styles.eyebrow}>The newsroom</p><h2 id="announcements-title">All recent business announcements.</h2>
-          <p>Browse the latest company updates, fresh ideas and business milestones from across New Zealand. Find the stories that matter to your industry and community.</p>
-          {!latest.items.length && <p className={styles.sampleNote}>Explore our fictional sample articles while the newsroom grows. These are illustrative examples, not real announcements.</p>}</div>
-        <div className={styles.announcementGrid}>{stories.slice(0, 6).map(story => <StoryCard key={story.slug} story={story} sampleLink/>)}</div>
-        <div className={styles.centerAction}><Link prefetch={false} href="/press-releases" className={styles.primaryButton}>View All Announcements</Link></div>
-      </div></section>
-
-      <section className={styles.trustBand} aria-label="A platform for New Zealand announcements"><div className={styles.container}>
-        <div className={styles.trustGrid}>{[["New Zealand", "A dedicated local platform"], ["Industries", "Find your field"], ["Newsrooms", "Updates from the source"], ["RSS feeds", "Follow the latest releases"]].map(([title, copy]) => <div key={title}><strong>{title}</strong><span>{copy}</span></div>)}</div>
-        <Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Start Your Submission</Link>
-      </div></section>
-
-      <section id="featured" className={styles.section}><div className={styles.container}>
+  const sections=home.sections??["featured","sectors","why-us","recent","process-redesign"];
+  const blocks:Record<string,React.ReactNode>={
+    "featured":!!spotlight.length&&<section key="featured" id="featured" className={styles.section}><div className={styles.container}>
         <SectionHeading eyebrow={featured.items.length ? "Featured releases" : latest.items.length ? "From the newsroom" : "Sample releases"} title="Featured business announcements.">Explore business milestones, new ideas and company updates in a clear editorial format, with room for the details behind the headline.</SectionHeading>
         <div className={styles.featuredGrid}><article className={styles.featuredLead}><Link prefetch={false} href={spotlight[0].href} className={styles.featuredImage} aria-label={`Read ${spotlight[0].title}`}><StoryImage story={spotlight[0]}/></Link>
           <div className={styles.featuredBody}><p className={styles.kicker}>{spotlight[0].category}</p><h3><Link prefetch={false} href={spotlight[0].href}>{spotlight[0].title}</Link></h3><p>{spotlight[0].summary}</p><Publisher story={spotlight[0]}/></div></article>
           <div className={styles.featuredSide}>{spotlight.slice(1).map(story => <StoryCard key={story.slug} story={story}/>)}
             {spotlight.length === 1 && <div className={styles.featuredEmpty}><Icon size={32} name="document"/><h3>Your next story starts here.</h3><p>Explore the archive or prepare an announcement in your publisher workspace.</p><Link prefetch={false} href="/publisher/start" className={styles.textLink}>Share your news</Link></div>}</div>
         </div><div className={styles.centerAction}><Link prefetch={false} href={featured.items.length ? "/featured" : "/press-releases"} className={styles.primaryButton}>{featured.items.length ? "View All Featured" : "Explore the Newsroom"}</Link></div>
-      </div></section>
-
-      <section id="sectors" className={`${styles.section} ${styles.navy}`}><div className={styles.container}>
+      </div></section>,
+    "sectors":<section key="sectors" id="sectors" className={`${styles.section} ${styles.navy}`}><div className={styles.container}>
         <SectionHeading eyebrow="Directories" title="Explore Announcements by Industry & Locations">Discover business announcements organised by industry, city and region. Follow the sectors and places that matter to you.</SectionHeading>
         <div className={styles.directoryGrid}>{fallbackDirectories.map(group => {
           const available = (group.kind === "industry" ? industries : locations).filter(item => item.kind === group.kind);
@@ -132,9 +105,8 @@ export default async function Home() {
             <div className={styles.directoryScroll} tabIndex={0} role="region" aria-label={group.title}><ul>{entries.map(entry => <li key={entry.href}><Link prefetch={false} href={entry.href}>{entry.name}</Link></li>)}</ul></div>
             <Link prefetch={false} href={group.href} className={styles.directoryAll}>View all {group.kind === "industry" ? "industries" : group.kind === "city" ? "cities" : "regions"}</Link></div>;
         })}</div>
-      </div></section>
-
-      <section id="why-us" className={styles.section}><div className={styles.container}>
+      </div></section>,
+    "why-us":<section key="why-us" id="why-us" className={styles.section}><div className={styles.container}>
         <SectionHeading eyebrow="Why The Press Release?" title="Not Just News. A Purpose-Built Digital Publishing Platform.">A professional home for New Zealand businesses to share announcements, build their newsroom and make their stories easier to discover.</SectionHeading>
         <div className={styles.benefitsGrid}>{[
           { icon: "document", title: "Professional Publishing", copy: "Present your announcement in a clear editorial format, with your images, company details and media contact in one place." },
@@ -142,14 +114,12 @@ export default async function Home() {
           { icon: "search", title: "Visibility-Focused", copy: "Give readers a searchable home for your updates through the archive, industry directories and company newsroom." },
         ].map(benefit => <article className={styles.benefitCard} key={benefit.title}><span className={styles.benefitIcon}><Icon size={32} name={benefit.icon}/></span><h3>{benefit.title}</h3><p>{benefit.copy}</p></article>)}</div>
         <div className={styles.centerAction}><Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Get Started Now</Link></div>
-      </div></section>
-
-      <section id="recent" className={`${styles.section} ${styles.black}`}><div className={styles.container}>
+      </div></section>,
+    "recent":!!recent.length&&<section key="recent" id="recent" className={`${styles.section} ${styles.black}`}><div className={styles.container}>
         <SectionHeading eyebrow={latest.items.length ? "Recent releases" : "Explore the possibilities"} title="Top Business Announcements.">Stay close to the stories shaping local business. Discover announcements from across the New Zealand business community.</SectionHeading>
         <div className={styles.recentGrid}>{recent.map(story => <StoryCard key={story.slug} story={story}/>)}</div>
-      </div></section>
-
-      <section id="process-redesign" className={styles.section}><div className={styles.container}>
+      </div></section>,
+    "process-redesign":<section key="process-redesign" id="process-redesign" className={styles.section}><div className={styles.container}>
         <SectionHeading eyebrow="Simple process" title="How it works">From your first draft to a published announcement, prepare your story in one workspace and submit it for editorial review.</SectionHeading>
         <ol className={styles.processGrid}>{[
           { title: "Submit Details", copy: "Create your publisher profile, prepare your announcement and add your approved images and media contact." },
@@ -157,7 +127,38 @@ export default async function Home() {
           { title: "Publish & Share", copy: "Once approved and published, your announcement appears in the archive, eligible newsroom and RSS feeds." },
         ].map((step, index) => <li key={step.title}><div className={styles.processCard}><span className={styles.stepNumber}><small>Step</small>0{index + 1}</span><Icon size={32} name={index === 0 ? "document" : index === 1 ? "search" : "share"}/><h3>{step.title}</h3><p>{step.copy}</p></div></li>)}</ol>
         <div className={styles.centerAction}><Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Submit Your First Announcement</Link></div>
+      </div></section>,
+  };
+  return <div className={styles.home}><Header/>
+    <main id="main-content" tabIndex={-1}>
+      <section id="home" className={styles.hero} aria-labelledby="home-title"><div className={`${styles.container} ${styles.heroGrid}`}>
+        <div className={styles.heroCopy}><p className={styles.eyebrow}>Publish. Be seen. Be trusted.</p>
+          <h1 id="home-title">The Premier Press Release Distribution Service in New Zealand.</h1>
+          <p className={styles.heroDescription}>Share your company updates through an editorial platform built for discovery. Give your business announcements a professional home and reach readers across Aotearoa New Zealand.</p>
+          <div className={styles.actions}><Link prefetch={false} href="/publisher/start" className={styles.outlineButton}>Submit Press Release</Link><Link href="/press-releases" className={styles.lightButton}>Browse releases</Link></div>
+        </div>
+        {lead&&<article className={styles.heroPaper}><div className={styles.paperMasthead}><Image src="/assets/logo-tpr.png" width={180} height={60} alt="The Press Release"/>
+          <span>{lead.sample ? "Sample edition" : "Latest announcement"}</span></div>
+          <Link prefetch={false} href={lead.href} className={styles.heroImage} aria-label={`Read ${lead.title}`}><StoryImage story={lead} hero/></Link>
+          <p className={styles.kicker}>{lead.category}</p><h2><Link prefetch={false} href={lead.href}>{lead.title}</Link></h2>
+          <p className={styles.heroSummary}>{lead.summary}</p><Publisher story={lead}/>
+        </article>}
       </div></section>
+
+      <section id="list-layout" className={styles.section} aria-labelledby="announcements-title"><div className={styles.container}>
+        <div className={styles.sectionHeading}><p className={styles.eyebrow}>The newsroom</p><h2 id="announcements-title">All recent business announcements.</h2>
+          <p>Browse the latest company updates, fresh ideas and business milestones from across New Zealand. Find the stories that matter to your industry and community.</p>
+          {!latest.items.length && edition.demo && <p className={styles.sampleNote}>Explore our fictional sample articles while the newsroom grows. These are illustrative examples, not real announcements.</p>}</div>
+        {!stories.length&&<p>No releases have been published yet.</p>}<div className={styles.announcementGrid}>{stories.slice(0, 6).map(story => <StoryCard key={story.slug} story={story} sampleLink/>)}</div>
+        <div className={styles.centerAction}><Link prefetch={false} href="/press-releases" className={styles.primaryButton}>View All Announcements</Link></div>
+      </div></section>
+
+      <section className={styles.trustBand} aria-label="A platform for New Zealand announcements"><div className={styles.container}>
+        <div className={styles.trustGrid}>{[["New Zealand", "A dedicated local platform"], ["Industries", "Find your field"], ["Newsrooms", "Updates from the source"], ["RSS feeds", "Follow the latest releases"]].map(([title, copy]) => <div key={title}><strong>{title}</strong><span>{copy}</span></div>)}</div>
+        <Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Start Your Submission</Link>
+      </div></section>
+
+      {sections.map(key=>blocks[key])}
 
       <section id="value-prop-modern" className={`${styles.section} ${styles.navy}`}><div className={`${styles.container} ${styles.valueGrid}`}>
         <div className={styles.valueIntro}><p className={styles.eyebrow}>Value proposition</p><h2>A Searchable Home for New Zealand Business News.</h2><p>Make your announcements easier to find, read and share. A considered editorial layout puts your story and your organisation in focus.</p><Link prefetch={false} href="/how-it-works" className={styles.primaryButton}>Explore How It Works</Link></div>

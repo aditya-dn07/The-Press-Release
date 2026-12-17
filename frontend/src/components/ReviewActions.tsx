@@ -88,6 +88,16 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
       }}>
         <h3>Other decisions</h3>
         <label>Review outcome<select name="action"><option value="changes">Request changes</option><option value="reject">Reject release</option><option value="comment">Add internal note</option><option value="escalate">Escalate to Administrator</option></select></label>
+        <label>Reason template<select defaultValue="" onChange={e=>{
+          const field=e.currentTarget.form?.elements.namedItem("comment") as HTMLTextAreaElement;
+          if(e.target.value)field.value=[field.value,e.target.value].filter(Boolean).join("\n");
+          e.target.value="";field.focus();
+        }}><option value="">Add a reason</option>
+          <option>Please provide a source for the main factual claims.</option>
+          <option>Please confirm publication rights for all included media.</option>
+          <option>Please revise promotional wording to focus on the news.</option>
+          <option>The submission falls outside our editorial guidelines.</option>
+        </select></label><Link href="/editorial-guidelines" target="_blank">Read editorial guidelines</Link>
         <label>Review comment or reason<textarea name="comment" required minLength={10} maxLength={2000} rows={4}/></label>
         <p>Publishers see reasons for changes or rejection. Notes and escalations stay private.</p>
         <button disabled={busy}>Record review decision</button>

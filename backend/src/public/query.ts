@@ -8,7 +8,7 @@ const filters = z.strictObject({
   from: z.iso.date().optional(), to: z.iso.date().optional(), featured: z.enum(['true','false']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12), page: z.string().max(256).optional(),
 });
-const boundary = z.tuple([z.enum(['next','prev']), z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/).pipe(z.iso.datetime()), z.uuid()]);
+const boundary = z.tuple([z.enum(['next','prev']), z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}Z$/).pipe(z.iso.datetime()), z.uuid(),z.number().int().optional()]);
 export function parseFilters(input: unknown) {
   const parsed = filters.safeParse(input);
   if (!parsed.success) throw new BadRequestException();
@@ -21,8 +21,8 @@ export function parseFilters(input: unknown) {
   }
   return { ...f, cursor };
 }
-export function pageToken(direction: string, row: { stamp: string; id: string }) {
-  return Buffer.from(JSON.stringify([direction, row.stamp, row.id])).toString('base64url');
+export function pageToken(direction: string, row: { stamp: string; id: string; priority?:number }) {
+  return Buffer.from(JSON.stringify([direction, row.stamp, row.id, ...(row.priority===undefined?[]:[row.priority])])).toString('base64url');
 }
 const sql = Prisma.sql;
 export const cityKey = sql`('city-' || cr.slug || '-' || c.slug)`;
@@ -54,6 +54,6 @@ export function criteria(f: ReturnType<typeof parseFilters>) {
   if(f.tag)checks.push(sql`v.id IN (SELECT j."releaseId" FROM "ReleaseTag" j JOIN "Tag" t ON t.id=j."tagId" WHERE t.active AND t.slug=${f.tag})`);
   if (f.from) checks.push(sql`v."publishedAt" >= (${f.from}::date::timestamp AT TIME ZONE 'Pacific/Auckland')`);
   if (f.to) checks.push(sql`v."publishedAt" < ((${f.to}::date + 1)::timestamp AT TIME ZONE 'Pacific/Auckland')`);
-  if (f.featured) checks.push(sql`v.featured=${f.featured === 'true'}`);
+  if (f.featured) checks.push(sql`(v.featured AND (v."featureStart" IS NULL OR v."featureStart"<=CURRENT_TIMESTAMP) AND (v."featureEnd" IS NULL OR v."featureEnd">CURRENT_TIMESTAMP))=${f.featured === 'true'}`);
   return Prisma.join(checks, ' AND ');
 }

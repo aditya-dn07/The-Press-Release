@@ -47,16 +47,30 @@ export class EditorialService {
     const [groups,attention]=await this.db.$transaction([
       grouped,
       this.db.release.findMany({where:{AND:[where,{status:{in:['Submitted','Resubmitted','InReview']}}]},take:5,
-        orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,updatedAt:true,organisation:{select:{name:true}}}}),
+        orderBy:[{updatedAt:'asc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,updatedAt:true,releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{submittedAt:true}},organisation:{select:{name:true}}}}),
     ]);
-    return {counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total:groups.reduce((sum,row)=>sum+row._count._all,0),attention};
+    const admin=(await this.context(s)).administrator;
+    const overview=admin?await Promise.all([
+      this.db.organisation.count({where:{verificationStatus:'pending_verification'}}),
+      this.db.authUser.count({where:{createdAt:{gte:new Date(Date.now()-7*86400000)}}}),
+      this.db.auditEvent.findMany({orderBy:{createdAt:'desc'},take:5,select:{action:true,createdAt:true}}),
+    ]):null;
+    return {overview,counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total:groups.reduce((sum,row)=>sum+row._count._all,0),attention};
   }
   async queue(s: Subject, input: unknown) {
     const f=parse(queueInput,input),where=await this.visibleReleases(s);
     if(f.status)where.status=f.status;
+    const and:Prisma.ReleaseWhereInput[]=[...(Array.isArray(where.AND)?where.AND:[])];
+    const contains=(value:string)=>({contains:value,mode:'insensitive' as const});
+    if(f.publisher)and.push({organisation:{name:contains(f.publisher)}});
+    if(f.reviewer)and.push(f.reviewer==='unassigned'?{reviewAssigneeId:null}:{reviewAssignee:{name:contains(f.reviewer)}});
+    if(f.industry)and.push({releaseIndustryRows:{some:{industry:{name:contains(f.industry)}}}});
+    if(f.location)and.push({OR:[{releaseRegionRows:{some:{region:{name:contains(f.location)}}}},{releaseCityRows:{some:{city:{name:contains(f.location)}}}}]});
+    if(f.from||f.to)and.push({updatedAt:{...(f.from?{gte:new Date(f.from)}:{}),...(f.to?{lt:new Date(Date.parse(f.to)+86400000)}:{})}});
+    where.AND=and;
     if(f.q)where.OR=[{title:{contains:f.q,mode:'insensitive'}},{organisation:{name:{contains:f.q,mode:'insensitive'}}},{organisation:{memberships:{some:{revokedAt:null,user:{OR:[{name:{contains:f.q,mode:'insensitive'}},{email:{contains:f.q,mode:'insensitive'}}]}}}}}];
     const [items,total]=await this.db.$transaction([
-      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{[f.sort]:f.direction},{id:f.direction}],select:{id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true}}}}),
+      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{[f.sort]:f.direction},{id:f.direction}],select:{id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true,submittedAt:true}}}}),
       this.db.release.count({where}),
     ]);
     return {items,total,page:f.page,pages:Math.ceil(total/20)};

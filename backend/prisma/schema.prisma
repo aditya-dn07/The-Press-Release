@@ -313,6 +313,9 @@ model ReleaseSlugAlias {
 }
 
 model Release {
+  featureRank Int @default(0)
+  featureStart DateTime? @db.Timestamptz(6)
+  featureEnd DateTime? @db.Timestamptz(6)
   slugAliases ReleaseSlugAlias[]
   reviewEscalated Boolean @default(false)
   reviewAssigneeId String? @db.Uuid

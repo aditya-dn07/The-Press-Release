@@ -51,15 +51,16 @@ export class DiscoveryService {
     const f = parseFilters(input);
     const backwards = f.cursor?.[0] === "prev";
     const order = backwards ? sql`ASC` : sql`DESC`;
+    const priority=f.featured==="true"?sql`-v."featureRank"`:sql`0::int`;
     const bound = f.cursor
-      ? sql`AND (v."publishedAt",v.id) ${backwards ? sql`>` : sql`<`} (${f.cursor[1]}::timestamptz,${f.cursor[2]}::uuid)`
+      ? sql`AND (${priority},v."publishedAt",v.id) ${backwards ? sql`>` : sql`<`} (${f.cursor[3]??0}::int,${f.cursor[1]}::timestamptz,${f.cursor[2]}::uuid)`
       : Prisma.empty;
     const rows = await this.db.$queryRaw<
       Row[]
     >`WITH visible AS NOT MATERIALIZED (${this.visible})
-      SELECT ${card}, v.id, to_char(v."publishedAt" AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS stamp
+      SELECT ${card}, v.id, ${priority} AS priority, to_char(v."publishedAt" AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS stamp
       FROM visible v WHERE (${scope}) AND ${criteria(f)} ${bound}
-      ORDER BY v."publishedAt" ${order}, v.id ${order} LIMIT ${f.limit + 1}`;
+      ORDER BY priority ${order}, v."publishedAt" ${order}, v.id ${order} LIMIT ${f.limit + 1}`;
     const more = rows.length > f.limit;
     const page = rows.slice(0, f.limit);
     if (backwards) page.reverse();
