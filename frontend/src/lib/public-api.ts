@@ -1,3 +1,4 @@
+import type {Rich} from "../../../backend/src/releases/format";
 import type {ArticleMedia} from "./media-types";
 import "server-only";
 import { cache } from "react";
@@ -9,7 +10,7 @@ export type Results = {items: Card[]; next: string | null; previous: string | nu
 export type Category = {slug: string; name: string; count: number; kind: "region" | "city" | "industry" | "topic" | "tag"};
 export type Room = {logo?:{publicId:string;altText:string;url:string;width:number;height:number}|null;slug: string; name: string; isDemo: boolean;description?:string;website?:string|null;socialLinks?:string[]};
 export type Query = Record<string, string | string[] | undefined>;
-export type Detail = Card & {body: string | null;media:ArticleMedia};
+export type Detail = Card & {body: string | null;bodyRich?:Rich;media:ArticleMedia};
 export type SlugProps = {params: Promise<{slug:string}>};
 export type ListProps = {searchParams: Promise<Query>};
 
@@ -51,6 +52,6 @@ export async function category(type: "industries"|"locations"|"categories"|"tags
   const all = await api<Category[]>(type);
   const selected = all.find(item => item.slug === slug);
   if (!selected) notFound();
-  const meta=await api<{seoTitle?:string;seoDescription?:string;description?:string;icon?:string}>('terms/'+type+'/'+encodeURIComponent(slug));
+  const meta=await api<{seoTitle?:string;seoDescription?:string;description?:string;descriptionRich?:Rich;icon?:string}>('terms/'+type+'/'+encodeURIComponent(slug));
   return {...selected,...meta};
 }

@@ -409,7 +409,7 @@ test("Autosave outage, preserved local text, stale revision conflict, unsaved wa
     await page.getByLabel("Story body").fill(story);
     await expect(page.getByRole("status")).toContainText("Saving");
     await expect(page.getByRole("status")).toContainText("Save failed");
-    await expect(page.getByLabel("Story body")).toHaveValue(story);
+    await expect(page.getByLabel("Story body")).toHaveText(story);
     const dialog = page.waitForEvent("dialog").then(async (warning) => {
       expect(warning.message()).toContain("unsaved");
       await warning.dismiss();

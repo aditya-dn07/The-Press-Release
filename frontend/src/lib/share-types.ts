@@ -3,6 +3,7 @@ export type SharePage = {
   title: string;
   summary: string | null;
   body: string | null;
+  bodyRich?: import("../../../backend/src/releases/format").Rich;
   byline: string | null;
   location: string | null;
   company: string;

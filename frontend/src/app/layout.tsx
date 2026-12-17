@@ -7,6 +7,7 @@ import "./discovery.css";
 import "./workspace.css";
 import "./editorial.css";
 import "./auth.css";
+import "./rich.css";
 import SiteSession from "@/components/SiteSession";
 
 export const maxDuration = 60;

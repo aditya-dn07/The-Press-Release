@@ -21,6 +21,7 @@ export default async function Page({
         title={r.title || "Untitled release"}
         summary={r.summary}
         body={r.body}
+        bodyRich={r.bodyRich}
         media={{ images: media.images, videoUrl: media.videoUrl }}
       />
     </section>

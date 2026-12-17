@@ -10,6 +10,7 @@ datasource db {
 }
 
 model Region {
+  descriptionRich Json?
   active Boolean @default(true)
   sortOrder Int @default(0)
   description String @default("")
@@ -30,6 +31,7 @@ model Region {
 }
 
 model Industry {
+  descriptionRich Json?
   active Boolean @default(true)
   sortOrder Int @default(0)
   description String @default("")
@@ -146,6 +148,7 @@ enum ClientRole {
 }
 
 model Organisation {
+  boilerplateRich Json?
   newsroomSuspended Boolean @default(false)
   shareLinkRows ReleaseShareLink[]
   logoAssetId String? @db.Uuid
@@ -313,6 +316,9 @@ model ReleaseSlugAlias {
 }
 
 model Release {
+  contentFormat Int @default(0)
+  bodyRich Json?
+  boilerplateRich Json?
   featureRank Int @default(0)
   featureStart DateTime? @db.Timestamptz(6)
   featureEnd DateTime? @db.Timestamptz(6)
@@ -391,6 +397,7 @@ model ReleaseVersion {
 }
 
 model Topic {
+  descriptionRich Json?
   active Boolean @default(true)
   sortOrder Int @default(0)
   description String @default("")
@@ -405,6 +412,7 @@ model Topic {
 }
 
 model Tag {
+  descriptionRich Json?
   managed Boolean @default(false)
   active Boolean @default(true)
   sortOrder Int @default(0)
@@ -420,6 +428,7 @@ model Tag {
 }
 
 model City {
+  descriptionRich Json?
   active Boolean @default(true)
   sortOrder Int @default(0)
   description String @default("")
@@ -477,6 +486,7 @@ model ReleaseMedia {
 }
 
 model ReviewRecord {
+  suggestion Json?
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   decision String
   comment String?
@@ -509,6 +519,7 @@ model PublishJob {
 }
 
 model EditorialDocument {
+  rich Json?
   key String @id
   body String
   revision Int @default(1)
@@ -517,6 +528,7 @@ model EditorialDocument {
 }
 
 model EditorialDocumentRevision {
+  rich Json?
   key String
   revision Int
   body String

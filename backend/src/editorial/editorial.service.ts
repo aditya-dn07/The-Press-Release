@@ -1,3 +1,4 @@
+import {applySuggestion,cleanRich,convert} from '../releases/format.js';
 import { releaseId } from "../releases/links.js";
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service.js';
@@ -79,7 +80,7 @@ export class EditorialService {
     return this.db.$transaction(async tx=>{
       const id = await releaseId(tx,key);
       const {r,admin}=await this.scope(tx,s,id);
-      const history=await tx.reviewRecord.findMany({where:{releaseId:id},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true,decision:true,comment:true,checklist:true,versionId:true,createdAt:true,reviewer:{select:{name:true}}}});
+      const history=await tx.reviewRecord.findMany({where:{releaseId:id},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true,decision:true,comment:true,suggestion:true,checklist:true,versionId:true,createdAt:true,reviewer:{select:{name:true}}}});
       const links=await tx.versionMedia.findMany({where:{releaseId:id,organisationId:r.organisationId},include:{asset:true}});
       const [industries,regions,cities,topics]=await Promise.all([
         tx.industry.findMany({select:{id:true,name:true}}),tx.region.findMany({select:{id:true,name:true}}),
@@ -100,7 +101,7 @@ export class EditorialService {
         return {videoUrl,images:images.flatMap(value=>{
           const meta=object(value),link=links.find(l=>l.versionId===versionId&&l.assetId===meta.assetId);if(!link)return [];
           const stored=variants(link.asset);
-          return [{id:link.assetId,altText:String(meta.altText??''),caption:String(meta.caption??''),credit:String(meta.credit??''),hero:meta.hero===true,position:Number(meta.position??0),variants:Object.fromEntries(['thumb','hero','social'].filter(k=>stored[k]).map(k=>[k,{url:`/api/admin/releases/${id}/versions/${versionId}/media/${link.assetId}/${k}`,width:stored[k].width,height:stored[k].height}]))}];
+          return [{id:link.assetId,publicId:link.asset.publicId,altText:String(meta.altText??''),caption:String(meta.caption??''),credit:String(meta.credit??''),hero:meta.hero===true,position:Number(meta.position??0),variants:Object.fromEntries(['thumb','hero','social'].filter(k=>stored[k]).map(k=>[k,{url:`/api/admin/releases/${id}/versions/${versionId}/media/${link.assetId}/${k}`,width:stored[k].width,height:stored[k].height}]))}];
         })};
       };
       return {id:r.id,slug:r.slug,title:r.title,status:r.status,revision:r.revision,featured:r.featured,assignee:r.reviewAssignee,approvedVersionId:r.approvedVersionId,
@@ -136,9 +137,15 @@ export class EditorialService {
       } else if(r.status!=='InReview')throw new ConflictException();
       if(d.action!=='approve' && d.comment.length<10)throw new ConflictException('A detailed reason is required');
       if(d.action==='approve' && (!d.checklist || !Object.values(d.checklist).every(Boolean) || r.organisation.verificationStatus!=='verified'))throw new ConflictException('Complete the checklist and verify the organisation');
+      if(d.suggestion){
+        const body=object(object(v.snapshot).content);
+        const rich=body.bodyRich?cleanRich(body.bodyRich,'story',30000):convert(String(body.body??''),true);
+        if(d.action!=='changes'||d.suggestion.quote===d.suggestion.replacement||!applySuggestion(rich,d.suggestion))
+          throw new ConflictException('Choose one unique passage within a single run of text.');
+      }
       const status=d.action==='approve'?'Approved':d.action==='changes'?'ChangesRequested':d.action==='reject'?'Rejected':d.action==='reopen'?'InReview':r.status;
       const policy=await tx.editorialDocument.findUnique({where:{key:'guidelines'},select:{revision:true}});
-      await tx.reviewRecord.create({data:{organisationId:r.organisationId,releaseId:id,versionId:v.id,reviewerId:s.userId,decision:d.action,comment:d.comment||null,checklist:d.checklist?{...d.checklist,guidelinesRevision:policy?.revision??0}:Prisma.JsonNull}});
+      await tx.reviewRecord.create({data:{organisationId:r.organisationId,releaseId:id,versionId:v.id,reviewerId:s.userId,decision:d.action,suggestion:d.suggestion,comment:d.comment||null,checklist:d.checklist?{...d.checklist,guidelinesRevision:policy?.revision??0}:Prisma.JsonNull}});
       await tx.publishJob.updateMany({where:{releaseId:id,state:'pending'},data:{state:'cancelled'}});
       await tx.release.update({where:{id},data:{status,revision:{increment:1},...(d.action==='escalate'?{reviewEscalated:true,reviewAssigneeId:null}:status!=='InReview'?{reviewEscalated:false}:{}),approvedVersionId:d.action==='approve'?v.id:null,approvedRevision:d.action==='approve'?r.revision+1:null}});
       await tx.auditEvent.create({data:{actor:s.userId,organisationId:r.organisationId,object:id,action:'review_'+d.action,oldValues:{status:r.status,revision:r.revision},newValues:{status,versionId:v.id,revision:r.revision+1}}});
@@ -147,8 +154,13 @@ export class EditorialService {
     });
     return {confirmed:true,organisationId};
   }
-  async file(s: Subject,id: string,versionId: string,assetId: string,variant: string) {
+  async file(s: Subject,id: string,versionId: string|null,assetId: string,variant: string) {
     const asset=await this.db.$transaction(async tx=>{
+      if(versionId===null){
+        const {r}=await this.scope(tx,s,id,'article.manage');
+        const link=await tx.releaseMedia.findFirst({where:{releaseId:id,organisationId:r.organisationId,assetId,asset:{processed:true}},include:{asset:true}});
+        return link?.asset;
+      }
       await this.scope(tx,s,id);
       const link=await tx.versionMedia.findFirst({where:{releaseId:id,versionId,assetId},include:{asset:true}});
       return link?.asset;

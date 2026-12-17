@@ -23,8 +23,9 @@ export class DiscoveryController {
     const doc=await this.db.editorialDocument.findUnique({where:{key:'home'}});
     return {sections:doc?JSON.parse(doc.body):null};
   }
-  @Get('guidelines') async guidelines(){return await this.db.editorialDocument.findUnique({where:{key:'guidelines'},select:{body:true,revision:true,updatedAt:true}})??{body:null,revision:0,updatedAt:null};}
+  @Get('guidelines') async guidelines(){return await this.db.editorialDocument.findUnique({where:{key:'guidelines'},select:{body:true,rich:true,revision:true,updatedAt:true}})??{body:null,revision:0,updatedAt:null};}
   @Get('edition') edition() { return {demo:readConfig(process.env).showDemo}; }
+  @Get('feed') feed(@Query() query:Record<string,unknown>){return this.service.list(query,undefined,true);}
   @Get('releases') list(@Query() query: Record<string,unknown>) { return this.service.list(query); }
   @Get('releases/:slug') detail(@Param('slug') slug: string) { return this.service.detail(slug); }
   @Get('releases/:slug/related') related(@Param('slug') slug: string) { return this.service.related(slug); }

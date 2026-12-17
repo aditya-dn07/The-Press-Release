@@ -1,0 +1,128 @@
+# Shared rich text
+
+## Baseline and data flow
+
+Design recorded before implementation against 9e8df22. Story was nullable text in Release.body, stored as plain text or restricted Markdown. The 30,000 UTF-16 unit ceiling applies to a draft. Submission requires 50–800 Unicode words, excluding Markdown link destinations. Boilerplate is private and limited to 1,500 characters.
+
+| Path | Reader or writer and contract |
+|---|---|
+| Publisher draft | frontend/src/components/ReleaseEditor.tsx, lib/releases.ts and lib/client-release-server.ts load the saved DTO, patch text after 1.8 seconds or on explicit save, and handle stale revisions. The final step used a word count and a link to the saved preview. |
+| Client API | backend/src/releases/release.controller.ts, contracts.ts, format.ts and release.service.ts handle validation, DTOs, creation, patch, duplicate, history, submission, recall and resubmission. Submission copies body into ReleaseVersion.snapshot.content.body and media into immutable version records. |
+| Organisation | ClientPanel on publisher contacts, client.controller and client.service write the boilerplate inherited by new drafts. A release can carry its own copy. Contact details and boilerplate stay private. |
+| Preview | Publisher releases/[id]/preview and versions/[number], lib/client-media, ReleaseMedia, shares/share.service, lib/share-types, server.mjs and preview/[token] use working or submitted content with separately scoped media. |
+| Staff | AdminArticle, editorial/publisher-admin.service, admin/releases/[id], ReviewActions and editorial.service read and compare versions. Administrators already have a separate audited correction flow with a reason and a new snapshot on submitted or live content. The queue review action previously supported reasons and staff-only notes. |
+| Publication | publishing/publication.service selects the approved version under lock and projects its body onto Release. The worker uses the same path for scheduled publication. |
+| Discovery | public/query.ts searches the PostgreSQL text projection. public/discovery.service.ts returns detail and card data. public/media.service.ts selects eligible published media. lib/public-api.ts loads the results. |
+| Public rendering | components/ArticleContent.tsx used format.renderBody for legacy text in public, preview, history, staff and local sample pages. press-releases/[slug] builds social metadata and NewsArticle. Print uses the same page. Sample fixtures and backend seed scripts remain legacy inputs. |
+| XML | lib/feeds.ts builds root and taxonomy RSS from cards with summary, SEO or title. Sitemap needs visible canonical URLs only. No content field is needed for sitemap. |
+| Other text stores | ContentDesk, PublishedCopy, AdminPanel, editorial/content, admin.service and discovery.controller read page and FAQ data in EditorialDocument and immutable revisions. Guidelines also have a direct plain-text route. Taxonomy.tsx, editorial/taxonomy and Archive use the five term descriptions. |
+
+## Library and delivery
+
+Use ProseMirror directly with one schema factory. The MIT modules are model 1.25.13, state 1.4.4, view 1.44.4, commands 1.7.2, history 1.5.3, keymap 1.2.3, schema-list 1.6.1, tables 1.8.5 and transform 1.13.0. An inert HTML template handles pasted fragments. The initial dry run included parse5, which was removed because its entities dependency is BSD-licensed. All twelve installed additions are MIT. Registry metadata was checked individually. No Pro, paid, hosted, analytics or collaboration extension is used. See the [table module](https://github.com/ProseMirror/prosemirror-tables).
+
+The npm.cmd frontend-only dry run resolved 14 packages on Node 24.18.0. The nine final direct tarballs total about 2.7 MiB unpacked including sources and declarations. The production bundle measurement below excludes CSS and already shared modules. Use a client wrapper with next/dynamic and ssr disabled per the bundled Next lazy-loading guide. Mount EditorView only after the DOM exists, destroy it on unmount and keep the document stable across save acknowledgements. Public reads have no editor dependency.
+
+## Contract and trust boundary
+
+- Version 0 is the existing string. Version 1 carries a ProseMirror document and a contentFormat discriminator. Add nullable JSONB alongside existing text. The text column remains a server-derived projection. Use the same envelope inside CMS copy, FAQ answers and snapshots. Explicit rich edits upgrade only the working field. No backfill or change to a historical version. Convert legacy Markdown headings, lists, marks, quotes and links on opening Story. Other historical text stays literal.
+- One pure backend module rebuilds the document from an allow-list, derives plain text, and renders escaped semantic HTML. Nest checks every rich write independently of client behaviour. Reject raw HTML as a document, unsupported nodes, attributes, unsafe schemes and unsupported profile operations. Pasted HTML is parsed without a live DOM or resource loading. Only text, structure and selected marks survive. No HTML, arbitrary style or source URL is saved. Fail closed on invalid stored documents.
+- Profiles are story (all controls), page (no images because there is no administrator media library), and light (paragraphs, bold, italic, links and lists). Limit tables to 20 rows by 10 columns with a rectangular grid, no spanning, optional first-row column headers. Bound nesting, node count and serialized payload. Permit HTTPS without credentials, mailto and tel links with fixed rel values noopener noreferrer nofollow ugc.
+- Image nodes reference an opaque media identifier only. Validate current release and organisation attachment, processing, rights and alt text in the transaction. Resolve descriptive fields and URLs through the corresponding view's permitted media. Keep the existing external text-only video link. A duplicate drops all image placements under the existing no-image-copy decision. Keep private fields out of shares, XML and discovery.
+- Approval remains bound to an immutable version. Use option 1 in review. Attach a quoted passage and replacement to the version-bound request for changes. The publisher can apply the suggestion in their editable working copy and resubmit. Disallow ambiguous or stale quotes. The existing separate administrator correction path must preserve rich data, attribution and audit history. Never grant a reviewer direct write authority.
+- Keep CMS revision checks and legal/pricing gates, existing session and organisation checks, and server-authoritative Owner submission. Test all profiles, paste cleanup, media isolation, stale writes, public rendering, version consistency, keyboard operation and mobile layout on disposable local fixtures only.
+
+## Implementation and limits
+
+The pure policy and HTML renderer live in `backend/src/releases/format.ts`. Nest's `rich-input.ts` adapts that policy to Zod, verifies media against the scoped transaction and supplies projections. Next imports the pure module directly. RichCopy is the HTML boundary, including in ArticleContent and CMS preview. RichTextEditor dynamically loads RichCanvas, which owns exactly one ProseMirror view per field. Public pages use the renderer without loading ProseMirror. The additional MIT dependencies in the frontend lockfile are orderedmap 2.1.1, rope-sequence 1.3.4 and w3c-keyname 2.2.8. The backend dependency graph is unchanged.
+
+Migration `202612170025_rich_text` adds columns only. Old Release rows default to contentFormat 0. No UPDATE, seed change, history rewrite or data conversion job is required. A field's first rich edit writes `{contentFormat:1,doc:{type:"doc",content:[...]}}`. Never send HTML. Release.bodyRich and Release.boilerplateRich travel with the submitted content and boilerplate. Organisation.boilerplateRich is the default for newly created drafts. The term models store descriptionRich. CMS bodyRich and FAQ answerRich live inside the existing page JSON. Direct guidelines use EditorialDocument.rich and EditorialDocumentRevision.rich. New ReviewRecord.suggestion is optional and version-bound.
+
+| Profile | Where to use it | Text limit |
+|---|---|---|
+| story | Publisher Story and administrator article corrections | 30,000 characters, 50–800 words at submission |
+| page | Content pages and individual FAQ answers | 30,000 for page body, 20,000 for guidelines and 2,500 per answer |
+| light | Organisation and release boilerplate, industry, category, city, region and tag descriptions | 1,500 for boilerplate and 1,000 for descriptions |
+
+The text fields retain existing JavaScript length semantics. Counts use Unicode letters and numbers including internal apostrophes and hyphens. Words split across text marks remain whole. Blocks and cells supply delimiters. Link targets, image metadata and markup do not contribute words. Reading time uses 220 words per minute. A long sentence hint appears above 30 words and an outline prompt appears above 180 words without headings. These are hints only.
+
+Each normalised field allows 80,000 UTF-8 bytes, 3,000 nodes and depth 12. CMS also caps the combined serialised copy at 90,000 UTF-16 units. The existing API request limit also applies to the whole request. Tables are rectangular with 1–20 rows, 1–10 columns, paragraph cells, optional first-row column headings and no spans. Only a top-level Story block can reference a processed release image. Place each image once. Remove its placement before detaching the asset or clearing its alternative text. The release gallery omits already placed images. Captions and credits come from scoped media, with frozen values for submitted versions.
+
+New reads include `GET /public/feed` for the existing paginated XML generators and `GET /admin/articles/:id/media/:assetId/hero` for the administrator correction screen. The latter checks article management permission, conflicts of interest, attachment and organisation and returns private, non-cacheable bytes. The public feed uses the normal visible-release query and public media. RSS includes a short description plus XML-escaped semantic HTML in content:encoded. Metadata, NewsArticle.articleBody, search and summary suggestions use text. The sitemap continues to list public canonical URLs only.
+
+## Review and operation
+
+“Reviewer” is the assigned Editor or Administrator under the existing permission matrix. An assigned reviewer may include one quoted edit of up to 500 characters with a request for changes. The passage must be unique and contained in one contiguous text run in the exact submitted version. A publisher can apply it on Story, change it further or leave it unapplied. The change uses the normal draft save and only an Owner can resubmit. Compare versions highlights changed blocks side by side. Existing administrator corrections remain a separate explicitly attributed, reason-required action with audit and a new version for submitted or published content.
+
+Use Ctrl on Windows or Command on Mac. B, I, U, Shift+X, E and K control marks and links. Alt+2 through Alt+4 select headings with the same modifier. Alt+0 returns to paragraph. Shift+7, Shift+8 and Shift+9 with the modifier create ordered and unordered lists and quotes. Use Tab and Shift+Tab in a table or nested list. Alt+F10 moves to the toolbar, arrows navigate, Escape returns to the document. Paste plain text opens a separate unformatted input. The link dialog can replace or remove an existing link.
+
+## PowerShell verification and hand tests
+
+Use Node 24.18.0, Docker Desktop and the locally installed Playwright Chromium. Start at the repository root. Restore each lockfile independently on a fresh checkout. The fixture harness runs migrations and seeds its own loopback test database, builds its own local identity and media fixtures, and closes them when it exits. Leave port 32179 free. No connection to the operator database, migration reset or manual seed is needed.
+
+```powershell
+node --version
+npm.cmd --prefix backend ci --no-audit --no-fund
+npm.cmd --prefix frontend ci --no-audit --no-fund
+Push-Location backend
+docker compose -p tpr_phase2b up -d --wait --pull never --no-build postgres redis
+Pop-Location
+npm.cmd --prefix backend run build
+npm.cmd --prefix frontend run build
+```
+
+For an interactive walkthrough run one command at a time. Playwright Inspector pauses the browser. Step past account creation or login, then inspect controls with the signed-in test user. Use Resume for the scripted assertions. If you change the fixture by hand, restart the command for a fresh automated check.
+
+1. Inspect the publisher and reviewer journey on desktop or at 360px.
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- rich-text.spec.ts --project=desktop --debug
+npm.cmd --prefix frontend run test:smoke -- rich-text.spec.ts --project=mobile --debug
+```
+
+On `/publisher/releases/[slug]/edit`, open Media, upload an owned image, confirm rights and save its alternative text. On Story try keyboard emphasis, H2–H4, lists, the link dialog and an image. Insert a table, use Tab, toggle its header and try adding and deleting a row or column. Wait for Saved, refresh, then compare Preview and submit with the saved preview and a share link. Submit 50–800 words as the verified Owner. Visit `/admin/releases/[slug]`, assign the review, choose Request changes, enter a unique quote, replacement and reason. Apply it back on Story, save and resubmit. Compare both versions, check the review checklist, approve and publish. Check the article at `/press-releases/[slug]`, print preview, `/feed.xml` and a matching `/industries/[slug]/feed.xml`. The original publisher version remains available at `/publisher/releases/[slug]/versions/1`.
+
+2. Inspect the light profile at `/publisher/contacts`. Save an organisation boilerplate with emphasis, a list and a link. Create a new draft and check its private copy on Story. Contributors can use both editors. Submit remains an Owner action. Check for the absence of boilerplate in share previews and public articles.
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- releases.spec.ts --project=desktop --grep "Owner and Contributor draft lifecycle" --debug
+```
+
+3. Inspect `/admin/pages?page=faqs`. Edit Page content, add a list, link and a formatted answer. Save the draft, inspect the unchanged public copy, preview, publish and compare `/faqs`. The same page editor covers How it works, Why us, guidelines, Terms, Privacy and Pricing. Legal and pricing publication still depends on the owner's existing configuration. Test a stale save from a second tab.
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --grep "owner previews" --debug
+```
+
+4. At `/admin/taxonomy` create an industry with a bold description, open Details & merge and check the saved value. Inspect its public archive. Compare with the fuller toolbar on `/admin/guidelines`. Check administrator-only corrections separately at `/admin/articles/[slug]`.
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- account-admin.spec.ts --project=desktop --grep "Administrator creates" --debug
+npm.cmd --prefix frontend run test:smoke -- publisher-admin.spec.ts --project=desktop --debug
+```
+
+5. Run the full suites sequentially. Backend tests rebuild dist and should finish before starting the browser run.
+
+```powershell
+npm.cmd --prefix backend run lint
+npm.cmd --prefix backend run typecheck
+npm.cmd --prefix backend run build
+npm.cmd --prefix backend test
+npm.cmd --prefix backend run test:e2e
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run typecheck
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run test:smoke
+```
+
+## Evidence and remaining decisions
+
+The measured production chunk containing ProseMirror and RichCanvas was 258,059 bytes, 80,473 bytes gzip using Node zlib. This is a build-specific JavaScript chunk measurement. The shared policy and CSS are separate. No paid extension, external embed, media-provider fetch or new public permission is required.
+
+Backend unit tests passed 195/195 across 23 suites. Backend integration tests passed 179/179 across 22 suites. The 30-case corpus in `backend/test/rich-payloads.cjs` runs against all three profiles and eight HTTP inputs. Those are release body, release boilerplate, organisation default, CMS page, FAQ answer, term description, direct guidelines and administrator article corrections. The HTTP checks require rejection even when a client also supplies a valid string. Other tests cover stale revisions, server-derived 49/50/801-word boundaries, Contributor versus Owner access, review permissions, CMS publication, image ownership across releases and organisations, detachment protection, duplicate image removal and submission immutability.
+
+No new owner decision blocks this scope. A separate CMS upload library would need its own rights, retention and access rules. Legal and pricing publication remain subject to the existing gates. The editor has no arbitrary HTML source mode or external image input. The browser checks use Chromium, synthetic Word-style clipboard HTML and automated axe checks. Native screen-reader sessions and physical mobile devices remain untested.
+
+The unfiltered local production-build run passed 152/152 Chromium checks in 112 batches with no skips or retries. Each project passed 76 checks. Both applications passed lint, typecheck and build. The new rich-text tests exercise clipboard cleaning, keyboard shortcuts, link rejection, table controls, image placement, autosave, all previews, suggestion acceptance, side-by-side comparison, approval, publication, image decoding, RSS, JSON-LD, print width, dark contrast, axe scans and hydration errors. The two CMS runs check linked lists through draft, preview and publication. The taxonomy run verifies persistence of emphasis. Existing failure and conflict tests passed on desktop and mobile.
+
+The editor screenshots show the original “Regional research” heading and the public screenshots show “Regional findings” after the reviewer suggestion. Both use a synthetic solid-blue upload with a caption and credit. At 360px the toolbar wraps and the table scrolls independently. At 1280px the compact toolbar fits on one line. The test captures the content regions with sticky page chrome hidden for the screenshot only.

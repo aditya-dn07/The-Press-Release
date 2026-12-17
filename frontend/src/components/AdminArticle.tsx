@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, request } from "@/lib/reader-client";
 import { editable, limits, statusLabel, wordCount, type Status } from "@/lib/releases";
-import { renderBody, contentError } from "../../../backend/src/releases/format";
+import RichTextEditor from "./RichTextEditor";
+import RichCopy from "./RichCopy";
+import {countText,type Rich,type Figure} from "../../../backend/src/releases/format";
+import { contentError } from "../../../backend/src/releases/format";
 import { ReleaseDate } from "./ReleaseNavigation";
 import { ArticleReviewLink, SubmissionHint } from "./ArticleReviewLink";
 import styles from "./Directory.module.css";
@@ -22,6 +25,7 @@ const fields = {
 type Key = keyof typeof fields;
 type Copy = Record<Key,string>;
 export type Article = Record<Key,string|null> & {
+  bodyRich?:Rich;boilerplateRich?:Rich;images:Figure[];
   id:string;slug:string;revision:number;updatedAt:string;status:Status;
   organisation:{id:string;name:string;status:string};
   versions:{number:number;submittedAt:string;title:string}[];
@@ -32,17 +36,18 @@ export default function AdminArticle({article:a}:{article:Article}) {
   const router=useRouter();
   const initial=Object.fromEntries(keys.map(k=>[k,a[k]??""])) as Copy;
   const [text,setText]=useState(initial),[stage,setStage]=useState<"read"|"edit"|"preview">("read");
+  const [rich,setRich]=useState({bodyRich:a.bodyRich,boilerplateRich:a.boilerplateRich});
   const [note,setNote]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
   const live=a.status==="Published",reopen=a.status==="Scheduled"||a.status==="Approved";
   const locked=a.organisation.status==="suspended"||(live&&a.organisation.status!=="verified");
-  const dirty=keys.some(k=>text[k]!==initial[k]),words=wordCount(text.body);
+  const dirty=keys.some(k=>text[k]!==initial[k])||rich.bodyRich!==a.bodyRich||rich.boilerplateRich!==a.boilerplateRich,words=rich.bodyRich?countText(text.body):wordCount(text.body);
   const review="/admin/releases/"+a.slug;
   const publisher="/admin/articles?publisher="+a.organisation.id;
   async function save(){
     if(busy||stage!=="preview")return;
     setBusy(true);setMessage("");
     try{
-      await request("admin/articles/"+a.id,"PATCH",{...text,revision:a.revision,publish:live,reason:note.trim()});
+      await request("admin/articles/"+a.id,"PATCH",{...text,...rich,bodyRich:rich.bodyRich??undefined,boilerplateRich:rich.boilerplateRich??undefined,body:rich.bodyRich?"":text.body,boilerplate:rich.boilerplateRich?"":text.boilerplate,revision:a.revision,publish:live,reason:note.trim()});
       setMessage(live?"Changes published.":"Article saved.");
       setStage("read");router.refresh();
     }catch(err){
@@ -72,7 +77,7 @@ export default function AdminArticle({article:a}:{article:Article}) {
       {locked&&<p className="notice">Editing is unavailable until the organisation is active and verified.</p>}
       {stage==="edit"?<form className={styles.create} onSubmit={e=>{
         e.preventDefault();
-        const problem=contentError(text.body);
+        const problem=!rich.bodyRich&&contentError(text.body);
         if(!text.title.trim())return setMessage("Enter a headline.");
         if(problem)return setMessage(problem);
         if(!editable(a.status)&&(words<limits.bodyMin||words>limits.bodyMax))return setMessage("Submitted articles must contain 50–800 words.");
@@ -81,24 +86,29 @@ export default function AdminArticle({article:a}:{article:Article}) {
       }}>
         {keys.map(key=>{
           const [label,maxLength,rows]=fields[key];
+          if(key==="body"||key==="boilerplate"){
+            const story=key==="body";
+            return <div key={key} className={styles.wide}><RichTextEditor profile={story?"story":"light"} label={label}
+              limit={maxLength} value={story?rich.bodyRich:rich.boilerplateRich} text={text[key]} images={a.images}
+              onChange={(value,doc)=>{setText({...text,[key]:value});setRich({...rich,[key+"Rich"]:doc});}}/></div>;
+          }
           const input={name:key,value:text[key],maxLength,required:key==="title",onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setText({...text,[key]:event.target.value})};
           return <div key={key} className={rows||key==="title"?styles.wide:undefined}>
             <label>{label}{rows?<textarea rows={rows} {...input}/>:<input {...input}/>}</label>
-            {key==="body"&&<span className={styles.meta}>{words} words · 50–800 for submission</span>}
           </div>;
         })}
         <label className={styles.wide}>Change note<input value={note} onChange={e=>setNote(e.target.value)} required minLength={10} maxLength={2000} placeholder="What changed and why?"/></label>
         <div className={styles.pager}>
           <button type="submit" disabled={!dirty}>Preview changes</button>
-          <button type="button" onClick={()=>{setStage("read");setNote("");setText(initial);setMessage("");}}>Cancel</button>
+          <button type="button" onClick={()=>{setStage("read");setNote("");setText(initial);setRich({bodyRich:a.bodyRich,boilerplateRich:a.boilerplateRich});setMessage("");}}>Cancel</button>
         </div>
       </form>:<>
         <article className={styles.copy}>
           <h2>{text.title||"Untitled release"}</h2>
           <p className={styles.meta}>{[text.byline,text.location].filter(Boolean).join(" · ")}</p>
           {text.summary&&<p><strong>{text.summary}</strong></p>}
-          {text.body?<div dangerouslySetInnerHTML={{__html:renderBody(text.body)}}/>:<p>No article body yet.</p>}
-          {text.boilerplate&&<p>{text.boilerplate}</p>}
+          {text.body?<RichCopy profile="story" text={text.body} rich={rich.bodyRich} images={a.images}/>:<p>No article body yet.</p>}
+          {text.boilerplate&&<RichCopy profile="light" text={text.boilerplate} rich={rich.boilerplateRich}/>}
           {(text.seoTitle||text.seoDescription)&&<details open={stage==="preview"}><summary>Search preview</summary><strong>{text.seoTitle||text.title}</strong><p>{text.seoDescription||text.summary}</p></details>}
         </article>
         {stage==="preview"&&<div className={styles.confirm}>

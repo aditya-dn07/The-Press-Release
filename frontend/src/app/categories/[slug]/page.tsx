@@ -7,5 +7,5 @@ export async function generateMetadata({params,searchParams}:SlugProps & ListPro
 import {category,type SlugProps,type ListProps} from "@/lib/public-api";
 export default async function Page({params,searchParams}:SlugProps & ListProps){
   const c=await category("categories",(await params).slug),path="/categories/"+c.slug;
-  return <Archive intro={c.description} icon={c.icon} title={c.name+" releases"} path={path} fixed={{[c.kind]:c.slug}} query={await searchParams} feed={path+"/feed.xml"}/>;
+  return <Archive intro={c.description} introRich={c.descriptionRich} icon={c.icon} title={c.name+" releases"} path={path} fixed={{[c.kind]:c.slug}} query={await searchParams} feed={path+"/feed.xml"}/>;
 }

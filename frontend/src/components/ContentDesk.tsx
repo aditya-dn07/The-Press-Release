@@ -4,6 +4,7 @@ import Link from 'next/link';
 import {defaults,pages,type Site,type Copy,type Revision} from '@/lib/content';
 import {request} from '@/lib/reader-client';
 import {Modal,Toast} from './AdminUI';
+import RichTextEditor from "./RichTextEditor";
 import PublishedCopy from './PublishedCopy';
 
 type Selection=keyof typeof pages|'settings';
@@ -20,7 +21,7 @@ function Order<T>({index,list,onChange}:{index:number;list:T[];onChange:(next:T[
     <button type="button" className="admin-danger" onClick={()=>onChange(list.filter((_,i)=>i!==index))}>Remove</button>
   </div>;
 }
-function Questions({copy,change}:{copy:Copy;change:(next:Copy)=>void}){
+function Questions({copy,change,busy}:{busy:boolean;copy:Copy;change:(next:Copy)=>void}){
   function edit(run:(value:Copy)=>void){const next=structuredClone(copy);run(next);change(next);}
   return <><h3>Frequently asked questions</h3>
     {copy.groups.map((group,i)=><fieldset key={i} className="desk-nested"><legend>Category {i+1}</legend>
@@ -28,7 +29,8 @@ function Questions({copy,change}:{copy:Copy;change:(next:Copy)=>void}){
       <Order index={i} list={copy.groups} onChange={groups=>change({...copy,groups})}/>
       {group.questions.map((q,j)=><fieldset key={j} className="desk-nested"><legend>Question {j+1}</legend>
         <label>Question<input required maxLength={250} value={q.question} onChange={e=>edit(d=>d.groups[i].questions[j].question=e.target.value)}/></label>
-        <label>Answer<textarea required maxLength={2500} value={q.answer} onChange={e=>edit(d=>d.groups[i].questions[j].answer=e.target.value)}/></label>
+        <RichTextEditor disabled={busy} label="Answer" profile="page" limit={2500} text={q.answer} value={q.answerRich}
+          onChange={(answer,answerRich)=>edit(d=>{d.groups[i].questions[j]={...q,answer,answerRich};})}/>
         <Order index={j} list={group.questions} onChange={qs=>edit(d=>d.groups[i].questions=qs)}/>
       </fieldset>)}
       {!group.questions.length&&<p>Each category needs a question.</p>}
@@ -77,9 +79,10 @@ export default function ContentDesk({name,initial}:{name:Selection;initial:Revis
       {'name' in value?<SiteFields value={value} change={setValue}/>:<>
         {name!=='guidelines'&&<><label>Page title<input required minLength={2} maxLength={150} value={value.title} onChange={e=>setValue({...value,title:e.target.value})}/></label>
         <label>Introduction<textarea rows={2} maxLength={400} value={value.intro} onChange={e=>setValue({...value,intro:e.target.value})}/></label></>}
-        <label>Page content<textarea rows={12} required minLength={name==='guidelines'?20:1} maxLength={name==='guidelines'?20000:30000} value={value.body} onChange={e=>setValue({...value,body:e.target.value})}/></label>
-        <p>Plain text with line breaks. Publishing replaces the current public copy.</p>
-        {name==='faqs'&&<Questions copy={value} change={setValue}/>}
+        <RichTextEditor label="Page content" disabled={busy} profile="page" limit={name==='guidelines'?20000:30000}
+          text={value.body} value={value.bodyRich} onChange={(body,bodyRich)=>setValue({...value,body,bodyRich})}/>
+        <p>Publishing replaces the current public copy.</p>
+        {name==='faqs'&&<Questions busy={busy} copy={value} change={setValue}/>}
       </>}
       <div className="reader-row"><button>Save draft</button><button type="button" onClick={()=>setPreview(true)}>Preview</button>
         <button value="publish" disabled={!doc.canPublish}>{name==='settings'?'Publish settings':'Publish page'}</button></div>

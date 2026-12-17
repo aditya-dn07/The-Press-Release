@@ -28,7 +28,7 @@ type Card = {
   newsroom: string | null;
   isDemo: boolean;
 };
-type Row = Card & { id: string; stamp: string };
+type Row = Card & { id: string; stamp: string;body?:string|null;bodyRich?:Prisma.JsonValue };
 const card = sql`v.slug, v.title, v.summary, v."seoTitle", v."seoDescription", v."publishedAt", v.company,
   CASE WHEN v."hasNewsroom" THEN v."companySlug" END AS newsroom, v.demo AS "isDemo"`;
 type Category = {
@@ -49,7 +49,7 @@ export class DiscoveryService {
     return visibleReleases(this.demo);
   }
 
-  async list(input: unknown, scope: Prisma.Sql = sql`true`) {
+  async list(input: unknown, scope: Prisma.Sql = sql`true`,feed=false) {
     const f = parseFilters(input);
     const backwards = f.cursor?.[0] === "prev";
     const ascending = backwards !== (f.sort==='oldest');
@@ -61,7 +61,7 @@ export class DiscoveryService {
     const rows = await this.db.$queryRaw<
       Row[]
     >`WITH visible AS NOT MATERIALIZED (${this.visible})
-      SELECT ${card}, v.id, ${priority} AS priority, to_char(v."publishedAt" AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS stamp
+      SELECT ${card}, v.id, ${feed?sql`v.body,v."bodyRich",`:Prisma.empty} ${priority} AS priority, to_char(v."publishedAt" AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS stamp
       FROM visible v WHERE (${scope}) AND ${criteria(f)} ${bound}
       ORDER BY priority ${order}, v."publishedAt" ${order}, v.id ${order} LIMIT ${f.limit + 1}`;
     const more = rows.length > f.limit;
@@ -71,7 +71,7 @@ export class DiscoveryService {
     return {
       items: page.map(
         ({
-          id,seoTitle,seoDescription,
+          id,seoTitle,seoDescription,body,bodyRich,
           slug,
           title,
           summary,
@@ -80,6 +80,7 @@ export class DiscoveryService {
           newsroom,
           isDemo,
         }) => ({
+          ...(feed?{body,...(bodyRich?{bodyRich}:{}),media:media.get(id)??emptyMedia()}:{}),
           ...(seoTitle?{seoTitle}:{}),...(seoDescription?{seoDescription}:{}),
           slug,
           title,
@@ -103,14 +104,14 @@ export class DiscoveryService {
   }
   async detail(slug: string) {
     const rows = await this.db.$queryRaw<
-      (Card & { id: string; body: string | null })[]
+      (Card & { id: string; body: string | null; bodyRich: Prisma.JsonValue })[]
     >`WITH visible AS (${this.visible})
-      SELECT ${card}, v.id,v.body FROM visible v WHERE v.slug=${slug}
+      SELECT ${card}, v.id,v.body,v."bodyRich" FROM visible v WHERE v.slug=${slug}
       OR v.id IN (SELECT "releaseId" FROM "ReleaseSlugAlias" WHERE slug=${slug} AND "wasPublic")`;
     if (!rows.length) throw new NotFoundException();
-    const { id, seoTitle,seoDescription, ...r } = rows[0],
+    const { id, seoTitle,seoDescription, bodyRich,...r } = rows[0],
       media = (await this.media.releases([id])).get(id) ?? emptyMedia();
-    return { ...r,...(seoTitle?{seoTitle}:{}),...(seoDescription?{seoDescription}:{}), image: thumb(media), media };
+    return { ...r,...(bodyRich?{bodyRich}:{}),...(seoTitle?{seoTitle}:{}),...(seoDescription?{seoDescription}:{}), image: thumb(media), media };
   }
   async related(slug: string) {
     slug = (await this.detail(slug)).slug;
@@ -148,13 +149,13 @@ export class DiscoveryService {
     if(!['industries','categories','locations','tags'].includes(group)||!/^[a-z0-9-]{1,160}$/.test(slug))throw new NotFoundException();
     const alias=await this.db.taxonomyAlias.findUnique({where:{path:group+'/'+slug}});
     if(alias)return {redirect:alias.target};
-    const select={description:true,seoTitle:true,seoDescription:true,icon:true};
+    const select={description:true,descriptionRich:true,seoTitle:true,seoDescription:true,icon:true};
     const where={active:true,slug};
     if(group==='industries')return this.db.industry.findFirst({where,select});
     if(group==='categories')return this.db.topic.findFirst({where,select});
     if(group==='tags')return this.db.tag.findFirst({where:{...where,managed:true},select});
     if(!slug.startsWith('city-'))return this.db.region.findFirst({where:{...where,country:'NZ'},select});
-    const [city]=await this.db.$queryRaw<unknown[]>`SELECT c.description,c."seoTitle",c."seoDescription",c.icon
+    const [city]=await this.db.$queryRaw<unknown[]>`SELECT c.description,c."descriptionRich",c."seoTitle",c."seoDescription",c.icon
       FROM "City" c JOIN "Region" cr ON cr.id=c."regionId" WHERE cr.country='NZ' AND cr.active AND c.active AND ${cityKey}=${slug}`;
     return city??null;
   }

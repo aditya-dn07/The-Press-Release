@@ -1,3 +1,4 @@
+import {pasteHTML} from "./rich-clipboard";
 import {test,expect} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
@@ -133,7 +134,10 @@ test('owner previews a draft, publishes FAQs and updates the public banner',asyn
   await expect(page).toHaveURL('/admin');
   const copy='Editorial answers '+randomUUID();
   await page.goto('/admin/pages?page=faqs');
-  await page.getByRole('textbox',{name:'Page content',exact:true}).fill(copy);
+  const editor=page.getByRole('textbox',{name:'Page content',exact:true});
+  await editor.press("Control+a");
+  await pasteHTML(editor,'<p>'+copy+'</p><ul><li><a href="https://example.org/releases">Find local news</a></li></ul>');
+  await expect(editor.locator("ul a")).toHaveText("Find local news");
   // The streamed document may still include a hidden copy. Exercise only
   // the form exposed in the accessibility tree, with strict matching.
   await page.getByRole('button',{name:'Add FAQ category',exact:true}).click();
@@ -145,11 +149,13 @@ test('owner previews a draft, publishes FAQs and updates the public banner',asyn
   expect(await (await page.request.get('/faqs')).text()).not.toContain(copy);
   await page.getByRole('button',{name:'Preview',exact:true}).click();
   await expect(page.getByRole('dialog')).toContainText(copy);
+  await expect(page.getByRole("dialog").locator("ul a")).toHaveAttribute("href","https://example.org/releases");
   await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Publish page'}).click();
   await expect(page.getByRole('status')).toContainText('Published revision');
   await page.goto('/faqs');
   await expect(page.getByText(copy,{exact:true}).filter({visible:true})).toBeVisible();
+  await expect(page.locator(".managed-copy ul a")).toHaveAttribute("rel","noopener noreferrer nofollow ugc");
   await page.getByText('Where can I find announcements?',{exact:true}).filter({visible:true}).click();
   await expect(page.getByText('Explore the latest releases.',{exact:true}).filter({visible:true})).toBeVisible();
   await page.goto('/admin/settings');

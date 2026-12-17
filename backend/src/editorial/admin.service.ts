@@ -1,3 +1,6 @@
+import {plainTextOnly} from "../releases/format.js";
+import {richInput} from '../releases/rich-input.js';
+import {extract} from '../releases/format.js';
 import {auditQuery,reports,subscribers,unsubscribe,inbox} from './operations.js';
 import {catalog,changePlan,editCopy,packageAction,pageKey,writeCopy} from './content.js';
 import { IdentityService } from '../auth/identity.service.js';
@@ -179,15 +182,17 @@ export class AdminService {
       throw error;
     });
   }
-  async guidelines(s:Subject){await this.permissions.require(s,'taxonomy.manage');const doc=await this.db.editorialDocument.findUnique({where:{key:'guidelines'}});return {...doc,history:await this.db.editorialDocumentRevision.findMany({where:{key:'guidelines'},orderBy:{revision:'desc'},take:10,select:{revision:true,body:true,updatedAt:true}})};}
+  async guidelines(s:Subject){await this.permissions.require(s,'taxonomy.manage');const doc=await this.db.editorialDocument.findUnique({where:{key:'guidelines'}});return {...doc,history:await this.db.editorialDocumentRevision.findMany({where:{key:'guidelines'},orderBy:{revision:'desc'},take:10,select:{revision:true,body:true,rich:true,updatedAt:true}})};}
   guidelinesWrite(s:Subject,input:unknown){
-    const d=parse(z.strictObject({revision,body:z.string().trim().min(20).max(20000)}),input);
+    const d=parse(z.strictObject({revision,body:z.string().trim().max(20000).refine(plainTextOnly),rich:richInput("page",20000).optional()})
+      .transform(v=>v.rich?{...v,body:extract(v.rich)}:v).refine(v=>v.body.length>=20),input);
+    const rich=d.rich??Prisma.DbNull;
     return this.write(s,'taxonomy.manage',async tx=>{
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(58201320)::text`;
       const old=await tx.editorialDocument.findUnique({where:{key:'guidelines'}});
       if((old?.revision??0)!==d.revision)throw new ConflictException();
-      const row=await tx.editorialDocument.upsert({where:{key:'guidelines'},create:{key:'guidelines',body:d.body,updatedBy:s.userId},update:{body:d.body,updatedBy:s.userId,revision:{increment:1}}});
-      await tx.editorialDocumentRevision.create({data:{key:row.key,revision:row.revision,body:row.body,updatedBy:s.userId}});
+      const row=await tx.editorialDocument.upsert({where:{key:'guidelines'},create:{key:'guidelines',body:d.body,rich,updatedBy:s.userId},update:{body:d.body,rich,updatedBy:s.userId,revision:{increment:1}}});
+      await tx.editorialDocumentRevision.create({data:{key:row.key,revision:row.revision,body:row.body,rich,updatedBy:s.userId}});
       await tx.auditEvent.create({data:{actor:s.userId,action:'guidelines_updated',oldValues:{revision:old?.revision??0},newValues:{revision:row.revision}}});return row;
     });
   }

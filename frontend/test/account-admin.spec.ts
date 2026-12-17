@@ -197,6 +197,11 @@ test("Administrator creates and edits taxonomy, publishes guidance and suspends 
     const slug = "qa-category-" + randomUUID().slice(0, 8);
     await page.getByLabel("Category name", { exact: true }).fill("QA category");
     await page.getByLabel("Permanent slug").fill(slug);
+    const description=page.getByRole("textbox",{name:"Description",exact:true});
+    await description.fill("Regional sector updates");
+    await description.press("Control+a");
+    await description.press("Control+b");
+    await expect(description.locator("strong")).toHaveText("Regional sector updates");
     await page.getByRole("button", { name: "Add category", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("server confirmed");
     const category = page.getByLabel("Name for " + slug, { exact: true });
@@ -206,6 +211,8 @@ test("Administrator creates and edits taxonomy, publishes guidance and suspends 
     await expect(page.getByRole("status")).toContainText("server confirmed");
     await page.reload();
     await expect(category).toHaveValue("QA category updated");
+    const terms=await (await page.request.get("/api/admin/taxonomy")).json();
+    expect(terms.industry.find((item:{slug:string})=>item.slug===slug)).toMatchObject({description:"Regional sector updates",descriptionRich:{contentFormat:1}});
     await page.locator('details').filter({has:category}).locator('summary').click();
     await page.getByRole('button',{name:'Delete category QA category updated',exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Cancel'}).click();

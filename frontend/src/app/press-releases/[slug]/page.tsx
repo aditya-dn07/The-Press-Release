@@ -1,3 +1,6 @@
+import {convert,extract} from "../../../../../backend/src/releases/format";
+function storyText(r:Detail){return r.bodyRich?r.body??"":extract(convert(r.body??"",true));}
+function description(r:Detail){return r.seoDescription||r.summary||storyText(r).slice(0,170)||r.title;}
 import { permanentRedirect } from "next/navigation";
 import Breadcrumbs from '@/components/Breadcrumbs';
 import ArticleActions from "@/components/ArticleActions";
@@ -13,7 +16,7 @@ export async function generateMetadata({ params }: SlugProps) {
   const result = meta(
     "/press-releases/" + r.slug,
     r.seoTitle||r.title,
-    r.seoDescription||r.summary||r.title,
+    description(r),
     r.isDemo || related.items.some((item) => item.isDemo),
     true,await identity(),
   );
@@ -34,7 +37,7 @@ export async function generateMetadata({ params }: SlugProps) {
     result.twitter = {
       card: "summary_large_image",
       title: r.seoTitle||r.title,
-      description: r.seoDescription||r.summary||r.title,
+      description: description(r),
       images: [{ url: siteUrl(image.url), alt: chosen!.altText }],
     };
   }
@@ -67,7 +70,8 @@ export default async function Release({ params }: SlugProps) {
               "@context": "https://schema.org",
               "@type": "NewsArticle",
               headline: release.title,
-              description: release.seoDescription||release.summary,
+              description: description(release),
+              articleBody:storyText(release),
               datePublished: release.publishedAt,
               mainEntityOfPage: siteUrl("/press-releases/" + release.slug),
               ...(release.media.images.find(
@@ -101,6 +105,7 @@ export default async function Release({ params }: SlugProps) {
           title={release.title}
           summary={release.summary}
           body={release.body}
+          bodyRich={release.bodyRich}
           media={release.media}
         />
       </div>

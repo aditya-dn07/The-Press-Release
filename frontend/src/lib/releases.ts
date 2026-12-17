@@ -1,3 +1,4 @@
+import type {Rich,Suggestion} from "../../../backend/src/releases/format";
 export const articleKey = /^(?=.{1,120}$)[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 export {
   limits,
@@ -17,6 +18,8 @@ export type Draft = {
   slug: string;
   summary: string;
   body: string;
+  bodyRich?: Rich;
+  boilerplateRich?: Rich;
   byline: string;
   location: string;
   seoTitle: string;
@@ -37,7 +40,7 @@ export type Draft = {
   company?: string;
   role?: string;
   organisationStatus?: string;
-  reviews?: {id:string;decision:string;comment:string|null;createdAt:string;version:{number:number}}[];
+  reviews?: {suggestion?:Suggestion|null;id:string;decision:string;comment:string|null;createdAt:string;version:{number:number}}[];
 };
 export type Option = { id: string; name: string; regionId?: string };
 export type Options = {

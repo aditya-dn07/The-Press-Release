@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import RichTextEditor,{formRich} from "./RichTextEditor";
 import Link from "next/link";
 import { request } from "@/lib/reader-client";
 import { statuses, statusLabel } from "@/lib/releases";
@@ -49,6 +50,7 @@ type Data = {
   releaseCounts?: Record<string, number>;
   items?: Item[];
   boilerplate?: string;
+  boilerplateRich?: import("@/lib/releases").Draft["bodyRich"];
   history?: History[];
   rejectionReason?: string | null;
   description?: string;
@@ -505,19 +507,11 @@ export default function ClientPanel({ mode }: { mode: string }) {
             className="contact-fields"
             onSubmit={(e) =>
               submit(e, (f) =>
-                request("client/boilerplate", "PATCH", { text: f.get("text") }),
+                request("client/boilerplate", "PATCH", { text: f.get("text"),rich:formRich(f,"text") }),
               )
             }
           >
-            <label>
-              Company boilerplate
-              <textarea
-                name="text"
-                rows={6}
-                maxLength={1500}
-                defaultValue={data.boilerplate}
-              />
-            </label>
+            <RichTextEditor label="Company boilerplate" name="text" text={data.boilerplate??""} profile="light" limit={1500} value={data.boilerplateRich}/>
             <button disabled={busy}>Save boilerplate</button>
           </form>
         </>

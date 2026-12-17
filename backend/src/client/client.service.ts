@@ -10,7 +10,8 @@ import {
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import { PrismaService } from "../prisma.service.js";
-import type { Prisma, Organisation } from "../generated/prisma/client.js";
+import { extract, type Rich } from "../releases/format.js";
+import { Prisma, type Organisation } from "../generated/prisma/client.js";
 import { PermissionService } from "../permissions/permission.service.js";
 import type { Subject } from "../auth/identity.service.js";
 import { ClientNotifications } from "./notifications.service.js";
@@ -347,6 +348,7 @@ export class ClientService {
           orderBy: { name: "asc" },
         }),
         boilerplate: org.boilerplate,
+        ...(org.boilerplateRich?{boilerplateRich:org.boilerplateRich}:{}),
       };
     });
   }
@@ -396,11 +398,11 @@ export class ClientService {
       });
     });
   }
-  boilerplate(s: Subject, text: string) {
+  boilerplate(s: Subject, {text,rich}: {text:string;rich?:Rich}) {
     return this.mutate(s, false, async (tx, org) => {
       await tx.organisation.update({
         where: { id: org.id },
-        data: { boilerplate: text },
+        data: { boilerplate: rich?extract(rich):text,boilerplateRich:rich??Prisma.DbNull },
       });
       await tx.auditEvent.create({
         data: {

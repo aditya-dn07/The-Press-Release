@@ -19,6 +19,8 @@ const checks = [
 
 export default function ReviewActions({id,status,revision,versionId,assigneeId,administrator,featured,userId,passwordOnlyAdmin,verified}:Props){
   const router=useRouter();
+  const [outcome,setOutcome]=useState("changes");
+  const [quote,setQuote]=useState("");
   const [message,setMessage]=useState('');
   const [saving,setBusy]=useState(false);
   const [refreshing,startRefresh]=useTransition();
@@ -84,10 +86,21 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
       <form className="contact-fields" onSubmit={e=>{
         e.preventDefault();
         const f=new FormData(e.currentTarget);
-        void act('decide',{revision,versionId,action:f.get('action'),comment:f.get('comment')});
+        const replacement=f.get('replacement');
+        void act('decide',{revision,versionId,action:f.get('action'),comment:f.get('comment'),
+          ...(outcome==='changes'&&(quote||replacement)?{suggestion:{quote,replacement}}:{})});
       }}>
         <h3>Other decisions</h3>
-        <label>Review outcome<select name="action"><option value="changes">Request changes</option><option value="reject">Reject release</option><option value="comment">Add internal note</option><option value="escalate">Escalate to Administrator</option></select></label>
+        <label>Review outcome<select name="action" value={outcome} onChange={e=>setOutcome(e.target.value)}><option value="changes">Request changes</option><option value="reject">Reject release</option><option value="comment">Add internal note</option><option value="escalate">Escalate to Administrator</option></select></label>
+        {outcome==="changes"&&<details className="rich-suggestion"><summary>Suggest an inline edit</summary>
+          <p>Select a unique passage in the story or type it here. The publisher decides whether to apply your edit.</p>
+          <button type="button" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+            const selection=window.getSelection()?.toString().trim()??"";
+            if(selection)setQuote(selection);
+          }}>Use selected passage</button>
+          <label>Quoted passage<input maxLength={500} value={quote} onChange={e=>setQuote(e.target.value)}/></label>
+          <label>Suggested replacement<input maxLength={500} name="replacement" required={!!quote}/></label>
+        </details>}
         <label>Reason template<select defaultValue="" onChange={e=>{
           const field=e.currentTarget.form?.elements.namedItem("comment") as HTMLTextAreaElement;
           if(e.target.value)field.value=[field.value,e.target.value].filter(Boolean).join("\n");

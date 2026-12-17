@@ -1,3 +1,5 @@
+import {plainTextOnly} from "../releases/format.js";
+import { richInput } from "../releases/rich-input.js";
 import {
   BadRequestException,
   Body,
@@ -177,7 +179,7 @@ export class ClientController {
   ) {
     return this.client.boilerplate(
       r.subject,
-      parse(z.strictObject({ text: z.string().trim().max(1500) }), b).text,
+      parse(z.strictObject({ text: z.string().trim().max(1500).refine(plainTextOnly), rich:richInput("light",1500).optional() }), b),
     );
   }
   @Get("newsroom") @OwnerOnly() newsroom(@Req() r: ClientRequest) {

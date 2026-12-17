@@ -7,6 +7,10 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
+import RichTextEditor from "./RichTextEditor";
+import ArticleContent from "./ArticleContent";
+import {applySuggestion, convert, extract, countText, type Rich} from "../../../backend/src/releases/format";
+import type {MediaState} from "@/lib/client-media";
 import SharePreview from "./SharePreview";
 import ReleaseMedia from "./ReleaseMedia";
 import { request, ApiError } from "@/lib/reader-client";
@@ -39,6 +43,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     [message, setMessage] = useState("Saved"),
     [fields, setFields] = useState<Record<string, string>>({}),
     [dirty, setDirty] = useState(false),
+    [media,setMedia]=useState<MediaState>(),
     [mediaDirty, setMediaDirty] = useState(false),
     [mediaReady, setMediaReady] = useState(false),
     [mediaBusy, setMediaBusy] = useState(false),
@@ -92,6 +97,20 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     document.addEventListener("click", warn, true);
     return () => document.removeEventListener("click", warn, true);
   }, [dirty, mediaDirty]);
+  useEffect(()=>{
+    if(step!==1&&step!==6)return;
+    let active=true;
+    void request<MediaState>("client/releases/"+initial.id+"/media")
+      .then(data=>{if(active)setMedia(data);})
+      .catch(()=>{if(active)setMessage("Images unavailable. Return to Media to retry.");});
+    return ()=>{active=false;};
+  },[step,initial.id]);
+  function changeRich(key:"body"|"boilerplate",text:string,rich:Rich){
+    failed.current=false;
+    changeNumber.current++;
+    setDraft(d=>({...d,[key]:text,[key+"Rich"]:rich}));
+    setDirty(true);setMessage("Unsaved changes");
+  }
   function update<K extends keyof Draft>(key: K, value: Draft[K]) {
     failed.current = false;
     changeNumber.current++;
@@ -111,12 +130,12 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
       revision: revision.current,
       title: d.title,
       summary: d.summary,
-      body: d.body,
+      ...(d.bodyRich?{bodyRich:d.bodyRich}:{body:d.body}),
       byline: d.byline,
       location: d.location,
       seoTitle: d.seoTitle,
       seoDescription: d.seoDescription,
-      boilerplate: d.boilerplate,
+      ...(d.boilerplateRich?{boilerplateRich:d.boilerplateRich}:{boilerplate:d.boilerplate}),
       contactId: d.contactId,
       industries: d.industries,
       region: d.region,
@@ -355,7 +374,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                 <button
                   type="button"
                   onClick={() => {
-                    const key = name.split(".")[0];
+                    const key = name.split(".")[0].replace(/Rich$/,"");
                     changeStep(
                       (
                         {
@@ -437,6 +456,10 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
           <>
             {field("title", "Headline", limits.headline)}
             {field("summary", "Summary", limits.summary, true)}
+            {!locked&&draft.body.trim()&&<button type="button" onClick={()=>{
+              const copy=draft.bodyRich?draft.body:extract(convert(draft.body,true));
+              update("summary",copy.replace(/\s+/g," ").trim().slice(0,limits.summary));
+            }}>Use story opening as summary</button>}
             {field("byline", "Byline", limits.byline)}
             {field("location", "Location line", limits.location)}
             {field(
@@ -451,36 +474,20 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         )}
         {step === 1 && (
           <>
-            <div className="reader-row story-tools" role="group" aria-label="Story formatting">
-              {[
-                ["Heading","## ",""],["Subheading","### ",""],["Bold","**","**"],["Italic","*","*"],
-                ["Bullet list","- ",""],["Numbered list","1. ",""],["Quote","> ","\n> — Source"],["Link","[","](https://example.org)"],
-              ].map(([name,prefix,suffix])=><button type="button" key={name} disabled={locked||mediaBusy} onClick={()=>{
-                const field=document.getElementById("body") as HTMLTextAreaElement;
-                const {selectionStart:a,selectionEnd:b,value}=field;
-                const selection=value.slice(a,b)||"Text";
-                const block=["Heading","Subheading","Bullet list","Numbered list","Quote"].includes(name);
-                const before=value.slice(0,a)+(block&&a&&!value.slice(0,a).endsWith("\n\n")?"\n\n":"");
-                const selected=block?selection.split("\n").map((line,i)=>(name==="Numbered list"?(i+1)+". ":prefix)+line).join("\n"):prefix+selection;
-                const body=before+selected+suffix+(block&&b<value.length?"\n\n":"")+value.slice(b);
-                if(body.length>limits.bodyCharacters){setMessage("Formatting would exceed the story limit.");return;}
-                update("body",body);requestAnimationFrame(()=>{field.focus();field.setSelectionRange(before.length+prefix.length,before.length+selected.length);});
-              }}>{name}</button>)}
-            </div>
-            {field("body", "Story body", limits.bodyCharacters, true)}
-            <p>
-              {wordCount(draft.body)} words. Use paragraphs, **bold**, *italic*,
-              ## headings, ### subheadings, lists and &gt; quotes with an
-              attribution line. Links: https or mailto only. No HTML or images.
-            </p>
-            <p aria-live="polite">{draft.body.split(/[.!?]+/).some(sentence=>wordCount(sentence)>30)?"Consider splitting sentences longer than 30 words.":wordCount(draft.body)>limits.bodyMax?"Shorten the story to fit the word limit.":wordCount(draft.body)<limits.bodyMin?"Add detail about who, what, where and when.":"The story is within the word limit."}</p>
+            {draft.status==="ChangesRequested"&&initial.reviews?.filter(r=>r.suggestion&&r.version.number===draft.versions[0]?.number).map(r=>{
+              const proposed=applySuggestion(draft.bodyRich??convert(draft.body,true),r.suggestion!);
+              return <aside className="notice" key={r.id}><h4>Suggested edit · Version {r.version.number}</h4>
+                <p>{r.comment}</p><p><del>{r.suggestion!.quote}</del> → <ins>{r.suggestion!.replacement}</ins></p>
+                {proposed?<button type="button" disabled={mediaBusy||conflict} onClick={()=>changeRich("body",extract(proposed),proposed)}>Apply suggestion to draft</button>:
+                  <p>The quoted passage has changed. Review your current wording before resubmitting.</p>}</aside>;
+            })}
+            <RichTextEditor id="body" label="Story body" profile="story" limit={limits.bodyCharacters} images={media?.images}
+              disabled={locked||mediaBusy} text={draft.body} value={draft.bodyRich} error={fields.body??fields.bodyRich}
+              onChange={(text,rich)=>changeRich("body",text,rich)}/>
             {select("contactId", "Company contact", contacts)}
-            {field(
-              "boilerplate",
-              "Company boilerplate",
-              limits.boilerplate,
-              true,
-            )}
+            <RichTextEditor id="boilerplate" label="Company boilerplate" profile="light" limit={limits.boilerplate}
+              disabled={locked||mediaBusy} text={draft.boilerplate} value={draft.boilerplateRich} error={fields.boilerplate??fields.boilerplateRich}
+              onChange={(text,rich)=>changeRich("boilerplate",text,rich)}/>
             <p>Contact and boilerplate stay private.</p>
           </>
         )}
@@ -590,7 +597,10 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         {step === 6 && (
           <>
             <h4>{draft.title || "Untitled release"}</h4>
-            <p>{wordCount(draft.body)} words · {draft.company}</p>
+            <p>{draft.bodyRich?countText(draft.body):wordCount(draft.body)} words · {draft.company}</p>
+            <details className="rich-preview"><summary>Preview current story</summary>
+              <ArticleContent title={draft.title||"Untitled release"} summary={draft.summary} body={draft.body} bodyRich={draft.bodyRich} media={media}/>
+            </details>
             {editable(draft.status) && (owner
               ? <p>Review the saved article and confirm all four declarations. Saving a draft alone does not send it to the review queue.</p>
               : <p>Only the publisher owner can submit this article for review.</p>)}

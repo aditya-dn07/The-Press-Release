@@ -1,0 +1,80 @@
+/* Shared typography for the editor canvas, review, public articles and previews. */
+.rich-copy,.rich-editor,.rich-preview,.rich-surface,.rich-toolbar{min-width:0;max-width:100%;box-sizing:border-box}
+.rich-copy{--ink:#152d43;--muted:#475f72;--rule:#cad6e0;--tint:#f0f5fa;--accent:#124f9c;
+  color:var(--ink);font-size:1rem;line-height:1.72;overflow-wrap:anywhere;text-align:left}
+.rich-copy :is(p,li,h2,h3,h4,blockquote,td,th),.press-main .rich-copy :is(p,li,h2,h3,h4,blockquote,td,th){color:inherit}
+.rich-copy :is(p,ul,ol,blockquote,figure){margin:.75em 0}
+.rich-copy>:first-child{margin-top:0}
+.rich-copy>:last-child{margin-bottom:0}
+.rich-copy :is(h2,h3,h4){font-family:var(--font-display,Georgia,serif);font-weight:700;line-height:1.23;letter-spacing:-.018em;color:inherit;margin:1.5em 0 .65em}
+.rich-copy h2{font-size:1.75em}.rich-copy h3{font-size:1.38em}.rich-copy h4{font-size:1.1em}
+.rich-copy :is(ul,ol){padding-inline-start:1.55em;display:block}
+.rich-copy ul{list-style:disc}.rich-copy ol{list-style:decimal}.rich-copy ul ul{list-style:circle}
+.rich-copy li{display:list-item;margin:.25em 0}.rich-copy li>p,.rich-copy li>ul,.rich-copy li>ol{margin:0}
+.rich-copy blockquote{padding:.3em 1.2em;border-inline-start:4px solid var(--accent);background:var(--tint);font-size:1.08em}
+.rich-copy code{background:var(--tint);border:1px solid var(--rule);padding:.1em .28em;border-radius:4px;font: .9em ui-monospace,monospace}
+.rich-copy hr{border:0;border-top:1px solid var(--rule);margin:1.7em 0}
+.rich-copy a,.press-main .rich-copy a{color:var(--accent);text-decoration:underline;text-underline-offset:.17em}
+.rich-copy figure{max-width:100%;margin:1.6rem 0}
+.rich-copy figure img,.story .rich-copy .release-image{display:block;max-width:100%;width:auto;height:auto;max-height:none;border-radius:6px}
+.rich-copy figure figcaption{color:var(--muted);font-size:.87rem;line-height:1.5;margin:.5em 0}
+.rich-scroll{max-width:100%;scroll-margin-top:12rem;overflow:auto;margin:1.4em 0;overscroll-behavior-inline:contain}
+.rich-copy table,.press-main .rich-copy table{border-collapse:collapse;width:100%;min-width:0;table-layout:auto;margin:0;font-size:.95rem;line-height:1.5;color:inherit}
+.rich-copy :is(td,th),.press-main .rich-copy :is(td,th){display:table-cell;position:relative;background:transparent;vertical-align:top;min-width:7rem;text-align:left;border:1px solid var(--rule);padding:.65em .85em;color:inherit}
+.rich-copy tr,.press-main .rich-copy tr{display:table-row}
+.rich-copy tbody,.press-main .rich-copy tbody{display:table-row-group}
+.rich-copy th,.press-main .rich-copy th{background:var(--tint);font-weight:700}
+.rich-copy :is(td,th)>p{margin:0;font-size:inherit}
+.rich-copy .selectedCell:after{background:#255ad222;content:"";position:absolute;inset:0;pointer-events:none}
+.rich-diff{display:block;padding:8px 12px;border-inline-start:3px solid}
+del.rich-diff{background:#fff2ed;color:#85250e}ins.rich-diff{background:#ebfaf3;color:#115233}
+.rich-suggestion,.rich-preview{padding:12px;border:1px solid #cad6e0;border-radius:8px}
+.rich-suggestion summary,.rich-preview summary{cursor:pointer;font-weight:600}
+.rich-editor,.rich-loading{width:100%;color:#142b42;background:white;align-self:start;min-inline-size:0}
+.rich-editor{display:block;container-type:inline-size}
+.rich-label,.rich-info{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.rich-label{font-size:.94rem;font-weight:600;min-height:36px;margin-bottom:6px}
+.rich-editor .rich-toolbar,.rich-table-tools{display:flex;align-items:center;flex-direction:row;flex-wrap:wrap;gap:3px}
+.rich-toolbar{background:#f5f8fc;position:sticky;top:76px;z-index:3;padding:6px;border:1px solid #acbfd2;border-radius:9px 9px 0 0}
+.rich-table-tools{width:100%;border-top:1px solid #c1d2e1;padding-top:6px;margin-top:4px}
+body .rich-editor .rich-toolbar :is(button,select),body .rich-editor .rich-label button,body .rich-editor .rich-panel button{
+  display:inline-flex;justify-content:center;align-items:center;width:auto;max-width:100%;flex:0 0 auto;min-width:34px;min-height:36px;height:auto;
+  border:1px solid transparent;border-radius:5px;background:transparent;color:#18334b;box-shadow:none;cursor:pointer;
+  margin:0;padding:5px 8px;font:500 14px/1.3 var(--font-news,sans-serif);letter-spacing:normal;text-transform:none;white-space:normal
+}
+body .rich-editor .rich-toolbar select{border-color:#c2d0df;background:white;margin-inline-end:3px;appearance:auto;max-width:100%}
+body .rich-editor .rich-label button{font-size:13px;color:#154e98;text-decoration:underline;padding-inline:2px}
+body .rich-editor button:is(:hover,[aria-pressed=true]):enabled{background:#dce9ff;color:#113d84;border-color:#91afe3}
+body .rich-editor .rich-toolbar button:disabled{opacity:1;color:#526576;background:#e8edf3;cursor:default}
+body .rich-editor .rich-toolbar button:disabled:hover{background:#e8edf3;color:#526576}
+body .rich-editor :is(button,input,select,textarea):focus-visible,.rich-scroll:focus-visible,.rich-input:focus{
+  outline:3px solid #2057bd;outline-offset:2px;z-index:1
+}
+.rich-editor .rich-surface{display:block;border:1px solid #acbfd2;border-top:0;border-radius:0 0 9px 9px}
+.rich-editor .rich-input{width:100%;--default-cell-min-width:7rem;min-height:12rem;padding:clamp(12px,3cqi,28px);border-radius:0 0 9px 9px;white-space:pre-wrap;cursor:text}
+.rich-editor.rich-light .rich-input{min-height:7rem}
+.rich-editor.rich-story .rich-input{min-height:20rem}
+.rich-editor .rich-input[contenteditable=false]{background:#f6f8fb;cursor:default}
+.rich-info{font-size:13px;line-height:1.55;color:#415a70;margin-top:8px;overflow-wrap:anywhere}
+.rich-info span:empty{display:none}
+.rich-editor .rich-panel{margin:auto;max-width:min(420px,94vw);width:100%;padding:20px;border:1px solid #b9ccdf;background:white;color:#142b42;max-height:90dvh;border-radius:14px;overflow:auto;box-shadow:0 18px 80px #0c224839}
+.rich-panel::backdrop{background:#10234066}
+.rich-panel h3{margin:0 0 12px}
+.rich-panel label{display:grid;gap:5px;margin-bottom:12px}
+body .rich-editor .rich-panel :is(input,textarea){width:100%;min-height:44px;background:#fff;color:#142b42;border:1px solid #9bafc4;border-radius:6px;padding:9px}
+body .rich-editor .rich-panel button{margin:8px 6px 0 0;background:#eef4fa;overflow-wrap:anywhere;min-height:42px}
+body .rich-editor .rich-panel button[data-apply]{background:#164a9c;color:white}
+@media(max-width:700px){.rich-toolbar{top:60px}body .rich-editor .rich-toolbar :is(button,select){min-height:40px;min-width:38px}}
+@media(prefers-reduced-motion:reduce){.rich-editor *,.rich-copy *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(prefers-color-scheme:dark){
+  .rich-copy:not(.rich-input){--ink:#e8f1fc;--muted:#c4d5ea;--rule:#637893;--tint:#213750;--accent:#aacfff;background:#122338;border-radius:8px;padding:1rem}
+}
+@media print{
+  .rich-editor .rich-toolbar,.rich-editor .rich-label,.rich-editor .rich-info{display:none!important}
+  .rich-copy,.rich-copy:not(.rich-input){--ink:black;--accent:black;--muted:#333;--tint:white;--rule:#888;background:white;color:black;padding:0}
+  .rich-scroll,.rich-input{overflow:visible}
+  .press-main .rich-copy table{table-layout:fixed;display:table;font-size:9pt}
+  .press-main .rich-copy :is(td,th){min-width:0;padding:3pt}
+  .rich-copy tr,.rich-copy figure{break-inside:avoid}
+}
+.rich-diff a::after{content:" (" attr(href) ")";font-size:.88em;overflow-wrap:anywhere}

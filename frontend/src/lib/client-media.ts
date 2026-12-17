@@ -1,5 +1,6 @@
 import type { ImageVariant } from "./media-types";
 export type ClientImage = {
+  publicId: string;
   id: string;
   altText: string;
   caption: string;

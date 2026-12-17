@@ -1,3 +1,6 @@
+import { Prisma } from "../generated/prisma/client.js";
+import { cleanRich, extract } from "../releases/format.js";
+import { checkImages } from "../releases/rich-input.js";
 import { ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma.service.js';
@@ -60,8 +63,10 @@ export class PublicationService {
       }
       const snapshot=object(version.snapshot),content=object(snapshot.content),seo=object(snapshot.seo);
       if(typeof content.title!=='string'||typeof content.body!=='string')throw new ConflictException('Incomplete approved snapshot');
+      const rich=content.bodyRich?cleanRich(content.bodyRich,"story",30000):null;
+      if(rich)await checkImages(tx,r,rich);
       const url=readConfig(process.env).frontendUrl+'/press-releases/'+r.slug;
-      await tx.release.update({where:{id:r.id},data:{status:'Published',publishedAt:clock.now,publishedVersionId:version.id,publicationUrl:url,revision:{increment:1},title:content.title,summary:typeof content.summary==='string'?content.summary:null,body:content.body,byline:typeof content.byline==='string'?content.byline:null,seoTitle:typeof seo.title==='string'?seo.title:null,seoDescription:typeof seo.description==='string'?seo.description:null}});
+      await tx.release.update({where:{id:r.id},data:{status:'Published',publishedAt:clock.now,publishedVersionId:version.id,publicationUrl:url,revision:{increment:1},title:content.title,summary:typeof content.summary==='string'?content.summary:null,contentFormat:rich?1:0,bodyRich:rich??Prisma.DbNull,body:rich?extract(rich):content.body,byline:typeof content.byline==='string'?content.byline:null,seoTitle:typeof seo.title==='string'?seo.title:null,seoDescription:typeof seo.description==='string'?seo.description:null}});
       const categories={industries:(await tx.releaseIndustry.findMany({where:{releaseId:r.id},include:{industry:{select:{name:true,slug:true}}}})).map(x=>x.industry),locations:(await tx.releaseRegion.findMany({where:{releaseId:r.id},include:{region:{select:{name:true,slug:true}}}})).map(x=>x.region)};
       await tx.ownedReceipt.create({data:{releaseId:r.id,organisationId:r.organisationId,versionId:version.id,url,publishedAt:clock.now,status:'Published',categories,newsroom:r.organisation.newsroomActive&&!r.organisation.newsroomSuspended&&r.organisation.slug?readConfig(process.env).frontendUrl+'/newsroom/'+r.organisation.slug:null}});
       await tx.publishJob.update({where:{id:jobId},data:{state:'completed',attempts:{increment:1},error:null}});

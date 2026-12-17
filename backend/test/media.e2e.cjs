@@ -111,6 +111,30 @@ afterAll(async () => {
     }
   }
 });
+it("binds inline images to one release and organisation, requires alt and protects placed assets",async()=>{
+  const {doc,p}=require("./rich-payloads.cjs");
+  const image=(await upload()).images[0];
+  const bodyRich=doc(p("Local report"),{type:"image",attrs:{ref:image.publicId}});
+  const write=(row,actor=a)=>call("client/releases/"+row.id,"PATCH",{revision:row.revision,bodyRich},actor);
+  expect((await write(r)).status).toBe(400);
+  await patch("/"+image.id,{altText:"The local team",caption:"Launch",credit:"Studio"});
+  const second=await json("client/releases","POST",{},a,201);
+  expect((await write(second)).status).toBe(400);
+  const b=await user();
+  await json("client/start","POST",{name:"Foreign organisation",acceptTerms:true},b,201);
+  const foreign=await json("client/releases","POST",{},b,201);
+  expect((await write(foreign,b)).status).toBe(400);
+  expect((await write(r,b)).status).toBe(404);
+  const ok=await write(r);
+  expect(ok.status).toBe(200);
+  const saved=await ok.json();
+  expect(saved.body).toBe("Local report");
+  expect(saved.bodyRich.doc.content[1].attrs.ref).toBe(image.publicId);
+  expect((await call(route("/"+image.id),"DELETE",{revision:saved.revision})).status).toBe(409);
+  expect((await call(route("/"+image.id),"PATCH",{revision:saved.revision,altText:""})).status).toBe(409);
+  const duplicate=await json("client/releases/"+r.id+"/duplicate","POST",{},a,201);
+  expect(duplicate.bodyRich.doc.content.map(n=>n.type)).toEqual(["paragraph"]);
+});
 afterEach(async () => {
   if (base) await f.stopApi(base);
 });
@@ -142,6 +166,7 @@ it("stores only processed variants with opaque keys and serves them privately wi
     "hero",
     "id",
     "position",
+    "publicId",
     "variants",
   ]);
   const row = (

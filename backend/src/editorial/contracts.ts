@@ -12,6 +12,7 @@ export const revision = z.number().int().nonnegative();
 export const checklist = z.strictObject({ accuracy: z.boolean(), rights: z.boolean(), safety: z.boolean(), classification: z.boolean() });
 export const decisionInput = z.strictObject({
   revision, versionId: uuid, action: z.enum(['approve','changes','reject','comment','escalate','reopen']),
+  suggestion:z.strictObject({quote:z.string().trim().min(1).max(500),replacement:z.string().trim().min(1).max(500).regex(/^[^<>\r\n]+$/)}).optional(),
   comment: z.string().trim().max(2000).default(''), checklist: checklist.optional(),
 });
 export const queueInput = z.strictObject({

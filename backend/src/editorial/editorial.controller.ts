@@ -19,6 +19,11 @@ export class EditorialController {
     const d=parse(z.strictObject({revision,assigneeId:uuid}),body);return this.reviews.assign(r.subject,parse(uuid,id),d.revision,d.assigneeId);
   }
   @Post('releases/:id/decide') @HttpCode(200) @RequirePermission('release.review') decide(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){return this.reviews.decide(r.subject,parse(uuid,id),body);}
+  @Get('articles/:id/media/:assetId/hero') @RequirePermission('article.manage')
+  async articleImage(@Req()r:AuthRequest,@Param('id')id:string,@Param('assetId')assetId:string,@Res()res:ServerResponse){
+    const file=await this.reviews.file(r.subject,parse(uuid,id),null,parse(uuid,assetId),'hero');
+    res.writeHead(200,{'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});res.end(file.bytes);
+  }
   @Get('releases/:id/versions/:versionId/media/:assetId/:variant') @RequirePermission('release.review') async media(@Req()r:AuthRequest,@Param('id')id:string,@Param('versionId')versionId:string,@Param('assetId')assetId:string,@Param('variant')variant:string,@Res()res:ServerResponse){
     const file=await this.reviews.file(r.subject,parse(uuid,id),parse(uuid,versionId),parse(uuid,assetId),variant);
     res.writeHead(200,{'Content-Type':file.mime,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"});res.end(file.bytes);

@@ -1,3 +1,5 @@
+import { cleanRich, countText, extract, withoutImages } from "./format.js";
+import { checkImages, projected } from "./rich-input.js";
 import { releaseBudget } from "./budget.js";
 import { MediaService } from "../media/media.service.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
@@ -68,6 +70,8 @@ export class ReleaseService {
       slug: r.slug,
       summary: r.summary ?? "",
       body: r.body ?? "",
+      ...(r.bodyRich?{bodyRich:r.bodyRich,contentFormat:r.contentFormat}:{}),
+      ...(r.boilerplateRich?{boilerplateRich:r.boilerplateRich}:{}),
       byline: r.byline ?? "",
       location: r.location ?? "",
       seoTitle: r.seoTitle ?? "",
@@ -171,7 +175,7 @@ export class ReleaseService {
         company: org.name,
         role: m.role,
         organisationStatus: org.verificationStatus,
-        reviews: await tx.reviewRecord.findMany({where:{releaseId:row.id,organisationId:org.id,decision:{in:['approve','changes','reject','client_response']}},orderBy:{createdAt:'asc'},select:{id:true,decision:true,comment:true,createdAt:true,version:{select:{number:true}}}}),
+        reviews: await tx.reviewRecord.findMany({where:{releaseId:row.id,organisationId:org.id,decision:{in:['approve','changes','reject','client_response']}},orderBy:{createdAt:'asc'},select:{id:true,decision:true,comment:true,suggestion:true,createdAt:true,version:{select:{number:true}}}}),
       };
     });
   }
@@ -271,6 +275,7 @@ export class ReleaseService {
           slug: await allocateSlug(tx, org.name, ""),
           language: "en-NZ",
           boilerplate: org.boilerplate,
+          boilerplateRich: org.boilerplateRich ?? Prisma.DbNull,
         },
         include: joins,
       });
@@ -356,6 +361,7 @@ export class ReleaseService {
         ...fields
       } = p;
       void revision;
+      if(fields.bodyRich)await checkImages(tx,r,fields.bodyRich);
       let slug = fields.slug;
       if (slug && slug !== r.slug) {
         slug = await allocateSlug(tx, org.name, p.title ?? r.title, r, slug);
@@ -367,6 +373,7 @@ export class ReleaseService {
         where: { id },
         data: {
           ...fields,
+          ...projected(fields),
           ...(slug ? { slug } : {}),
           revision: { increment: 1 },
           ...(contactId !== undefined ? { selectedContactId: contactId } : {}),
@@ -436,13 +443,17 @@ export class ReleaseService {
     return this.db.$transaction(async (tx) => {
       const { row: r, org } = await this.scoped(tx, s, id);
       await this.capacity(tx, org.id);
+      const rich=r.bodyRich?withoutImages(cleanRich(r.bodyRich,"story",limits.bodyCharacters)):null;
       const copy = await tx.release.create({
         data: {
           organisationId: org.id,
           title: r.title,
           slug: await allocateSlug(tx, org.name, r.title),
           summary: r.summary,
-          body: r.body,
+          body: rich?extract(rich):r.body,
+          bodyRich: rich??Prisma.DbNull,
+          contentFormat: rich?1:0,
+          boilerplateRich: r.boilerplateRich??Prisma.DbNull,
           language: "en-NZ",
           byline: r.byline,
           location: r.location,
@@ -565,12 +576,12 @@ export class ReleaseService {
         const checked = patchFields.safeParse({
           title: saved.title,
           summary: saved.summary,
-          body: saved.body,
+          ...(saved.bodyRich?{bodyRich:saved.bodyRich}:{body:saved.body}),
           byline: saved.byline,
           location: saved.location,
           seoTitle: saved.seoTitle,
           seoDescription: saved.seoDescription,
-          boilerplate: saved.boilerplate,
+          ...(saved.boilerplateRich?{boilerplateRich:saved.boilerplateRich}:{boilerplate:saved.boilerplate}),
           slug: saved.slug,
           industries: saved.industries,
           region: saved.region,
@@ -585,7 +596,9 @@ export class ReleaseService {
               checked.error.issues.map((i) => [i.path.join("."), i.message]),
             );
         if (!r.title.trim()) fields.title = "Headline is required.";
-        const words = wordCount(r.body ?? "");
+        const rich=checked.success?checked.data.bodyRich:undefined;
+        if(rich)await checkImages(tx,r,rich);
+        const words = rich ? countText(extract(rich)) : wordCount(r.body ?? "");
         if (words < limits.bodyMin || words > limits.bodyMax)
           fields.body = "Body must contain 50 to 800 words.";
         if (
@@ -641,7 +654,8 @@ export class ReleaseService {
                 content: {
                   title: content.title,
                   summary: content.summary,
-                  body: content.body,
+                  body: rich?extract(rich):content.body,
+                  ...(rich?{bodyRich:rich,contentFormat:1}:{}),
                   byline: content.byline,
                   location: content.location,
                   language: "en-NZ",
@@ -667,6 +681,7 @@ export class ReleaseService {
                   phone: contact!.phone,
                 },
                 boilerplate: r.boilerplate,
+                ...(r.boilerplateRich?{boilerplateRich:r.boilerplateRich}:{}),
                 declaration: {
                   version: declarationVersion,
                   user: s.userId,

@@ -1,3 +1,6 @@
+import {plainTextOnly} from "../releases/format.js";
+import {richInput} from '../releases/rich-input.js';
+import {extract} from '../releases/format.js';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { Prisma } from '../generated/prisma/client.js';
@@ -9,7 +12,7 @@ type Tx=Prisma.TransactionClient;
 const slug=z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120);
 export const termInput=z.strictObject({
   kind:kinds,id:uuid.optional(),name:z.string().trim().min(1).max(120),slug,regionId:uuid.optional(),
-  description:z.string().trim().max(1000).optional(),seoTitle:z.string().trim().max(70).optional(),
+  descriptionRich:richInput("light",1000).optional(),description:z.string().trim().max(1000).refine(plainTextOnly).optional(),seoTitle:z.string().trim().max(70).optional(),
   seoDescription:z.string().trim().max(170).optional(),sortOrder:z.number().int().min(0).max(1000000).optional(),
   icon:z.enum(['','building','book','location','layers','file','grid','archive']).optional(),
   active:z.boolean().optional(),
@@ -72,7 +75,9 @@ async function validatePaths(tx:Tx){
 }
 export async function saveTerm(tx:Tx,d:z.infer<typeof termInput>){
   await lockTerms(tx);
-  const {kind,id,regionId,...fields}=d;
+  const {kind,id,regionId,descriptionRich,...data}=d;
+  const fields={...data,...(descriptionRich?{description:extract(descriptionRich),descriptionRich}:
+    data.description!==undefined?{descriptionRich:Prisma.DbNull}:{})};
   const old=id?(await terms(tx,kind,true)).find(t=>t.id===id):undefined;
   if(id&&!old)throw new NotFoundException();
   if(old?.mergedInto)throw new ConflictException();

@@ -1,3 +1,4 @@
+import { richInput } from "./rich-input.js";
 import { z } from "zod";
 import { limits, contentError, aucklandToUtc } from "./format.js";
 import { slug, reserved } from "../client/contracts.js";
@@ -10,6 +11,8 @@ export const patchFields = z
   .strictObject({
     title: text(limits.headline),
     summary: text(limits.summary),
+    bodyRich: richInput("story", limits.bodyCharacters),
+    boilerplateRich: richInput("light", limits.boilerplate),
     body: z
       .string()
       .max(limits.bodyCharacters)

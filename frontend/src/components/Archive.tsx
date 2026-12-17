@@ -1,3 +1,5 @@
+import RichCopy from "./RichCopy";
+import type {Rich} from "../../../backend/src/releases/format";
 import Breadcrumbs from './Breadcrumbs';
 import Icon from "./Icon";
 import Link from "next/link";
@@ -16,7 +18,7 @@ function near(a:string,b:string){
   return a.length>b.length?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i);
 }
 
-export default async function Archive({title,intro,icon,path,query,fixed={},filterForm=false,feed}:{title:string;intro?:string;icon?:string;path:string;query:Query;fixed?:Record<string,string>;filterForm?:boolean;feed?:string}) {
+export default async function Archive({title,intro,introRich,icon,path,query,fixed={},filterForm=false,feed}:{title:string;intro?:string;introRich?:Rich;icon?:string;path:string;query:Query;fixed?:Record<string,string>;filterForm?:boolean;feed?:string}) {
   let data: Results;
   const selected=parameters({...query,...fixed});
   try { data=await api<Results>(path==="/featured"?"featured":"releases",selected); }
@@ -30,7 +32,7 @@ export default async function Archive({title,intro,icon,path,query,fixed={},filt
   const suggestion=!data.items.length&&keyword?[...industries,...places,...topics,...tags].find(term=>near(keyword.toLowerCase(),term.name.toLowerCase())):null;
   const showSamples=path==='/press-releases'&&!selected.size&&!data.items.length&&(await api<{demo:boolean}>('edition')).demo;
   return <PublicPage trail={<Breadcrumbs title={title} path={path}/>} title={title}>
-    {(intro||icon)&&<p>{icon&&<Icon name={icon}/>} {intro}</p>}
+    {icon&&<Icon name={icon}/>}{intro&&<RichCopy profile="light" rich={introRich} text={intro}/>}
     {expanded && <form className="archive-filters" action={path}>
       <label>Keywords<input name="q" type="search" maxLength={160} defaultValue={selected.get("q")??""}/></label>
       {(["industry","region","city"] as const).filter(key=>!fixed[key]).map(key=><label key={key}>{key==="industry"?"Industry":key==="city"?"City":"Region"}

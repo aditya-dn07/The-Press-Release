@@ -1,11 +1,13 @@
 "use client";
 import {useState} from 'react';
 import {ConfirmDialog, Drawer} from './AdminUI';
+import RichTextEditor,{formRich} from "./RichTextEditor";
+import type {Rich} from "../../../backend/src/releases/format";
 import Icon from './Icon';
 
 const kinds=['industry','region','city','topic','tag'] as const;
 type Kind=typeof kinds[number];
-type Term={id:string;name:string;slug:string;active:boolean;count:number;regionId?:string;description:string;seoTitle:string;seoDescription:string;icon:string;sortOrder:number};
+type Term={id:string;name:string;slug:string;active:boolean;count:number;regionId?:string;description:string;descriptionRich?:Rich;seoTitle:string;seoDescription:string;icon:string;sortOrder:number};
 export type Terms=Record<Kind,Term[]> & {slugEditing:boolean};
 const labels={industry:'Industries',region:'Regions',city:'Cities',topic:'Categories (topics)',tag:'Tags'};
 type Props={data:Terms;busy:boolean;error:string;act:(path:string,method:string,body:unknown,success?:string)=>Promise<unknown>};
@@ -14,7 +16,7 @@ function slugify(name:string){
 }
 function Metadata({term}:{term?:Term}){
   return <>
-    <label>Description<textarea name="description" defaultValue={term?.description} maxLength={1000}/></label>
+    <RichTextEditor label="Description" profile="light" name="description" text={term?.description??""} value={term?.descriptionRich} limit={1000}/>
     <label>SEO title<input name="seoTitle" defaultValue={term?.seoTitle} maxLength={70}/></label>
     <label>SEO description<textarea name="seoDescription" defaultValue={term?.seoDescription} maxLength={170}/></label>
     <label>Icon<select name="icon" defaultValue={term?.icon}><option value="">No icon</option>
@@ -25,24 +27,25 @@ function Metadata({term}:{term?:Term}){
 }
 function values(form:HTMLFormElement){
   const data=new FormData(form);
-  return {...Object.fromEntries(data),active:data.has('active'),sortOrder:Number(data.get('sortOrder'))};
+  return {...Object.fromEntries(data),descriptionRich:formRich(data,'description'),active:data.has('active'),sortOrder:Number(data.get('sortOrder'))};
 }
 export default function Taxonomy({data,busy,act,error}:Props){
   const [kind,setKind]=useState<Kind>('industry'),[slug,setSlug]=useState(''),[manual,setManual]=useState(false);
   const [edit,setEdit]=useState<{k:Kind;row:Term}|null>(null),[search,filter]=useState('');
   const [confirm,setConfirm]=useState<{k:Kind;row:Term;target?:Term}|null>(null);
+  const [generation,reset]=useState(0);
   const path='admin/taxonomy';
   return <div className="admin-section-split admin-taxonomy-layout">
     <div className="admin-form-card"><h3>Add a category</h3>
       <form className="contact-fields" onSubmit={async e=>{
         e.preventDefault();const form=e.currentTarget;
-        if(await act(path,'POST',values(form))){form.reset();setManual(false);setSlug('');setKind('industry');}
+        if(await act(path,'POST',values(form))){form.reset();reset(x=>x+1);setManual(false);setSlug('');setKind('industry');}
       }}>
         <label>Category type<select name="kind" value={kind} onChange={e=>setKind(e.target.value as Kind)}>{kinds.map(k=><option key={k} value={k}>{k==='topic'?'Category (topic)':k}</option>)}</select></label>
         <label>Category name<input name="name" required maxLength={120} placeholder="e.g. Technology" onChange={e=>{if(!manual)setSlug(slugify(e.target.value));}}/></label>
         <label>Permanent slug<input name="slug" value={slug} onChange={e=>{setManual(!!e.target.value);setSlug(e.target.value);}} pattern="[a-z0-9]+(-[a-z0-9]+)*" required maxLength={120}/></label>
         {kind==='city'&&<label>Region for a new city<select name="regionId" required><option value="">Choose a region</option>{data.region.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>}
-        <Metadata/><button disabled={busy}>Add category</button>
+        <Metadata key={generation}/><button disabled={busy}>Add category</button>
       </form>
     </div>
     <div className="admin-category-list">

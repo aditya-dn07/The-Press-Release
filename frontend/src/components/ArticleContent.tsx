@@ -1,22 +1,26 @@
-import "server-only";
+import RichCopy from "./RichCopy";
+import {imageRefs,type Rich} from "../../../backend/src/releases/format";
 import Image from "next/image";
 import type { PublicImage } from "@/lib/media-types";
-import { renderBody } from "../../../backend/src/releases/format";
 export default function ArticleContent({
   title,
   summary,
   body,
+  bodyRich,
   media,
 }: {
   title: string;
   summary: string | null;
   body: string | null;
+  bodyRich?:Rich;
   media?: {
     images: (PublicImage | (Omit<PublicImage, "publicId"> & { id: string }))[];
     videoUrl: string | null;
   };
 }) {
-  const hero = media?.images.find((i) => i.hero);
+  const used=new Set(bodyRich?imageRefs(bodyRich):[]);
+  const remaining=media?.images.filter(i=>!("publicId" in i&&used.has(i.publicId)));
+  const hero = remaining?.find((i) => i.hero);
   const figure = (
     image: PublicImage | (Omit<PublicImage, "publicId"> & { id: string }),
     eager = false,
@@ -48,13 +52,11 @@ export default function ArticleContent({
     <article aria-label={title} className="story">
       {hero ? (
         figure(hero, true)
-      ) : (
-        <div className="press-placeholder story-art" aria-hidden="true" />
-      )}
+      ) : !used.size&&<div className="press-placeholder story-art" aria-hidden="true" />}
       <p className="press-intro">{summary}</p>
-      <div dangerouslySetInnerHTML={{ __html: renderBody(body ?? "") }} />
-      {media?.images.some(i=>!i.hero)&&<section className="story-gallery" aria-label="Media gallery">
-        {media.images.filter(i=>!i.hero).map(i=>figure(i))}
+      <RichCopy text={body??""} rich={bodyRich} profile="story" images={media?.images}/>
+      {remaining?.some(i=>!i.hero)&&<section className="story-gallery" aria-label="Media gallery">
+        {remaining.filter(i=>!i.hero).map(i=>figure(i))}
       </section>}
       {media?.videoUrl && (
         <p>

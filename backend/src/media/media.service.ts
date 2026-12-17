@@ -1,3 +1,4 @@
+import { cleanRich, imageRefs } from "../releases/format.js";
 import { effectivePlan } from "../releases/entitlements.js";
 import { releaseBudget } from "../releases/budget.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
@@ -101,6 +102,7 @@ export class MediaService {
       socialImageAssetId: r.socialImageAssetId,
       images: rows.map((x) => ({
         id: x.assetId,
+        publicId: x.asset.publicId,
         altText: x.altText,
         caption: x.caption,
         credit: x.credit,
@@ -306,6 +308,11 @@ export class MediaService {
         })),
       };
       let cleanup: string[] = [];
+      if (r.bodyRich && (action==="delete" || (action==="metadata"&&!p.altText?.trim()))) {
+        const asset=rows.find(x=>x.assetId===p.assetId)?.asset;
+        if(asset && imageRefs(cleanRich(r.bodyRich,"story",30000)).includes(asset.publicId))
+          throw error("image_in_story","Remove the image from the story before deleting it or clearing its alt text.",409);
+      }
       if (action === "metadata")
         await tx.releaseMedia.update({
           where: { releaseId_assetId: { releaseId: id, assetId: p.assetId! } },
@@ -460,6 +467,8 @@ export class MediaService {
       images: rows.map((x) => ({
         assetId: x.assetId,
         publicId: x.asset.publicId,
+        width: variants(x.asset).hero?.width,
+        height: variants(x.asset).hero?.height,
         altText: x.altText,
         caption: x.caption,
         credit: x.credit,

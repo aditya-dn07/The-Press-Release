@@ -747,3 +747,30 @@ it("accepts the exact configured field boundaries and rejects each overflow befo
   );
   expect(submitted.versions).toHaveLength(1);
 });
+it("counts extracted words, permits Contributor draft writes and freezes the exact Owner submission",async()=>{
+  const {doc,p,link}=require("./rich-payloads.cjs");
+  const b=await user();
+  await f.db.query('INSERT INTO organisation_membership("organisationId","userId",role) VALUES ($1,$2,$3)',[org.id,b.id,"client_contributor"]);
+  let r=await create();
+  const path="client/releases/"+r.id;
+  const submit=actor=>call(path+"/submit","POST",{revision:r.revision,declarations:[true,true,true,true]},actor);
+  for(const words of [49,801,50]){
+    const text=Array(words).fill("word").join(" ");
+    const bodyRich=doc(p(text,[link("https://example.org/these/words/are/not/counted")]));
+    const request={...valid(),bodyRich,revision:r.revision};
+    r=await result(path,"PATCH",request,b);
+    expect(r.body).toBe(text);
+    expect(r.bodyRich).toEqual(bodyRich);
+    expect((await call(path,"PATCH",request,b)).status).toBe(409);
+    if(words!==50)expect((await submit(a)).status).toBe(400);
+  }
+  expect((await submit(b)).status).toBe(403);
+  expect((await submit(a)).status).toBe(201);
+  const read=async()=>(await f.db.query('SELECT snapshot FROM "ReleaseVersion" WHERE "releaseId"=$1',[r.id])).rows[0].snapshot;
+  const original=await read();
+  expect(original.content.bodyRich).toEqual(r.bodyRich);
+  expect(original.content.contentFormat).toBe(1);
+  const saved=await result(path);
+  expect((await call(path,"PATCH",{revision:saved.revision,bodyRich:doc(p("Rewrite"))},b)).status).toBe(409);
+  expect(await read()).toEqual(original);
+});

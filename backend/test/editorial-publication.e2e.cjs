@@ -223,3 +223,50 @@ it('restricts inbox access to explicitly enabled contact-only local mail without
   expect((await json('admin/inbox','POST',{...body,change:{id,status:'closed'}})).items[0].status).toBe('closed');
   expect((await f.db.query('SELECT count(*)::int n FROM audit_event WHERE "newValues"::text LIKE $1',['%'+message+'%'])).rows[0].n).toBe(0);
 });
+
+const {attacks,doc,p,link}=require('./rich-payloads.cjs');
+const pageValue={title:"Local guide",intro:"",body:"Useful public copy about our services",groups:[]};
+const cms=(value)=>({revision:0,published:0,publish:true,value});
+it.each(["story","boilerplate","company","page","faq","taxonomy","guidelines","correction"])("rejects the full hostile corpus through %s writes",async field=>{
+  const r=await json("client/releases","POST",{},owner,201);
+  const draft="client/releases/"+r.id;
+  for(const [name,value] of attacks){
+    const requests={
+      story:[draft,"PATCH",{revision:r.revision,bodyRich:value},owner],
+      boilerplate:[draft,"PATCH",{revision:r.revision,boilerplateRich:value},owner],
+      company:["client/boilerplate","PATCH",{text:"Company",rich:value},owner],
+      page:["admin/pages/how-it-works","PATCH",cms({...pageValue,bodyRich:value})],
+      faq:["admin/pages/faqs","PATCH",cms({...pageValue,groups:[{name:"Tests",questions:[{question:"Why?",answer:"Reply",answerRich:value}]}]})],
+      taxonomy:["admin/taxonomy","POST",{kind:"industry",name:"New industry",slug:"new-industry",descriptionRich:value}],
+      guidelines:["admin/guidelines","PATCH",{revision:0,body:pageValue.body,rich:value}],
+      correction:["admin/articles/"+r.id,"PATCH",{title:"Test correction",revision:r.revision,summary:"",body:"",byline:"",location:"",boilerplate:"",seoTitle:"",seoDescription:"",reason:"Test correction details",publish:false,bodyRich:value}],
+    };
+    const response=await call(...requests[field]);
+    expect({name,status:response.status}).toEqual({name,status:400});
+    await response.text();
+  }
+  expect((await json(draft,"GET",undefined,owner)).revision).toBe(r.revision);
+},60000);
+it("limits CMS publication to administrators, projects text and rejects stale changes",async()=>{
+  const path="admin/pages/why-us",before=await json(path);
+  const value={...pageValue,bodyRich:doc(p("Realtime local updates",[link("https://example.org")]))};
+  const edit={...cms(value),revision:before.revision,published:before.published};
+  for(const actor of [editor,owner])expect((await call(path,"PATCH",edit,actor)).status).toBe(403);
+  const live=await json(path,"PATCH",edit);
+  expect(live.value.body).toBe("Realtime local updates");
+  expect(live.history[0].value.bodyRich).toEqual(value.bodyRich);
+  expect((await call(path,"PATCH",edit)).status).toBe(409);
+});
+it("allows an assigned editor to suggest a unique edit with a change request, never rewrite",async()=>{
+  const r=await release();await assign(r);
+  const before=await detail(r),path="admin/releases/"+r.id+"/decide";
+  const suggestion={quote:before.versions[0].snapshot.content.body.trim(),replacement:"Replacement for consideration."};
+  const payload={revision:before.revision,versionId:r.v,action:"changes",comment:"Please consider this clearer wording.",suggestion};
+  expect((await call("admin/articles/"+r.id,"PATCH",{},editor)).status).toBe(403);
+  expect((await call(path,"POST",payload,other)).status).toBe(404);
+  expect((await call(path,"POST",{...payload,suggestion:{...suggestion,quote:"body"}},editor)).status).toBe(409);
+  expect((await call(path,"POST",{...payload,action:"comment"},editor)).status).toBe(409);
+  await json(path,"POST",payload,editor);
+  expect((await json("client/releases/"+r.id,"GET",undefined,owner)).reviews[0].suggestion).toEqual(suggestion);
+  expect((await detail(r)).versions).toEqual(before.versions);
+});

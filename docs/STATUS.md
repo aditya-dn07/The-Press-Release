@@ -1,5 +1,13 @@
 # Local verification status
 
+## Shared rich text — 17 December 2026
+
+The publisher, administrator and CMS forms use the same client-only ProseMirror editor. Nest validates a versioned JSON document and derives text for the existing limits, discovery, metadata and XML. Migration 202612170025_rich_text adds columns only. Legacy stories still render and immutable submissions stay intact. Reviewers can propose a quoted edit for the publisher to accept in a new draft revision. The administrator correction path remains separate. See [design, route inventory, limits, tests and walkthrough](RICH_TEXT.md).
+
+Both applications passed lint, typecheck and production build. Backend results were 195/195 unit tests in 23 suites and 179/179 integration tests in 22 suites. The same 30 hostile inputs were rejected through eight HTTP entry points. The unfiltered Chromium run passed 152/152 in 112 batches, 76 desktop and 76 mobile, with retries disabled and no skips. The new end-to-end Story journey passed at 1280px and 360px. The CMS journey also passed on both projects. The fixture harness used disposable databases and private media. No operator migration, reset or deployment was performed.
+
+Visual checks covered the editing canvas and published copy at both sizes. Wide tables scroll inside their own region. The print-width check, dark contrast check and scoped axe scans passed. Actual Word and Google Docs clipboard sessions, physical devices and native screen readers were outside this automated run.
+
 ## M7 — public discovery, accessibility and full regression — 17 December 2026
 
 Improved archive filtering, chronological sorting, search highlights and suggestions, demo visibility, publisher attribution, sharing and print. Corrected historical version links and desktop CMS form layout. A separate local commit (2de3aa7) captured the initial M7 work and the existing guide PDF. This follow-up preserves that history.

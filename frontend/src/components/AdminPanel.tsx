@@ -2,6 +2,9 @@
 import Link from 'next/link';
 import {useCallback,useEffect,useState} from 'react';
 import {request,ApiError} from '@/lib/reader-client';
+import RichTextEditor,{formRich} from "./RichTextEditor";
+import RichCopy from "./RichCopy";
+import type {Rich} from "../../../backend/src/releases/format";
 import Taxonomy, { type Terms } from './Taxonomy';
 import { ConfirmDialog, Skeleton, Toast } from "./AdminUI";
 import {STAFF_PERMISSIONS} from "../../../backend/src/permissions/catalogue";
@@ -10,7 +13,7 @@ import {Assignment} from './Packages';
 import AdminIcon from './AdminIcon';
 
 type Row={entitlementRows?:{package:{code:string};overrides:Record<string,number>|null}[];memberships?:{role:string;user:{name:string;status:string}}[];releaseRows?:{title:string;status:string;slug:string}[];id:string;name?:string;email?:string;status?:string;passwordOnlyAdmin?:boolean;slug?:string;website?:string;description?:string;verificationStatus?:string;newsroomActive?:boolean;newsroomSuspended?:boolean;createdAt?:string;action?:string;actor?:string;object?:string;oldValues?:unknown;newValues?:unknown;staffAssignments?:{role:string}[];verificationDecisions?:{status:string;evidenceNote:string;rejectionReason:string|null;decidedAt:string}[]};
-type Data={invitations?:{id:string;email:string;role:string;status:string;createdAt:string}[];history?:{revision:number;body:string;updatedAt:string}[];items?:Row[];pages?:number;body?:string;revision?:number;industry?:Row[];region?:Row[];city?:Row[];topic?:Row[];tag?:Row[];total?:number;verified?:number;suspended?:number;saves?:number;follows?:number;newsletter?:number};
+type Data={rich?:Rich;invitations?:{id:string;email:string;role:string;status:string;createdAt:string}[];history?:{rich?:Rich;revision:number;body:string;updatedAt:string}[];items?:Row[];pages?:number;body?:string;revision?:number;industry?:Row[];region?:Row[];city?:Row[];topic?:Row[];tag?:Row[];total?:number;verified?:number;suspended?:number;saves?:number;follows?:number;newsletter?:number};
 type Reader={id:string;name:string;email:string;status:string;emailVerifiedAt:string|null;createdAt:string;staffAssignments:{role:string}[];sessions:{createdAt:string;expiresAt:string}[];memberships:{role:string;organisation:{name:string}}[]};
 const titles:Record<string,string>={organisations:'Organisation verification and newsrooms',taxonomy:'Taxonomy',guidelines:'Editorial guidelines',readers:'Reader management',staff:'Staff accounts',audit:'Audit log'};
 const descriptions:Record<string,string>={organisations:'Publisher verification, evidence and newsroom visibility.',taxonomy:'Manage the categories that help readers discover stories.',guidelines:'Publish clear standards and keep a record of every revision.',readers:'Account health and audited operational support.',staff:'Invite your team and manage each account’s access.',audit:'Review recorded actions and the safe values that changed.'};
@@ -84,9 +87,9 @@ export default function AdminPanel({section,currentUserId,initialQuery='',direct
       </>}
       {section==='guidelines'&&<>
         <div className="admin-section-split"><div className="admin-form-card"><FormHeading title="Public guidance" copy="The current wording is shown on your editorial guidelines page."/>
-          <form className="contact-fields" key={data.revision??0} onSubmit={e=>{e.preventDefault();void act('admin/guidelines','PATCH',{revision:data.revision??0,body:fields(e.currentTarget).get('body')});}}><label>Public editorial guidance<textarea name="body" rows={14} required minLength={20} maxLength={20000} defaultValue={data.body??''}/></label><div className="admin-form-footer"><button disabled={busy}>Save guidelines</button><span>Revision {data.revision??0} · Plain text</span></div></form>
+          <form className="contact-fields" key={data.revision??0} onSubmit={e=>{e.preventDefault();void act('admin/guidelines','PATCH',{revision:data.revision??0,body:fields(e.currentTarget).get('body'),rich:formRich(fields(e.currentTarget),'body')});}}><RichTextEditor label="Public editorial guidance" profile="page" limit={20000} text={data.body??''} value={data.rich} name="body"/><div className="admin-form-footer"><button disabled={busy}>Save guidelines</button><span>Revision {data.revision??0} · Rich text</span></div></form>
         </div><aside className="admin-help-card"><AdminIcon name="book" size={24}/><h3>Before publishing</h3><p>Review facts, attribution, rights and the standards you ask publishers to meet.</p><p>Saving publishes the wording immediately. Previous revisions stay available below.</p><Link href="/editorial-guidelines" target="_blank" rel="noopener noreferrer">View public guidelines <AdminIcon name="external" size={14}/></Link></aside></div>
-        {!!data.history?.length&&<details className="admin-disclosure admin-guideline-history"><summary>Previous guideline revisions <span className="admin-count">{data.history.length}</span></summary>{data.history.map(h=><article className="admin-revision" key={h.revision}><h3>Revision {h.revision}</h3><p className="admin-muted">{stamp(h.updatedAt)} Pacific/Auckland</p><p className="plain-copy">{h.body}</p></article>)}</details>}
+        {!!data.history?.length&&<details className="admin-disclosure admin-guideline-history"><summary>Previous guideline revisions <span className="admin-count">{data.history.length}</span></summary>{data.history.map(h=><article className="admin-revision" key={h.revision}><h3>Revision {h.revision}</h3><p className="admin-muted">{stamp(h.updatedAt)} Pacific/Auckland</p><RichCopy text={h.body} rich={h.rich}/></article>)}</details>}
       </>}
       {section==='organisations'&&<div className="admin-record-list">
         {query.has('id')?<Link href="/admin/organisations">All organisations</Link>:<form action="/admin/organisations" className="contact-fields admin-form-card">

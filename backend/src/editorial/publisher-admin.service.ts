@@ -1,3 +1,5 @@
+import {checkImages,projected,richInput} from '../releases/rich-input.js';
+import {variants} from '../media/media.service.js';
 import { allocateSlug, followsHeadline, releaseId } from "../releases/links.js";
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -11,7 +13,7 @@ import { PrismaService } from '../prisma.service.js';
 import { patchFields } from '../releases/contracts.js';
 import { ensureLaunch } from '../releases/entitlements.js';
 import { ReleaseError } from '../releases/errors.js';
-import { limits, wordCount } from '../releases/format.js';
+import { limits, wordCount, countText, extract, cleanRich } from '../releases/format.js';
 import { editable, statuses } from '../releases/state.js';
 import { parse, reason, revision, uuid } from './contracts.js';
 import { EditorialService, object } from './editorial.service.js';
@@ -33,7 +35,7 @@ const createInput = z.strictObject({
 });
 const articleInput = patchFields.pick({
   title:true,summary:true,body:true,byline:true,location:true,boilerplate:true,seoTitle:true,seoDescription:true,
-}).required().extend({revision,reason,publish:z.boolean()});
+}).required().extend({revision,reason,publish:z.boolean(),bodyRich:richInput("story",30000).optional(),boilerplateRich:richInput("light",1500).optional()});
 
 function matches(q: string): Prisma.OrganisationWhereInput {
   const text = {contains:q,mode:'insensitive' as const};
@@ -90,7 +92,12 @@ export class PublisherAdminService {
       const id = await releaseId(tx,key);
       const {r}=await this.editorial.scope(tx,s,id,'article.manage');
       const {title,summary,body,byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt}=r;
-      return {id,title,summary,body,byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt,
+      const images=await tx.releaseMedia.findMany({where:{releaseId:r.id,organisationId:r.organisationId},select:{altText:true,caption:true,credit:true,asset:true}});
+      return {id,title,summary,body,bodyRich:r.bodyRich,boilerplateRich:r.boilerplateRich,images:images.flatMap(i=>{
+        const v=i.asset.processed&&variants(i.asset).hero;
+        return v?[{publicId:i.asset.publicId,caption:i.caption,credit:i.credit,altText:i.altText,
+          variants:{hero:{url:'/api/admin/articles/'+id+'/media/'+i.asset.id+'/hero',width:v.width,height:v.height}}}]:[];
+      }),byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt,
         organisation:{id:r.organisationId,name:r.organisation.name,status:r.organisation.verificationStatus},
         versions:r.releaseVersionRows.map(v=>({number:v.number,submittedAt:v.submittedAt,
           title:object(object(v.snapshot).content).title}))};
@@ -141,10 +148,17 @@ export class PublisherAdminService {
         if(r.organisation.verificationStatus!=='verified')throw new ForbiddenException();
       }
       const working=editable(r.status);
-      const words=wordCount(fields.body);
+      if(!fields.bodyRich&&r.bodyRich&&fields.body===r.body)fields.bodyRich=cleanRich(r.bodyRich,"story",30000);
+      if(!fields.boilerplateRich&&r.boilerplateRich&&fields.boilerplate===r.boilerplate)fields.boilerplateRich=cleanRich(r.boilerplateRich,"light",1500);
+      if(fields.bodyRich){
+        await checkImages(tx,r,fields.bodyRich);
+        fields.body=extract(fields.bodyRich);
+      }
+      if(fields.boilerplateRich)fields.boilerplate=extract(fields.boilerplateRich);
+      const words=fields.bodyRich?countText(fields.body):wordCount(fields.body);
       if(!fields.title.trim()||(!working&&(words<limits.bodyMin||words>limits.bodyMax)))
         throw new ReleaseError(400,{code:'invalid_article',message:'Enter a headline and use 50–800 words for submitted articles.'});
-      if(Object.entries(fields).every(([key,value])=>(r[key as keyof typeof fields]??'')===value))
+      if(Object.entries(fields).every(([key,value])=>JSON.stringify(r[key as keyof typeof fields]??'')===JSON.stringify(value)))
         throw new ReleaseError(400,{code:'no_changes',message:'Change at least one article field before saving.'});
       const owner={organisationId:r.organisationId,releaseId:id};
       const reopen=r.status==='Scheduled'||r.status==='Approved';
@@ -158,8 +172,8 @@ export class PublisherAdminService {
         const base=object(source.snapshot);
         const {title,summary,body,byline,location,seoTitle,seoDescription,boilerplate}=fields;
         const next=await tx.releaseVersion.create({data:{...owner,number:latest.number+1,submittedById:s.userId,
-          snapshot:{...base,content:{...object(base.content),title,summary,body,byline,location},
-            seo:{...object(base.seo),title:seoTitle,description:seoDescription},boilerplate,
+          snapshot:{...base,content:{...object(base.content),title,summary,body,byline,location,bodyRich:fields.bodyRich??null,contentFormat:fields.bodyRich?1:0},
+            seo:{...object(base.seo),title:seoTitle,description:seoDescription},boilerplate,boilerplateRich:fields.boilerplateRich??null,
             editorialEdit:{sourceVersion:source.number,editedAt:new Date().toISOString()}} as Prisma.InputJsonObject}});
         versionId=next.id;
         const media=await tx.versionMedia.findMany({where:{...owner,versionId:source.id},select:{assetId:true}});
@@ -172,7 +186,7 @@ export class PublisherAdminService {
         followsHeadline(r.organisation.name, r.title, r.slug)
         ? await allocateSlug(tx,r.organisation.name,fields.title,r) : r.slug;
       const updated=await tx.release.update({where:{id},data:{
-        ...fields,slug,status,revision:{increment:1},
+        ...fields,...projected(fields),slug,status,revision:{increment:1},
         ...(reopen?{approvedVersionId:null,approvedRevision:null}:{}),
         ...(publish?{publishedVersionId:versionId}:{}),
       },select:{revision:true,status:true}});

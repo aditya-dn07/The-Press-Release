@@ -1,17 +1,25 @@
+import {plainTextOnly} from "../releases/format.js";
 import {ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {z} from 'zod';
-import type {Prisma} from '../generated/prisma/client.js';
+import {richInput} from '../releases/rich-input.js';
+import {extract} from '../releases/format.js';
+import {Prisma} from '../generated/prisma/client.js';
 import {parse,revision,uuid} from './contracts.js';
 import {planFields,planConfig,allowances} from '../releases/entitlements.js';
 
 type Tx=Prisma.TransactionClient;
 export const pageKey=z.enum(['how-it-works','why-us','faqs','terms','privacy','pricing','guidelines','settings']);
+const answer=z.strictObject({
+  question:z.string().trim().min(1).max(250),answer:z.string().trim().max(2500).refine(plainTextOnly),
+  answerRich:richInput("page",2500).optional(),
+}).transform(q=>q.answerRich?{...q,answer:extract(q.answerRich)}:q).refine(q=>!!q.answer);
 export const pageCopy=z.strictObject({
-  title:z.string().trim().min(2).max(150),intro:z.string().trim().max(400),body:z.string().trim().min(1).max(30000),
+  bodyRich:richInput("page",30000).optional(),
+  title:z.string().trim().min(2).max(150),intro:z.string().trim().max(400),body:z.string().trim().max(30000).refine(plainTextOnly),
   groups:z.array(z.strictObject({name:z.string().trim().min(1).max(100),
-    questions:z.array(z.strictObject({question:z.string().trim().min(1).max(250),answer:z.string().trim().min(1).max(2500)})).min(1).max(50)
+    questions:z.array(answer).min(1).max(50)
   })).max(30)
-}).refine(v=>JSON.stringify(v).length<=50000);
+}).transform(v=>v.bodyRich?{...v,body:extract(v.bodyRich)}:v).refine(v=>!!v.body&&JSON.stringify(v).length<=90000);
 const asset=z.string().regex(/^\/assets\/[a-zA-Z0-9_/-]+\.(png|webp|jpg|jpeg|ico)$/).max(200);
 const link=z.strictObject({label:z.string().trim().min(1).max(60),href:z.string().max(400).refine(value=>{
   if(/^\/(?!\/)[a-zA-Z0-9/_-]*$/.test(value))return true;
@@ -26,14 +34,14 @@ export const settings=z.strictObject({
 });
 export const canPublish=(key:string)=>!['terms','privacy','pricing'].includes(key)||
   (key==='pricing'?process.env.PUBLIC_PRICING==='true':process.env.CMS_LEGAL_PUBLISH==='true');
-function decode(key:string,body:string){
-  if(key==='guidelines')return {title:'Editorial Guidelines',intro:'',body,groups:[]};
+function decode(key:string,body:string,rich?:Prisma.JsonValue){
+  if(key==='guidelines')return {title:'Editorial Guidelines',intro:'',body,...(rich?{bodyRich:rich}:{}),groups:[]};
   return JSON.parse(body);
 }
 export async function publicCopy(tx:Tx,key:string){
   if(!canPublish(key))return null;
-  const live=await tx.editorialDocument.findUnique({where:{key},select:{body:true}});
-  return live?decode(key,live.body):null;
+  const live=await tx.editorialDocument.findUnique({where:{key},select:{body:true,rich:true}});
+  return live?decode(key,live.body,live.rich):null;
 }
 export async function editCopy(tx:Tx,key:string){
   const draftKey='draft-'+key;
@@ -41,8 +49,8 @@ export async function editCopy(tx:Tx,key:string){
   const live=docs.find(d=>d.key===key),draft=docs.find(d=>d.key===draftKey);
   const history=await tx.editorialDocumentRevision.findMany({where:{key},take:20,orderBy:{revision:'desc'}});
   return {revision:draft?.revision??0,published:live?.revision??0,canPublish:canPublish(key),
-    value:draft?decode(draftKey,draft.body):live?decode(key,live.body):null,
-    history:history.map(r=>({revision:r.revision,date:r.updatedAt,value:decode(key,r.body)}))};
+    value:draft?decode(draftKey,draft.body):live?decode(key,live.body,live.rich):null,
+    history:history.map(r=>({revision:r.revision,date:r.updatedAt,value:decode(key,r.body,r.rich)}))};
 }
 export async function writeCopy(tx:Tx,actor:string,key:string,input:unknown){
   const d=parse(z.strictObject({revision,published:revision,publish:z.boolean(),value:z.unknown()}),input);
@@ -52,7 +60,8 @@ export async function writeCopy(tx:Tx,actor:string,key:string,input:unknown){
   async function record(k:string,expected:number,body:string){
     const old=await tx.editorialDocument.findUnique({where:{key:k}});
     if((old?.revision??0)!==expected)throw new ConflictException();
-    const data={key:k,body,revision:expected+1,updatedBy:actor};
+    const rich=k==='guidelines'&&'bodyRich' in value?value.bodyRich:undefined;
+    const data={key:k,body,rich:rich??Prisma.DbNull,revision:expected+1,updatedBy:actor};
     await tx.editorialDocument.upsert({where:{key:k},create:data,update:data});
     await tx.editorialDocumentRevision.create({data});
   }

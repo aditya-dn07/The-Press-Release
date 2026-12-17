@@ -42,6 +42,7 @@ export default async function Page() {
         title={data.title || "Untitled release"}
         summary={data.summary}
         body={data.body}
+        bodyRich={data.bodyRich}
         media={data.media}
       />
     </main>

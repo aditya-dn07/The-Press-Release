@@ -167,6 +167,7 @@ export class ShareService {
       title: r.title,
       summary: r.summary,
       body: r.body,
+      ...(r.bodyRich?{bodyRich:r.bodyRich}:{}),
       byline: r.byline,
       location: r.location,
       company: r.organisation.name,
