@@ -15,6 +15,9 @@ export class DiscoveryController {
   @Get('releases/:slug/related') related(@Param('slug') slug: string) { return this.service.related(slug); }
   @Get('featured') featured(@Query() query: Record<string,unknown>) { return this.service.list({...query,featured:'true'}); }
   @Get('industries') industries() { return this.service.industries(); }
+  @Get('categories') categories(){return this.service.topics();}
+  @Get('tags') tags(){return this.service.topics(true);}
+  @Get('terms/:group/:slug') async term(@Param('group')group:string,@Param('slug')slug:string){return (await this.service.term(group,slug))??{};}
   @Get('locations') locations() { return this.service.locations(); }
   @Get('newsrooms') rooms() { return this.service.newsrooms(); }
   @Get('newsrooms/:slug') room(@Param('slug') slug: string,@Query() query: Record<string,unknown>) { return this.service.newsroom(slug,query); }

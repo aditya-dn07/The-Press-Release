@@ -139,24 +139,25 @@ export class ReleaseService {
     return this.db.$transaction(async (tx) => {
       await this.clients.own(tx, s);
       return {
-        industries: await tx.industry.findMany({
+        industries: await tx.industry.findMany({where:{active:true},
           select: { id: true, slug: true, name: true },
-          orderBy: { name: "asc" },
+          orderBy: [{sortOrder:"asc"},{ name: "asc" }],
         }),
         regions: await tx.region.findMany({
-          where: { country: "NZ" },
+          where: { country: "NZ",active:true },
           select: { id: true, slug: true, name: true },
-          orderBy: { name: "asc" },
+          orderBy: [{sortOrder:"asc"},{ name: "asc" }],
         }),
         cities: await tx.city.findMany({
-          where: { region: { country: "NZ" } },
+          where: { active:true,region: { country: "NZ",active:true } },
           select: { id: true, slug: true, name: true, regionId: true },
-          orderBy: { name: "asc" },
+          orderBy: [{sortOrder:"asc"},{ name: "asc" }],
         }),
-        topics: await tx.topic.findMany({
+        topics: await tx.topic.findMany({where:{active:true},
           select: { id: true, slug: true, name: true },
-          orderBy: { name: "asc" },
+          orderBy: [{sortOrder:"asc"},{ name: "asc" }],
         }),
+        tags:await tx.tag.findMany({where:{active:true,managed:true},select:{slug:true,name:true},orderBy:[{sortOrder:"asc"},{name:"asc"}]}),
         declarations,
         declarationVersion,
       };
@@ -290,20 +291,20 @@ export class ReleaseService {
             model === "industry"
               ? await tx.industry.findUnique({ where: { id } })
               : await tx.topic.findUnique({ where: { id } });
-          if (!row)
+          if (!row?.active)
             throw fail("invalid_taxonomy", "Select a valid classification.");
         }
     }
     if (
       p.region &&
-      !(await tx.region.findFirst({ where: { id: p.region, country: "NZ" } }))
+      !(await tx.region.findFirst({ where: { id: p.region, country: "NZ", active:true } }))
     )
       throw fail("invalid_taxonomy", "Select a valid NZ region.");
     if (
       p.city &&
       (!p.region ||
         !(await tx.city.findFirst({
-          where: { id: p.city, regionId: p.region },
+          where: { id: p.city, regionId: p.region, active:true },
         })))
     )
       throw fail("invalid_taxonomy", "Select a city in the selected region.");
@@ -411,6 +412,7 @@ export class ReleaseService {
             skipDuplicates: true,
           });
           const tag = await tx.tag.findUniqueOrThrow({ where: { slug } });
+          if(!tag.active)throw fail("invalid_taxonomy","This tag is hidden.");
           await tx.releaseTag.create({ data: { ...owner, tagId: tag.id } });
         }
       }
@@ -624,6 +626,8 @@ export class ReleaseService {
           );
         const number = (r.releaseVersionRows[0]?.number ?? 0) + 1,
           content = this.dto(r);
+        await this.classification(tx,org.id,{industries:content.industries,topics:content.topics,region:content.region,city:content.city});
+        if(r.releaseTagRows.some(link=>!link.tag.active))throw fail("invalid_taxonomy","Remove hidden tags before submitting.");
         const media = await this.media.snapshot(tx, r);
         const version = await tx.releaseVersion.create({
           data: {

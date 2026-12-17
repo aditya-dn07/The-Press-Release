@@ -536,6 +536,9 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                   }
                 />
               </label>
+              <div className="reader-row">{options.tags.filter(t=>!draft.tags.includes(t.slug)&&t.slug.length<=30).map(t=>
+                <button key={t.slug} type="button" disabled={locked||draft.tags.filter(Boolean).length>=10}
+                  onClick={()=>update("tags",[...draft.tags.filter(Boolean),t.slug])}>Add {t.name}</button>)}</div>
               <p id="tags-error">{fields.tags}</p>
             </>
           ))}

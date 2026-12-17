@@ -4,7 +4,7 @@ import { Prisma } from '../generated/prisma/client.js';
 
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(160);
 const filters = z.strictObject({
-  q: z.string().trim().max(160).optional(), industry: slug.optional(), region: slug.optional(), city: slug.optional(),
+  q: z.string().trim().max(160).optional(), industry: slug.optional(), topic:slug.optional(),tag:slug.optional(), region: slug.optional(), city: slug.optional(),
   from: z.iso.date().optional(), to: z.iso.date().optional(), featured: z.enum(['true','false']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12), page: z.string().max(256).optional(),
 });
@@ -45,11 +45,13 @@ export function criteria(f: ReturnType<typeof parseFilters>) {
     const query = sql`plainto_tsquery('simple', ${term})`;
     checks.push(sql`(to_tsvector('simple', v.title || ' ' || coalesce(v.summary,'') || ' ' || coalesce(v.body,'')) @@ ${query}
       OR v."organisationId" IN (SELECT id FROM organisation WHERE to_tsvector('simple', name) @@ ${query})
-      OR v.id IN (SELECT rt."releaseId" FROM "ReleaseTag" rt JOIN "Tag" t ON t.id=rt."tagId" WHERE to_tsvector('simple', t.name) @@ ${query}))`);
+      OR v.id IN (SELECT rt."releaseId" FROM "ReleaseTag" rt JOIN "Tag" t ON t.id=rt."tagId" WHERE t.active AND to_tsvector('simple', t.name) @@ ${query}))`);
   }
-  if (f.industry) checks.push(sql`v.id IN (SELECT ri."releaseId" FROM "ReleaseIndustry" ri JOIN "Industry" i ON i.id=ri."industryId" WHERE i.slug=${f.industry})`);
-  if (f.region) checks.push(sql`v.id IN (SELECT rr."releaseId" FROM ${regionLinks} rr JOIN "Region" g ON g.id=rr."regionId" WHERE g.country='NZ' AND g.slug=${f.region})`);
-  if (f.city) checks.push(sql`v.id IN (SELECT rc."releaseId" FROM "ReleaseCity" rc JOIN "City" c ON c.id=rc."cityId" JOIN "Region" cr ON cr.id=c."regionId" WHERE cr.country='NZ' AND (c.slug=${f.city} OR ${cityKey}=${f.city}))`);
+  if (f.industry) checks.push(sql`v.id IN (SELECT ri."releaseId" FROM "ReleaseIndustry" ri JOIN "Industry" i ON i.id=ri."industryId" WHERE i.active AND i.slug=${f.industry})`);
+  if (f.region) checks.push(sql`v.id IN (SELECT rr."releaseId" FROM ${regionLinks} rr JOIN "Region" g ON g.id=rr."regionId" WHERE g.active AND g.country='NZ' AND g.slug=${f.region})`);
+  if (f.city) checks.push(sql`v.id IN (SELECT rc."releaseId" FROM "ReleaseCity" rc JOIN "City" c ON c.id=rc."cityId" JOIN "Region" cr ON cr.id=c."regionId" WHERE c.active AND cr.active AND cr.country='NZ' AND (c.slug=${f.city} OR ${cityKey}=${f.city}))`);
+  if(f.topic)checks.push(sql`v.id IN (SELECT j."releaseId" FROM "ReleaseTopic" j JOIN "Topic" t ON t.id=j."topicId" WHERE t.active AND t.slug=${f.topic})`);
+  if(f.tag)checks.push(sql`v.id IN (SELECT j."releaseId" FROM "ReleaseTag" j JOIN "Tag" t ON t.id=j."tagId" WHERE t.active AND t.slug=${f.tag})`);
   if (f.from) checks.push(sql`v."publishedAt" >= (${f.from}::date::timestamp AT TIME ZONE 'Pacific/Auckland')`);
   if (f.to) checks.push(sql`v."publishedAt" < ((${f.to}::date + 1)::timestamp AT TIME ZONE 'Pacific/Auckland')`);
   if (f.featured) checks.push(sql`v.featured=${f.featured === 'true'}`);

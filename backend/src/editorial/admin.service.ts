@@ -4,8 +4,8 @@ import { PermissionService } from '../permissions/permission.service.js';
 import type { Subject } from '../auth/identity.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { z } from 'zod';
-import { CategoryInUse, parse, revision, reason, uuid } from './contracts.js';
-const kinds=z.enum(['industry','region','city','topic','tag']);
+import { CategoryInUse, parse, revision, reason } from './contracts.js';
+import { kinds, lockTerms, operate, operation, saveTerm, slugEditing, termInput, termPath, terms } from './taxonomy.js';
 const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','name','slug','reason','suspended','key','kind']);
 const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>safeKeys.has(k))):null;
 @Injectable()
@@ -59,31 +59,37 @@ export class AdminService {
   }
   async taxonomy(s:Subject){
     await this.permissions.require(s,'taxonomy.manage');
-    const [industry,region,city,topic,tag]=await Promise.all([this.db.industry.findMany({orderBy:{name:'asc'}}),this.db.region.findMany({where:{country:'NZ'},orderBy:{name:'asc'}}),this.db.city.findMany({orderBy:{name:'asc'}}),this.db.topic.findMany({orderBy:{name:'asc'}}),this.db.tag.findMany({orderBy:{name:'asc'}})]);
-    return {industry,region,city,topic,tag};
+    const entries=await Promise.all(kinds.options.map(async kind=>[kind,(await terms(this.db,kind)).filter(t=>!t.mergedInto)]));
+    return {...Object.fromEntries(entries),slugEditing:slugEditing()};
   }
   taxonomyWrite(s:Subject,input:unknown){
-    const d=parse(z.strictObject({kind:kinds,id:uuid.optional(),name:z.string().trim().min(1).max(120),slug:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(120),regionId:uuid.optional()}),input);
+    const d=parse(termInput,input);
     return this.write(s,'taxonomy.manage',async tx=>{
-      // Existing slugs are permanent public URLs; editing changes the display name only.
-      const data={name:d.name,slug:d.slug};let row:{id:string;name:string;slug:string};
-      if(d.kind==='region')row=d.id?await tx.region.update({where:{id:d.id},data:{name:d.name}}):await tx.region.create({data:{...data,country:'NZ'}});
-      else if(d.kind==='city'){
-        if(!d.id&&(!d.regionId||!await tx.region.findFirst({where:{id:d.regionId,country:'NZ'}})))throw new ConflictException();
-        row=d.id?await tx.city.update({where:{id:d.id},data:{name:d.name}}):await tx.city.create({data:{...data,regionId:d.regionId!}});
-      }else if(d.kind==='industry')row=d.id?await tx.industry.update({where:{id:d.id},data:{name:d.name}}):await tx.industry.create({data});
-      else if(d.kind==='topic')row=d.id?await tx.topic.update({where:{id:d.id},data:{name:d.name}}):await tx.topic.create({data});
-      else row=d.id?await tx.tag.update({where:{id:d.id},data:{name:d.name}}):await tx.tag.create({data});
+      const row=await saveTerm(tx,d);
       await tx.auditEvent.create({data:{actor:s.userId,object:row.id,action:'taxonomy_'+(d.id?'updated':'created'),newValues:{kind:d.kind,name:row.name,slug:row.slug}}});return row;
     }).catch((error:unknown)=>{if(error instanceof Prisma.PrismaClientKnownRequestError){if(error.code==='P2002')throw new ConflictException();if(error.code==='P2025')throw new NotFoundException();}throw error;});
+  }
+  taxonomyAction(s:Subject,input:unknown){
+    const d=parse(operation,input);
+    return this.write(s,'taxonomy.manage',async tx=>{
+      const result=await operate(tx,d);
+      await tx.auditEvent.create({data:{actor:s.userId,object:d.id,action:'taxonomy_'+d.action,newValues:{kind:d.kind,...result}}});
+      return result;
+    }).catch((e:unknown)=>{
+      if(e instanceof Prisma.PrismaClientKnownRequestError&&e.code==='P2002')throw new ConflictException();
+      throw e;
+    });
   }
   taxonomyDelete(s:Subject,inputKind:unknown,id:string){
     const kind=parse(kinds,inputKind);
     return this.write(s,'taxonomy.manage',async tx=>{
-      // Only this fixed map supplies SQL identifiers. Lock before checking usage.
-      const table={industry:'Industry',region:'Region',city:'City',topic:'Topic',tag:'Tag'}[kind];
-      const [row]=await tx.$queryRaw<{id:string;name:string;slug:string}[]>(Prisma.sql`SELECT id,name,slug FROM ${Prisma.raw('"'+table+'"')} WHERE id=${id}::uuid FOR UPDATE`);
+      await lockTerms(tx);
+      const row=(await terms(tx,kind,true)).find(t=>t.id===id);
       if(!row)throw new NotFoundException();
+      if(row.mergedInto||await tx.taxonomyAlias.count({where:{target:await termPath(tx,kind,row)}}))throw new CategoryInUse();
+      if(kind==='region'&&await tx.readerProfile.count({where:{location:row.slug}}))throw new CategoryInUse();
+      if(kind==='topic'&&await tx.readerPreference.count({where:{topics:{has:row.slug}}}))throw new CategoryInUse();
+      if(kind==='tag'&&await tx.releaseVersion.count({where:{snapshot:{path:['taxonomy','tags'],array_contains:[row.slug]}}}))throw new CategoryInUse();
       const linked=kind==='industry'?await tx.releaseIndustry.count({where:{industryId:id}}):kind==='region'?await tx.releaseRegion.count({where:{regionId:id}}):kind==='city'?await tx.releaseCity.count({where:{cityId:id}}):kind==='topic'?await tx.releaseTopic.count({where:{topicId:id}}):await tx.releaseTag.count({where:{tagId:id}});
       const key={industry:'industries',region:'region',city:'city',topic:'topics',tag:'tags'}[kind];
       const historical=await tx.releaseVersion.count({where:{snapshot:{path:['taxonomy',key],...(['region','city'].includes(kind)?{equals:id}:{array_contains:[id]})}}});

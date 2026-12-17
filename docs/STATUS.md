@@ -1,5 +1,9 @@
 # Local verification status
 
+## M2 managed taxonomy — 17 December 2026
+
+Added migration 202612170022_managed_taxonomy, admin fields, reordering, visibility, merge, reference protections, 301 page and RSS redirects, public category/tag routes and live editor choices. See [scope and hand tests](PUBLISHING.md). Existing slug edits require explicit opt-in. Both apps passed lint, typecheck and build, 159 backend unit tests, and 52 focused integration checks (taxonomy-delete, public-discovery, releases and reader). Both desktop owner smoke tests passed including typed deletion, merge, HTTP 301 for page and feed, SEO title and sitemap. Merge integration compared the submitted JSON before and after and checked the live join. Local disposable fixtures only.
+
 ## M1 — admin shell and shared controls, 17 December 2026
 
 See [publishing register](PUBLISHING.md) for the baseline gap table and local commands. Grouped existing navigation, account menu, page actions and keyboard support. The review queue uses a reusable table with server sorting, filters, search, columns and paging. Added field, badge, overlay, tab, skeleton and feedback components. Category deletion requires the exact slug. Bulk operations follow in M3.

@@ -72,3 +72,15 @@ npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=mobile
 ```
 
 Step through the owner login in the disposable Inspector session. Open the account menu using Enter, close with Escape and check focus returns. Open the mobile navigation, select Review queue, search, filter and sort by Release, then hide Reviewer under Columns. Use Previous and Next with a full data set. Check zero results and Clear filters. In Taxonomy create a disposable term, cancel deletion, then verify that Confirm is disabled until its exact slug is entered. The server rejects used categories regardless of confirmation.
+
+### M2 — managed taxonomy
+
+Migration 202612170022_managed_taxonomy extends the five existing tables. Existing local idempotent classification seeds pick up active defaults. No seed against a hosted database. Topics represent categories. Industry, region, city and topic references in ReleaseVersion.snapshot.taxonomy are immutable IDs. Tags retain submitted slug strings. Review views resolve IDs to labels, so a label can change independently of the submission. Merging moves live join rows, follows and slug-based profile references to the active target and retains the source row for history. Same-region city merges preserve the parent. Resolve conflicts between duplicate city slugs before merging regions. The editorial receipt is never rewritten by a taxonomy action.
+
+Existing GET and POST /admin/taxonomy and DELETE /admin/taxonomy/:kind/:id are extended. PATCH /admin/taxonomy accepts up, down and merge. Public reads add GET /public/terms/:group/:slug, /public/categories and /public/tags. Category and tag pages and their feed.xml routes join the existing industry and location routes. Changes to a slug require TAXONOMY_SLUG_EDITS=true on the API, disabled by default. The proxy returns HTTP 301 for previous page and feed addresses, preserving the query. Aliases reserve old addresses. Hidden destinations give a 404 until reactivated.
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --debug
+```
+
+In /admin/taxonomy create two industries, check auto-generated slugs and counts, then use Details & merge for description, icon, visibility and SEO. Change order and compare /industries. Try merging one term into the other. Enter the source slug and check both the public page and its feed. Verify an unused third term can be deleted. Check classification step four on a disposable publisher draft. Inactive terms cannot be submitted.

@@ -6,7 +6,7 @@ import { serverApiHeaders, serverApiSignal } from './server-api-headers';
 
 export type Card = { image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
 export type Results = {items: Card[]; next: string | null; previous: string | null};
-export type Category = {slug: string; name: string; count: number; kind: "region" | "city" | "industry"};
+export type Category = {slug: string; name: string; count: number; kind: "region" | "city" | "industry" | "topic" | "tag"};
 export type Room = {logo?:{publicId:string;altText:string;url:string;width:number;height:number}|null;slug: string; name: string; isDemo: boolean;description?:string;website?:string|null;socialLinks?:string[]};
 export type Query = Record<string, string | string[] | undefined>;
 export type Detail = Card & {body: string | null;media:ArticleMedia};
@@ -25,7 +25,7 @@ export class PublicApiError extends Error {
 }
 export function parameters(query: Query) {
   const p = new URLSearchParams();
-  for (const k of ["q","industry","region","city","from","to","featured","page"]) {
+  for (const k of ["q","topic","tag","industry","region","city","from","to","featured","page"]) {
     const value = query[k];
     if (typeof value === "string" && value) p.set(k,value);
   }
@@ -47,9 +47,10 @@ export async function resource<T>(path: string, params?: URLSearchParams) {
   try { return await api<T>(path,params); }
   catch (e) { if (e instanceof PublicApiError && e.status === 404) notFound(); throw e; }
 }
-export async function category(type: "industries" | "locations", slug: string) {
+export async function category(type: "industries"|"locations"|"categories"|"tags", slug: string) {
   const all = await api<Category[]>(type);
   const selected = all.find(item => item.slug === slug);
   if (!selected) notFound();
-  return selected;
+  const meta=await api<{seoTitle?:string;seoDescription?:string;description?:string;icon?:string}>('terms/'+type+'/'+encodeURIComponent(slug));
+  return {...selected,...meta};
 }

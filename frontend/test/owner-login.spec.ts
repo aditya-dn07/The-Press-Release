@@ -68,3 +68,39 @@ test('environment owner signs in without codes, uses every admin tab and edits t
   await page.reload();await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Log out',exact:true}).click();await expect(page).toHaveURL('/admin/login');expect((await page.request.get('/api/me')).status()).toBe(401);
 });
+
+test('managed terms keep permanent page and feed redirects after a merge',async({page})=>{
+  await page.goto('/admin/login');
+  await page.getByLabel('Email',{exact:true}).fill(process.env.OWNER_TEST_EMAIL!);
+  await page.getByLabel('Password',{exact:true}).fill(process.env.OWNER_TEST_PASSWORD!);
+  await page.getByRole('button',{name:'Log in',exact:true}).click();
+  await expect(page).toHaveURL('/admin');
+  await page.goto('/admin/taxonomy');
+  const suffix=randomUUID().slice(0,8);
+  const source='press-'+suffix,target='events-'+suffix;
+  for(const slug of [source,target]){
+    await page.getByLabel('Category name',{exact:true}).fill(slug.replace('-',' '));
+    await expect(page.getByLabel('Permanent slug')).toHaveValue(slug);
+    await page.getByLabel('SEO title',{exact:true}).fill('Directory '+slug);
+    await page.getByRole('button',{name:'Add category',exact:true}).click();
+    await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveCount(1);
+  }
+  const field=page.getByLabel('Name for '+source,{exact:true});
+  await page.locator('details').filter({has:field}).locator('summary').click();
+  await page.locator('form').filter({has:field}).getByText('Details & merge').click();
+  await page.getByLabel('Merge into').selectOption({label:target.replace('-',' ')+' ('+target+')'});
+  await page.getByRole('button',{name:'Merge terms'}).click();
+  const modal=page.getByRole('dialog',{name:/Merge /});
+  await modal.getByRole('textbox').fill(source);
+  await modal.getByRole('button',{name:'Confirm',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Terms merged.');
+  for(const ending of ['','/feed.xml']){
+    const response=await page.request.get('/industries/'+source+ending,{maxRedirects:0});
+    expect(response.status()).toBe(301);
+    expect(response.headers().location).toContain('/industries/'+target+ending);
+  }
+  await page.goto('/industries/'+target);
+  await expect(page).toHaveTitle(new RegExp('Directory '+target));
+  const sitemap=await (await page.request.get('/sitemap.xml')).text();
+  expect(sitemap).toContain('/industries/'+target);expect(sitemap).not.toContain('/industries/'+source);
+});

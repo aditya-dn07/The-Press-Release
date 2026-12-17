@@ -10,6 +10,13 @@ datasource db {
 }
 
 model Region {
+  active Boolean @default(true)
+  sortOrder Int @default(0)
+  description String @default("")
+  seoTitle String @default("")
+  seoDescription String @default("")
+  icon String @default("")
+  mergedInto String? @db.Uuid
   cityRows City[]
   releaseRegionRows ReleaseRegion[]
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -23,6 +30,13 @@ model Region {
 }
 
 model Industry {
+  active Boolean @default(true)
+  sortOrder Int @default(0)
+  description String @default("")
+  seoTitle String @default("")
+  seoDescription String @default("")
+  icon String @default("")
+  mergedInto String? @db.Uuid
   releaseIndustryRows ReleaseIndustry[]
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug      String   @unique
@@ -374,6 +388,13 @@ model ReleaseVersion {
 }
 
 model Topic {
+  active Boolean @default(true)
+  sortOrder Int @default(0)
+  description String @default("")
+  seoTitle String @default("")
+  seoDescription String @default("")
+  icon String @default("")
+  mergedInto String? @db.Uuid
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug String @unique
   name String
@@ -381,6 +402,14 @@ model Topic {
 }
 
 model Tag {
+  managed Boolean @default(false)
+  active Boolean @default(true)
+  sortOrder Int @default(0)
+  description String @default("")
+  seoTitle String @default("")
+  seoDescription String @default("")
+  icon String @default("")
+  mergedInto String? @db.Uuid
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug String @unique
   name String
@@ -388,6 +417,13 @@ model Tag {
 }
 
 model City {
+  active Boolean @default(true)
+  sortOrder Int @default(0)
+  description String @default("")
+  seoTitle String @default("")
+  seoDescription String @default("")
+  icon String @default("")
+  mergedInto String? @db.Uuid
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   slug String
   name String
@@ -793,4 +829,10 @@ model ReleaseShareLink {
   lastAccessedAt DateTime? @db.Timestamptz(6)
   @@index([releaseId, organisationId, expiresAt])
   @@index([createdByUserId, organisationId])
+}
+
+model TaxonomyAlias {
+  path String @id
+  target String
+  @@index([target])
 }

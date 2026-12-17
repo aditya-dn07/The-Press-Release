@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import {useCallback,useEffect,useState} from 'react';
 import {request,ApiError} from '@/lib/reader-client';
-import { ConfirmDialog, Skeleton, Toast } from "./AdminUI";
+import Taxonomy, { type Terms } from './Taxonomy';
+import { Skeleton, Toast } from "./AdminUI";
 import AdminIcon from './AdminIcon';
 
 type Row={id:string;name?:string;email?:string;status?:string;passwordOnlyAdmin?:boolean;slug?:string;website?:string;description?:string;verificationStatus?:string;newsroomActive?:boolean;newsroomSuspended?:boolean;createdAt?:string;action?:string;actor?:string;object?:string;oldValues?:unknown;newValues?:unknown;staffAssignments?:{role:string}[];verificationDecisions?:{status:string;evidenceNote:string;rejectionReason:string|null;decidedAt:string}[]};
@@ -13,7 +14,6 @@ const descriptions:Record<string,string>={organisations:'Publisher verification,
 const icons:Record<string,string>={organisations:'building',taxonomy:'layers',guidelines:'book',readers:'users',staff:'shield',audit:'history'};
 const roles=['administrator','editor','finance','support'];
 const kinds=['industry','region','city','topic','tag'] as const;
-const kindNames={industry:'Industries',region:'Regions',city:'Cities',topic:'Topics',tag:'Tags'};
 function sectionCount(section:string,data:Data){
   const count=data.items?.length??0;
   switch(section){
@@ -35,8 +35,7 @@ function Empty({icon,title,copy}:{icon:string;title:string;copy:string}){return 
 function FormHeading({step,title,copy}:{step?:string;title:string;copy:string}){return <div className="admin-form-heading">{step&&<span className="admin-step">{step}</span>}<div><h3>{title}</h3><p>{copy}</p></div></div>;}
 
 export default function AdminPanel({section,currentUserId}:{section:string;currentUserId:string}){
-  const [deleting,setDeleting]=useState<{kind:string;id:string;slug:string;name:string}|null>(null);
-  const [data,setData]=useState<Data|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[needsMfa,setNeedsMfa]=useState(false),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[reader,setReader]=useState<Reader|null>(null),[kind,setKind]=useState('industry');
+  const [data,setData]=useState<Data|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[needsMfa,setNeedsMfa]=useState(false),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[reader,setReader]=useState<Reader|null>(null);
   const reportError=useCallback((e:unknown)=>{setError((e as Error).message);setNeedsMfa(e instanceof ApiError&&e.code==='step_up_required');},[]);
   const load=useCallback(async()=>{try{setData(await request<Data>('admin/'+section+(['audit','organisations'].includes(section)?'?page='+page:''))??{});setError('');setNeedsMfa(false);}catch(e){reportError(e);}},[section,page,reportError]);
   useEffect(()=>{void Promise.resolve().then(load);},[load]);
@@ -47,10 +46,6 @@ export default function AdminPanel({section,currentUserId}:{section:string;curre
   return <section id="panel-form" className="admin-panel admin-section-panel" data-section={section}>
     <header className="admin-section-heading"><span className="admin-section-icon"><AdminIcon name={icons[section]}/></span><div><h2>{titles[section]}</h2><p>{descriptions[section]}</p></div>{data&&<span className="admin-count">{sectionCount(section,data)}</span>}</header>
     <Toast>{busy?'Saving…':message}</Toast>
-    {deleting&&<ConfirmDialog title={"Delete "+deleting.name+"?"} phrase={deleting.slug} onClose={()=>setDeleting(null)}
-      onConfirm={()=>void act('admin/taxonomy/'+deleting.kind+'/'+deleting.id,'DELETE',{},'Category deleted. The server confirmed this change.')}>
-      <p>This permanently removes the category. Terms referenced by releases, follows, profiles or cities are protected.</p>
-    </ConfirmDialog>}
     {error&&<div role="alert" className="admin-panel-error"><div><strong>{needsMfa?'Verification required':'Unable to complete this action'}</strong><p>{error}</p></div>{needsMfa?<Link className="submit-link" href={'/admin/security?returnTo='+encodeURIComponent('/admin/'+section)}>Verify MFA again</Link>:<button type="button" disabled={busy} onClick={()=>void load()}>Reload panel</button>}</div>}
     {!data&&!error&&<Skeleton label="Loading panel…"/>}
     {data&&<>
@@ -80,9 +75,7 @@ export default function AdminPanel({section,currentUserId}:{section:string;curre
           <form className="contact-fields" onSubmit={e=>{e.preventDefault();void act('admin/organisations/'+o.id+'/newsroom','PATCH',{suspended:fields(e.currentTarget).get('suspended')==='on',reason:fields(e.currentTarget).get('reason'),description:fields(e.currentTarget).get('description')});}}><p className="admin-inline-note">Newsroom: {o.newsroomSuspended?'Suspended by staff':o.newsroomActive?'Active':'Inactive'}</p><label className="check-field"><input name="suspended" type="checkbox" defaultChecked={o.newsroomSuspended}/>Hide public newsroom</label><label>Public newsroom description<textarea name="description" maxLength={1000} defaultValue={o.description}/></label><label>Newsroom moderation reason<textarea name="reason" required minLength={10} maxLength={2000}/></label><div className="admin-form-footer"><button disabled={busy}>Save newsroom moderation</button></div></form>
         </div></div></details>
       </article>)}</div>}
-      {section==='taxonomy'&&<div className="admin-section-split admin-taxonomy-layout"><div className="admin-form-card"><FormHeading title="Add a category" copy="Create an industry, location, topic or tag."/>
-        <form className="contact-fields" onSubmit={async e=>{e.preventDefault();const form=e.currentTarget,f=fields(form);const saved=await act('admin/taxonomy','POST',{kind:f.get('kind'),name:f.get('name'),slug:f.get('slug'),...(f.get('kind')==='city'?{regionId:f.get('regionId')}: {})});if(saved){form.reset();setKind('industry');}}}><label>Category type<select name="kind" disabled={busy} value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(k=><option key={k}>{k}</option>)}</select></label><label>Category name<input name="name" disabled={busy} required maxLength={120} placeholder="e.g. Technology"/></label><label>Permanent slug<input name="slug" disabled={busy} pattern="[a-z0-9]+(-[a-z0-9]+)*" required maxLength={120} placeholder="e.g. technology" aria-describedby="admin-slug-help"/></label><p id="admin-slug-help" className="admin-field-help">Use lowercase letters, numbers and hyphens. The slug stays fixed after creation.</p><label>Region for a new city<select name="regionId" disabled={busy||kind!=='city'} required={kind==='city'}><option value="">Choose for cities</option>{data.region?.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label><div className="admin-form-footer"><button disabled={busy}>Add category</button></div></form>
-      </div><div className="admin-category-list"><div className="admin-list-heading"><h3>Existing categories</h3><p>Open a group to edit or delete an unused category.</p></div>{kinds.map(k=><details className="admin-disclosure" key={k}><summary><span>{kindNames[k]}</span><span className="admin-count">{data[k]?.length??0}</span></summary>{!data[k]?.length?<p>No {kindNames[k].toLowerCase()} yet.</p>:data[k]?.map(r=><form className="taxonomy-row" key={r.id} onSubmit={e=>{e.preventDefault();void act('admin/taxonomy','POST',{kind:k,id:r.id,name:fields(e.currentTarget).get('name'),slug:r.slug});}}><label>{r.slug}<input name="name" aria-label={'Name for '+r.slug} required maxLength={120} defaultValue={r.name}/></label><div className="taxonomy-row-actions"><button disabled={busy}>Save category</button><button type="button" className="admin-danger" disabled={busy} aria-label={'Delete category '+r.name} onClick={()=>{setDeleting({kind:k,id:r.id,name:r.name!,slug:r.slug!});}}><AdminIcon name="trash" size={16}/>Delete category</button></div></form>)}</details>)}<p className="admin-field-help">Existing slugs stay fixed to preserve public links. Used categories cannot be deleted.</p></div></div>}
+      {section==='taxonomy'&&<Taxonomy data={data as Terms} busy={busy} act={act} error={error}/>}
       {section==='staff'&&<div className="admin-section-split admin-staff-layout"><div className="admin-form-card"><FormHeading title="Invite a named staff member" copy="Send a secure invitation with the right level of access."/>
         <form className="contact-fields" onSubmit={e=>{e.preventDefault();const f=fields(e.currentTarget);void act('staff/invitations','POST',{email:f.get('email'),role:f.get('role')},'Invitation recorded. Ask your colleague to check their inbox and spam folder.');}}><label>Staff email<input name="email" type="email" required maxLength={254} autoComplete="off" placeholder="colleague@example.com"/></label><label>Staff role<select name="role" defaultValue="editor">{roles.map(r=><option key={r}>{r}</option>)}</select></label><div className="admin-form-footer"><button disabled={busy}>Invite staff</button></div></form><div className="admin-access-note"><AdminIcon name="shield" size={17}/><p>Named accounts keep actions accountable. Invited staff verify MFA before using the workspace.</p></div>
       </div><div className="admin-record-list"><div className="admin-list-heading"><h3>Your team</h3><p>Role changes and recovery actions are recorded.</p></div>{!data.items?.length&&<Empty icon="users" title="No staff accounts" copy="Accepted invitations will appear here."/>}{data.items?.map(r=><article className="workspace-card admin-record" key={r.id}>

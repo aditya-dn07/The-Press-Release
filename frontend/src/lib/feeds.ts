@@ -13,7 +13,7 @@ function documentResponse(body:string,type:string,demo:boolean) {
   if(demo) headers["X-Robots-Tag"]="noindex, nofollow";
   return new Response('<?xml version="1.0" encoding="UTF-8"?>\n'+body,{headers});
 }
-export async function feed(type?:"industries"|"locations",slug?:string) {
+export async function feed(type?:"industries"|"locations"|"categories"|"tags",slug?:string) {
   const query=new URLSearchParams({limit:"50"});
   let label="New Zealand press releases",path="/press-releases";
   if (type) {
@@ -29,9 +29,9 @@ export async function feed(type?:"industries"|"locations",slug?:string) {
   return documentResponse(`<rss version="2.0"><channel><title>${xml(label)}</title><link>${xml(siteUrl(path))}</link><description>${xml(label)} on The Press Release</description>${items}</channel></rss>`,"application/rss+xml",demo);
 }
 export async function sitemap(){
-  const [industries,locations,rooms,{demo}]=await Promise.all([api<Category[]>("industries"),api<Category[]>("locations"),api<Room[]>("newsrooms"),api<{demo:boolean}>("edition")]);
+  const [categories,tags,industries,locations,rooms,{demo}]=await Promise.all([api<Category[]>("categories"),api<Category[]>("tags"),api<Category[]>("industries"),api<Category[]>("locations"),api<Room[]>("newsrooms"),api<{demo:boolean}>("edition")]);
   const paths=["/","/press-releases","/featured","/industries","/locations","/pricing","/faqs","/how-it-works","/why-us","/contact","/editorial-guidelines","/terms","/privacy",
-    ...industries.map(i=>"/industries/"+i.slug),...locations.map(l=>"/locations/"+l.slug),...rooms.map(o=>"/newsroom/"+o.slug)];
+    ...categories.map(t=>"/categories/"+t.slug),...tags.map(t=>"/tags/"+t.slug),...industries.map(i=>"/industries/"+i.slug),...locations.map(l=>"/locations/"+l.slug),...rooms.map(o=>"/newsroom/"+o.slug)];
   const query=new URLSearchParams({limit:"50"});
   for(;;){
     const page=await api<Results>("releases",query);

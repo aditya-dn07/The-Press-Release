@@ -59,3 +59,9 @@
  .desk-account summary svg{display:none}
  .admin-breadcrumb{overflow-wrap:anywhere}
 }
+
+.admin-shell .admin-main .taxonomy-row{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.admin-shell .admin-main .taxonomy-row-actions{display:flex;flex-wrap:wrap;gap:8px}
+.admin-shell .admin-main .taxonomy-row-actions button{width:auto}
+.admin-category-list>label,.admin-category-list>label input{display:block;width:100%;margin-block:8px}
+.admin-shell .admin-main .desk-drawer .contact-fields+.contact-fields{margin-top:26px;padding-top:24px;border-top:1px solid var(--admin-line)}

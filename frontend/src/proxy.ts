@@ -9,6 +9,21 @@ const privateJson = { ...privacy, 'Content-Security-Policy': "default-src 'none'
 
 /** Native Vercel entry: no shared globals, raw route params, or serialized capabilities. */
 export async function proxy(request: NextRequest) {
+  const term=/^\/(locations|industries|categories|tags)\/([a-z0-9-]{1,160})(\/feed\.xml)?$/.exec(request.nextUrl.pathname);
+  if(term&&['GET','HEAD'].includes(request.method)){
+    const url='/public/terms/'+term[1]+'/'+term[2];
+    try{
+      const headers=process.env.VERCEL==='1'?gatewayHeaders('GET',url,hostedClientAddress(request.headers)!):{};
+      const res=await fetch(apiOrigin()+url,{headers,redirect:'error',signal:AbortSignal.timeout(5000)});
+      if(!res.ok)throw Error();
+      const {redirect}=await res.json();
+      if(redirect&&/^(industries|locations|categories|tags)\/[a-z0-9-]+$/.test(redirect)){
+        const destination=request.nextUrl.clone();
+        destination.pathname='/'+redirect+(term[3]??'');
+        return NextResponse.redirect(destination,301);
+      }
+    }catch{return new NextResponse('Directory unavailable',{status:503,headers:{'Cache-Control':'no-store'}});}
+  }
   if (process.env.VERCEL !== '1') return NextResponse.next();
   const path = request.nextUrl.pathname, lower = path.toLowerCase().replace(/^[/]+/, '/');
   const page = lower.startsWith('/preview'), media = lower.startsWith('/api/preview');

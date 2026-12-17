@@ -65,6 +65,7 @@ it('requires authentication, administrator permission, CSRF and a valid kind',as
   await f.db.query('INSERT INTO staff_assignment("userId",role) VALUES($1,\'editor\')',[editorId]);
   const editor=await signIn((await f.db.query('SELECT email FROM auth_user WHERE id=$1',[editorId])).rows[0].email,password);
   expect((await remove('tag',row.id,editor)).status).toBe(403);
+  expect((await call('/admin/taxonomy','PATCH',{kind:'tag',action:'down',id:row.id},editor)).status).toBe(403);
 });
 it('serialises following and deleting so no orphan follow can be created',async()=>{
   const email=randomUUID()+'@example.invalid',password=randomBytes(24).toString('base64url');
@@ -76,4 +77,21 @@ it('serialises following and deleting so no orphan follow can be created',async(
   expect([follow.status,deleted.status]).toEqual(follow.status===204?[204,409]:[404,200]);
   const records=await f.db.query('SELECT 1 FROM "Follow" f LEFT JOIN "Industry" i ON i.id=f."targetId" WHERE f."targetId"=$1 AND i.id IS NULL',[row.id]);
   expect(records.rowCount).toBe(0);
+});
+
+it('reorders, hides and merges into an active term without rewriting version history',async()=>{
+  const source=await category('industry',{seoTitle:'Seasonal news',sortOrder:44}),target=await category('industry',{sortOrder:50});
+  const patch=(action,extra={})=>call('/admin/taxonomy','PATCH',{kind:'industry',id:source.id,action,...extra});
+  expect((await patch('up')).status).toBe(200);
+  const release=await draft();
+  await f.db.query('INSERT INTO "ReleaseIndustry" ("releaseId","organisationId","industryId") VALUES($1,$2,$3)',[release,organisationId,source.id]);
+  const snapshot={taxonomy:{industries:[source.id]}};
+  await f.db.query('INSERT INTO "ReleaseVersion"(number,snapshot,"organisationId","releaseId","submittedById") VALUES(1,$1,$2,$3,$4)',[snapshot,organisationId,release,ownerId]);
+  expect((await patch('merge',{target:source.id})).status).toBe(409);
+  expect((await patch('merge',{target:target.id})).status).toBe(200);
+  expect((await f.db.query('SELECT snapshot FROM "ReleaseVersion" WHERE "releaseId"=$1',[release])).rows[0].snapshot).toEqual(snapshot);
+  expect((await f.db.query('SELECT "industryId" FROM "ReleaseIndustry" WHERE "releaseId"=$1',[release])).rows[0].industryId).toBe(target.id);
+  expect((await (await call('/public/terms/industries/'+source.slug)).json()).redirect).toBe('industries/'+target.slug);
+  expect((await call('/admin/taxonomy','POST',{id:target.id,name:target.name,slug:target.slug,kind:'industry',active:false})).status).toBe(200);
+  expect((await (await call('/public/industries')).json()).some(t=>t.slug===target.slug)).toBe(false);
 });

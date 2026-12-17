@@ -52,15 +52,15 @@ export class ReaderService {
   }
   updateProfile(s:Subject,name:string,region:string|null){
     return this.mutate(s,async tx=>{
-      if(region&&!await tx.region.findUnique({where:{country_slug:{country:'NZ',slug:region}}}))throw new NotFoundException();
+      if(region&&!await tx.region.findUnique({where:{country_slug:{country:'NZ',slug:region},active:true}}))throw new NotFoundException();
       await tx.authUser.update({where:{id:s.userId},data:{name}});
       await tx.readerProfile.upsert({where:{userId:s.userId},create:{userId:s.userId,location:region},update:{location:region}});
       return this.profile(s,tx);
     });
   }
   async options(){
-    return {regions:await this.db.region.findMany({where:{country:'NZ'},select:{slug:true,name:true},orderBy:{name:'asc'}}),
-      topics:await this.db.topic.findMany({select:{slug:true,name:true},orderBy:{name:'asc'}}),
+    return {regions:await this.db.region.findMany({where:{country:'NZ',active:true},select:{slug:true,name:true},orderBy:[{sortOrder:'asc'},{name:'asc'}]}),
+      topics:await this.db.topic.findMany({where:{active:true},select:{slug:true,name:true},orderBy:[{sortOrder:'asc'},{name:'asc'}]}),
       consentVersion:CONSENT_VERSION,consentWording:CONSENT_WORDING};
   }
   async preferences(s:Subject,tx:Tx=this.db){
@@ -69,7 +69,7 @@ export class ReaderService {
   }
   updatePreferences(s:Subject,p:{topics:string[];alertFrequency:string;newsletterOptIn:boolean}){
     return this.mutate(s,async tx=>{
-      if(await tx.topic.count({where:{slug:{in:p.topics}}})!==p.topics.length)throw new NotFoundException();
+      if(await tx.topic.count({where:{active:true,slug:{in:p.topics}}})!==p.topics.length)throw new NotFoundException();
       const previous=await this.preferences(s,tx);
       await tx.readerPreference.upsert({where:{userId:s.userId},create:{userId:s.userId,...p},update:p});
       if(previous.newsletterOptIn!==p.newsletterOptIn)await tx.consentEvent.create({data:{userId:s.userId,purpose:'newsletter',
@@ -115,9 +115,9 @@ export class ReaderService {
     let rows:Target[];
     if(type==='company')rows=await tx.$queryRaw<Target[]>`SELECT id,slug,name FROM organisation WHERE slug=${slug} AND "newsroomActive" AND NOT "newsroomSuspended" AND "verificationStatus"='verified'
       AND (${readConfig(process.env).showDemo} OR NOT "isDemo")`;
-    else if(type==='industry')rows=await tx.industry.findMany({where:{slug},select:{id:true,slug:true,name:true}});
-    else rows=await tx.$queryRaw<Target[]>`SELECT id,slug,name FROM "Region" WHERE country='NZ' AND slug=${slug}
-      UNION ALL SELECT c.id,${cityKey},c.name FROM "City" c JOIN "Region" cr ON cr.id=c."regionId" WHERE cr.country='NZ' AND ${cityKey}=${slug}`;
+    else if(type==='industry')rows=await tx.industry.findMany({where:{slug,active:true},select:{id:true,slug:true,name:true}});
+    else rows=await tx.$queryRaw<Target[]>`SELECT id,slug,name FROM "Region" WHERE active AND country='NZ' AND slug=${slug}
+      UNION ALL SELECT c.id,${cityKey},c.name FROM "City" c JOIN "Region" cr ON cr.id=c."regionId" WHERE c.active AND cr.active AND cr.country='NZ' AND ${cityKey}=${slug}`;
     if(!rows.length)throw new NotFoundException();return rows[0];
   }
   follow(s:Subject,type:FollowTarget,slug:string){
@@ -162,7 +162,7 @@ export class ReaderService {
        (f."targetType"='industry' AND EXISTS(SELECT 1 FROM "ReleaseIndustry" j WHERE j."releaseId"=v.id AND j."industryId"=f."targetId")) OR
        (f."targetType"='location' AND (EXISTS(SELECT 1 FROM "ReleaseRegion" j WHERE j."releaseId"=v.id AND j."regionId"=f."targetId")
           OR EXISTS(SELECT 1 FROM "ReleaseCity" j JOIN "City" c ON c.id=j."cityId" WHERE j."releaseId"=v.id AND (c.id=f."targetId" OR c."regionId"=f."targetId"))))))
-      OR EXISTS(SELECT 1 FROM "ReaderPreference" p JOIN "Topic" t ON t.slug=ANY(p.topics)
+      OR EXISTS(SELECT 1 FROM "ReaderPreference" p JOIN "Topic" t ON t.active AND t.slug=ANY(p.topics)
         JOIN "ReleaseTopic" j ON j."topicId"=t.id WHERE p."userId"=${s.userId}::uuid AND j."releaseId"=v.id)`);
   }
   async counts(s:Subject){

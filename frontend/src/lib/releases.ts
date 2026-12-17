@@ -45,6 +45,7 @@ export type Options = {
   regions: Option[];
   cities: Option[];
   topics: Option[];
+  tags:{slug:string;name:string}[];
 };
 export function localTime(value: string | null) {
   if (!value) return "";

@@ -120,16 +120,38 @@ export class DiscoveryService {
     return this.db.$queryRaw<Category[]>`WITH visible AS (${this.visible})
       SELECT i.slug,i.name,'industry' AS kind,count(v.id)::int AS count FROM "Industry" i
       LEFT JOIN "ReleaseIndustry" j ON j."industryId"=i.id LEFT JOIN visible v ON v.id=j."releaseId"
-      GROUP BY i.id ORDER BY i.name,i.slug`;
+      WHERE i.active GROUP BY i.id ORDER BY i."sortOrder",i.name,i.slug`;
   }
   locations() {
     return this.db.$queryRaw<Category[]>`WITH visible AS (${this.visible})
-      SELECT g.slug,g.name,'region' AS kind,count(v.id)::int AS count FROM "Region" g
+      SELECT slug,name,kind,count FROM (SELECT g."sortOrder",g.slug,g.name,'region' AS kind,count(v.id)::int AS count FROM "Region" g
       LEFT JOIN ${regionLinks} j ON j."regionId"=g.id LEFT JOIN visible v ON v.id=j."releaseId"
-      WHERE g.country='NZ' GROUP BY g.id UNION ALL
-      SELECT ${cityKey}, c.name,'city',count(v.id)::int FROM "City" c JOIN "Region" cr ON cr.id=c."regionId"
+      WHERE g.active AND g.country='NZ' GROUP BY g.id UNION ALL
+      SELECT c."sortOrder",${cityKey}, c.name,'city',count(v.id)::int FROM "City" c JOIN "Region" cr ON cr.id=c."regionId"
       LEFT JOIN "ReleaseCity" j ON j."cityId"=c.id LEFT JOIN visible v ON v.id=j."releaseId"
-      WHERE cr.country='NZ' GROUP BY cr.id,c.id ORDER BY kind DESC,name,slug`;
+      WHERE cr.country='NZ' AND cr.active AND c.active GROUP BY cr.id,c.id) entries ORDER BY kind DESC,"sortOrder",name,slug`;
+  }
+  topics(tags=false){
+    const table=tags?sql`"Tag"`:sql`"Topic"`;
+    const joins=tags?sql`"ReleaseTag" j ON j."tagId"=t.id`:sql`"ReleaseTopic" j ON j."topicId"=t.id`;
+    return this.db.$queryRaw<Category[]>`WITH visible AS (${this.visible})
+      SELECT t.slug,t.name,${tags?'tag':'topic'}::text AS kind,count(v.id)::int AS count FROM ${table} t
+      LEFT JOIN ${joins} LEFT JOIN visible v ON v.id=j."releaseId" WHERE t.active
+      GROUP BY t.id ${tags?sql`HAVING t.managed OR count(v.id)>0`:Prisma.empty} ORDER BY t."sortOrder",t.name,t.slug`;
+  }
+  async term(group:string,slug:string){
+    if(!['industries','categories','locations','tags'].includes(group)||!/^[a-z0-9-]{1,160}$/.test(slug))throw new NotFoundException();
+    const alias=await this.db.taxonomyAlias.findUnique({where:{path:group+'/'+slug}});
+    if(alias)return {redirect:alias.target};
+    const select={description:true,seoTitle:true,seoDescription:true,icon:true};
+    const where={active:true,slug};
+    if(group==='industries')return this.db.industry.findFirst({where,select});
+    if(group==='categories')return this.db.topic.findFirst({where,select});
+    if(group==='tags')return this.db.tag.findFirst({where:{...where,managed:true},select});
+    if(!slug.startsWith('city-'))return this.db.region.findFirst({where:{...where,country:'NZ'},select});
+    const [city]=await this.db.$queryRaw<unknown[]>`SELECT c.description,c."seoTitle",c."seoDescription",c.icon
+      FROM "City" c JOIN "Region" cr ON cr.id=c."regionId" WHERE cr.country='NZ' AND cr.active AND c.active AND ${cityKey}=${slug}`;
+    return city??null;
   }
   private get rooms() {
     return sql`SELECT slug,name,"isDemo",description,website,"socialLinks" FROM organisation WHERE slug IS NOT NULL AND

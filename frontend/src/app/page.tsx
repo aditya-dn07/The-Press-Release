@@ -68,9 +68,9 @@ function StoryCard({ story, sampleLink = false }: { story: Story; sampleLink?: b
 }
 
 const fallbackDirectories = [
-  { title: "Browse by Industry", kind: "industry", href: "/industries", icon: "document", names: ["Business", "Technology", "Finance", "Real Estate", "Construction", "Health", "Education", "Tourism", "Transport", "Agriculture", "Farming", "Retail", "Marketing", "Communications", "Software", "Government", "Energy", "Environment", "Media", "Entertainment"] },
-  { title: "Browse by Cities", kind: "city", href: "/locations", icon: "location", names: ["Auckland", "Wellington", "Christchurch", "Hamilton", "Dunedin", "Tauranga", "Napier", "Palmerston North", "Invercargill", "Rotorua", "Queenstown", "Wanaka", "Taupo"] },
-  { title: "Browse by Regions", kind: "region", href: "/locations", icon: "location", names: ["Waikato", "Canterbury", "Northland", "Bay of Plenty", "Taranaki", "Hawke’s Bay", "Manawatū-Whanganui", "Gisborne", "Tasman", "Nelson", "West Coast", "Otago", "Southland", "Marlborough", "Wellington", "Auckland"] },
+  { title: "Browse by Industry", kind: "industry", href: "/industries", icon: "document" },
+  { title: "Browse by Cities", kind: "city", href: "/locations", icon: "location" },
+  { title: "Browse by Regions", kind: "region", href: "/locations", icon: "location" },
 ] as const;
 
 export default async function Home() {
@@ -127,8 +127,7 @@ export default async function Home() {
         <SectionHeading eyebrow="Directories" title="Explore Announcements by Industry & Locations">Discover business announcements organised by industry, city and region. Follow the sectors and places that matter to you.</SectionHeading>
         <div className={styles.directoryGrid}>{fallbackDirectories.map(group => {
           const available = (group.kind === "industry" ? industries : locations).filter(item => item.kind === group.kind);
-          const entries = available.length ? available.map(item => ({ name: item.name, href: group.href + "/" + item.slug }))
-            : group.names.map(name => ({ name, href: "/press-releases?" + new URLSearchParams({ q: name }) }));
+          const entries = available.map(item => ({ name: item.name, href: group.href + "/" + item.slug }));
           return <div className={styles.directory} key={group.kind}><h3><Icon size={32} name={group.icon}/>{group.title}</h3>
             <div className={styles.directoryScroll} tabIndex={0} role="region" aria-label={group.title}><ul>{entries.map(entry => <li key={entry.href}><Link prefetch={false} href={entry.href}>{entry.name}</Link></li>)}</ul></div>
             <Link prefetch={false} href={group.href} className={styles.directoryAll}>View all {group.kind === "industry" ? "industries" : group.kind === "city" ? "cities" : "regions"}</Link></div>;

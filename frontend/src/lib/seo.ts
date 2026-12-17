@@ -16,7 +16,7 @@ export function meta(path:string,title:string,description:string,noindex=false,a
 export async function discoveryMeta(path:string,title:string,description:string,query:Query={}) {
   const p=parameters(query);
   const {demo}=await api<{demo:boolean}>("edition");
-  const selection=["q","industry","region","city","from","to","featured"].filter(k=>p.has(k))
+  const selection=["q","topic","tag","industry","region","city","from","to","featured"].filter(k=>p.has(k))
     .map(k=>k==="q" ? "“"+p.get(k)+"”" : k+" "+p.get(k)).join(", ");
   const pageTitle=[title,selection,p.has("page")?"Continued results":""].filter(Boolean).join(" · ");
   return meta(path+(p.size?"?"+p:""),pageTitle,selection?description+" Filters: "+selection+".":description,demo);

@@ -58,14 +58,14 @@ export class ClientService {
   }
   async options() {
     return {
-      industries: await this.db.industry.findMany({
+      industries: await this.db.industry.findMany({where:{active:true},
         select: { slug: true, name: true },
-        orderBy: { name: "asc" },
+        orderBy: [{ sortOrder:"asc" },{ name: "asc" }],
       }),
       regions: await this.db.region.findMany({
-        where: { country: "NZ" },
+        where: { country: "NZ", active:true },
         select: { slug: true, name: true },
-        orderBy: { name: "asc" },
+        orderBy: [{ sortOrder:"asc" },{ name: "asc" }],
       }),
     };
   }
@@ -134,12 +134,12 @@ export class ClientService {
   ) {
     if (
       p.industry &&
-      !(await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Industry" WHERE slug=${p.industry} FOR KEY SHARE`).length
+      !(await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Industry" WHERE active AND slug=${p.industry} FOR KEY SHARE`).length
     )
       throw new NotFoundException();
     if (
       p.region &&
-      !(await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Region" WHERE country='NZ' AND slug=${p.region} FOR KEY SHARE`).length
+      !(await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Region" WHERE active AND country='NZ' AND slug=${p.region} FOR KEY SHARE`).length
     )
       throw new NotFoundException();
   }
