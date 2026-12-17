@@ -61,12 +61,13 @@ async function admin(page: Page, origin: string) {
   const uri = await page.getByLabel("Authenticator setup URI").inputValue();
   await page.getByLabel("Verification code").fill(URI.parse(uri).generate());
   await page.getByRole("button", { name: "Confirm enrolment" }).click();
+  const spare = await page.locator('.notice code').nth(1).innerText();
   const backup = await page.locator(".notice code").first().innerText();
   await page.getByLabel("Use a backup code").check();
   await page.getByLabel("Verification code").fill(backup);
   await page.getByRole("button", { name: "Verify MFA", exact: true }).click();
   await expect(page).toHaveURL("/admin");
-  return account;
+  return {...account,spare};
 }
 
 test.beforeEach(async ({ context, baseURL }) => {
@@ -271,7 +272,7 @@ test("Administrator forms validate input, preserve failed edits and recover from
   expect(writes).toBe(1);
   const draftSlug='qa-retained-'+randomUUID().slice(0,8);
   await page.getByLabel('Category type').selectOption('topic');
-  await expect(page.getByLabel('Region for a new city')).toBeDisabled();
+  await expect(page.getByLabel('Region for a new city')).toHaveCount(0);
   await page.getByLabel('Category name',{exact:true}).fill('Retained form input');
   await page.getByLabel('Permanent slug').fill(draftSlug);
   await page.route('**/api/admin/taxonomy',route=>route.request().method()==='POST'?route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'step_up_required'})}):route.continue());
@@ -443,7 +444,7 @@ test("Administrator verifies and moderates an organisation and manages invited s
     const name = "Admin QA organisation " + randomUUID().slice(0, 8);
     await mutate(client, publisher.headers, "client/start", { name, acceptTerms: true });
     await mutate(client, publisher.headers, "client/verification", { statement: "Authorised disposable QA organisation owner", website: null });
-    await admin(page, origin);
+    const operator=await admin(page, origin);
     await page.goto("/admin/organisations");
     const organisation = page.locator("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
     await organisation.getByText('Manage verification and newsroom',{exact:true}).click();
@@ -467,11 +468,20 @@ test("Administrator verifies and moderates an organisation and manages invited s
     await expect(page.getByRole("status")).toContainText("server confirmed");
     expect((await client.request.get("/newsroom/" + company.slug)).status()).toBe(200);
 
+    await organisation.getByText('Members and releases').click();
+    await expect(page.getByText('No releases yet.')).toBeVisible();
     const invited = await actor(client, origin);
     await page.goto("/admin/staff");
     await page.getByLabel("Staff email").fill(invited.email);
+    await database(async db=>{
+      await db.query(`UPDATE staff_assignment SET granted_at=now()-interval '15 minutes' WHERE "userId"=(SELECT id FROM auth_user WHERE email=$1)`,[operator.email]);
+      await db.query(`UPDATE auth_session SET "createdAt"=now()-interval '13 minutes', mfa_verified_at=now()-interval '12 minutes' WHERE "userId"=(SELECT id FROM auth_user WHERE email=$1)`,[operator.email]);
+    });
     await page.getByLabel("Staff role").selectOption("editor");
     await page.getByRole("button", { name: "Invite staff", exact: true }).click();
+    await page.getByLabel("Use a backup code").check();
+    await page.getByLabel("Verification code").fill(operator.spare);
+    await page.getByRole("button",{name:"Verify and continue"}).click();
     await expect(page.getByRole("status")).toContainText("Invitation recorded");
     await client.goto("/staff-invite" + new URL(mail(invited.email, "staff_invite").url).hash);
     await client.getByRole("button", { name: "Accept staff invitation", exact: true }).click();
@@ -500,16 +510,21 @@ test("Administrator verifies and moderates an organisation and manages invited s
     await staff.getByRole("button", { name: "Send password recovery", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("server confirmed");
     expect(mail(invited.email, "reset_password")).toBeDefined();
-    page.once("dialog", (dialog) => void dialog.accept());
+    async function confirmAddress(){
+      const modal=page.getByRole('dialog');
+      await modal.getByRole('textbox').fill(invited.email);
+      await modal.getByRole('button',{name:'Confirm',exact:true}).click();
+    }
+    await staff.getByRole("button", { name: "Reset staff MFA", exact: true }).click();
     const [mfaReset] = await Promise.all([
       page.waitForResponse(response=>response.url().includes('/api/staff/')&&response.url().endsWith('/recovery')&&response.request().method()==='POST'&&response.request().postDataJSON()?.action==='reset_mfa'),
-      staff.getByRole("button", { name: "Reset staff MFA", exact: true }).click(),
+      confirmAddress(),
     ]);
     expect(mfaReset.ok()).toBe(true);
     await expect(page.getByRole("status")).toContainText("server confirmed");
     await staff.getByLabel("New role").selectOption("");
-    page.once("dialog", (dialog) => void dialog.accept());
     await staff.getByRole("button", { name: "Update staff role" }).click();
+    await confirmAddress();
     await expect(staff).toHaveCount(0);
     await page.reload();
     await expect(staff).toHaveCount(0);

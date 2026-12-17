@@ -1,5 +1,9 @@
 # Local verification status
 
+## M4 — organisations, accounts and staff — 17 December 2026
+
+Both apps passed lint, typecheck and build. Backend passed 160 unit and 10 editorial integration tests in the isolated run. The desktop organisation and staff smoke journey passed, including verification, newsroom visibility, invite after expired MFA, role and status changes, password recovery, MFA reset and revocation. Live mail was not exercised. The optional account directory stays disabled pending approval.
+
 ## M3 editorial and homepage controls — 17 December 2026
 
 Migration 202612170023_curation, ordered and timed featured selection, reconfigurable home sections, dashboard counts and age warnings, filters, bulk curation, version comparison, reason templates and a Markdown formatting toolbar. Both builds, lint and typechecks passed, as did 160 unit tests and 9 editorial-publication integration tests. A curation audit key went into a UUID field on first run and was moved to event metadata. Corrected the resubmission test to start review and wait for the publisher response. The 1280px MFA editorial journey passed (29.3s), including organisation verification, comparison, approval, public article, RSS and sitemap inclusion, withdrawal, absence from XML and a 404. See [hand tests](PUBLISHING.md).

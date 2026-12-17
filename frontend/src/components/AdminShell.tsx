@@ -52,7 +52,7 @@ export default function AdminShell({ administrator, passwordOnlyAdmin=false, chi
     desktop.addEventListener('change', leaveMobileMenu);
     return () => desktop.removeEventListener('change', leaveMobileMenu);
   }, []);
-  const current = pages.find(([href]) => path === href || (href === '/admin/articles' && path.startsWith(href+'/'))) ?? (path === '/admin/security' ? ['/admin/security', 'Security', 'shield', 'Keep your staff account and authentication secure.'] : ['/admin', 'Release review', 'file', 'Review the submitted version and manage its publication.']);
+  const current = pages.find(([href]) => path === href || (['/admin/articles','/admin/organisations'].includes(href) && path.startsWith(href+'/'))) ?? (path === '/admin/security' ? ['/admin/security', 'Security', 'shield', 'Keep your staff account and authentication secure.'] : ['/admin', 'Release review', 'file', 'Review the submitted version and manage its publication.']);
   const name = me?.name ?? 'Staff account', initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const action=actions[current[1]];
   const links = administrator ? pages : pages.slice(0, 2);
@@ -79,7 +79,7 @@ export default function AdminShell({ administrator, passwordOnlyAdmin=false, chi
         {groups.map(([group,names])=>{
           const items=links.filter(([,label])=>(names as readonly string[]).includes(label));
           return items.length?<div className="desk-group" key={group}><div className="admin-space-label">{group}</div>
-          {items.map(([href, label, icon]) => <Link key={href} href={href} prefetch={false} title={label} aria-current={path === href || (href === '/admin/articles' && path.startsWith(href+'/')) || (href === '/admin/review' && path.startsWith('/admin/releases/')) ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name={icon}/><span>{label}</span>{label === 'Overview' && <span className="admin-nav-dot"/>}</Link>)}</div>:null;
+          {items.map(([href, label, icon]) => <Link key={href} href={href} prefetch={false} title={label} aria-current={path === href || (['/admin/articles','/admin/organisations'].includes(href) && path.startsWith(href+'/')) || (href === '/admin/review' && path.startsWith('/admin/releases/')) ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name={icon}/><span>{label}</span>{label === 'Overview' && <span className="admin-nav-dot"/>}</Link>)}</div>:null;
         })}
       </nav>
       <div className="admin-sidebar-bottom"><div className="admin-space-label">ACCOUNT</div>{!passwordOnlyAdmin&&<Link href="/admin/security" prefetch={false} title="Security" aria-current={path === '/admin/security' ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name="shield"/><span>Security</span></Link>}<Link href="/" prefetch={false} title="View website"><AdminIcon name="external"/><span>View website</span></Link><div className="admin-side-profile"><span className="admin-avatar">{initials}</span><span><strong>{name}</strong><small>{administrator ? 'Administrator' : 'Editor'}</small></span><span className="admin-presence" title="Signed in"/></div></div>

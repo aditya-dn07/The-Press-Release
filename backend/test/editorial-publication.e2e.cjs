@@ -147,3 +147,13 @@ it('protects homepage curation and gives editors no account overview',async()=>{
   await json('admin/curation','PATCH',{sections});
   expect((await json('public/home')).sections).toEqual(sections);
 });
+
+it('limits account session projection and guards organisation and directory access',async()=>{
+  const email=(await f.db.query('SELECT email FROM auth_user WHERE id=$1',[owner.id])).rows[0].email;
+  const {user}=await json('admin/readers/lookup','POST',{email,reason:'Account support request'});
+  expect(user.sessions.length).toBeGreaterThan(0);
+  expect(Object.keys(user.sessions[0]).sort()).toEqual(['createdAt','expiresAt']);
+  expect((await call('admin/organisations','GET',undefined,editor)).status).toBe(403);
+  expect((await call('admin/readers/directory','POST',{reason:'Investigate report',q:'',role:'reader',page:1},owner)).status).toBe(403);
+  expect((await call('admin/readers/'+owner.id+'/resend','POST',{reason:'Check mail delivery'},editor)).status).toBe(403);
+});

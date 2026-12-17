@@ -97,3 +97,13 @@ npm.cmd --prefix frontend run test:smoke -- editorial.spec.ts --project=desktop 
 - In /admin/review, filter by publisher and reviewer, open an assigned submission, use a reason template and request changes. After resubmission use Compare with, check the submitted story, media and checklist, then approve. Comparison marks added and removed lines. The 24-hour age warning is a provisional operational threshold and does not change eligibility.
 - Use Publish now or schedule with explicit offset and IANA timezone. The existing worker runs via npm.cmd --prefix backend run start:worker only with the intended database and Redis configured. Do not start it against the operator database to test. Verify the public article, feed.xml, sitemap.xml and the publisher report. Withdraw with a reason and check the URL returns 404.
 - Filter for Published, select rows to feature or remove together and inspect /admin/curation. Set rank, inclusive start and exclusive end in UTC. Bulk selection applies existing per-release transactions and reports partial progress on failure. In Sections toggle and move modules, save and reload the homepage.
+
+### M4 — people and access
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- account-admin.spec.ts --project=desktop --grep "Administrator verifies" --debug
+```
+
+- In /admin/organisations search or choose Pending verification. Open Members and releases, verify with evidence, check the newsroom and try suspending it with a reason. GET /admin/organisations accepts q, status, page and id. /admin/organisations/[id] shows active memberships and the last 20 updated stories.
+- In /admin/staff inspect the live role catalogue and recent invitation outcomes (last 100, no tokens). Invite a named user. Test step-up using an unused backup code. Check access, reset and revoke with a different administrator. Only the configured owner keeps the explicit password-only exception. The four existing staff mutation endpoints enforce actor and last administrator protections.
+- In /admin/readers use an exact email with a reason. Check membership and session times. Use POST /admin/readers/:id/resend for an active, unverified non-staff account. Delivery depends on configured mail. POST /admin/readers/directory is disabled by default. Only with privacy approval, set ADMIN_ACCOUNT_DIRECTORY=true on both apps to enable reasoned, MFA-protected search by name and role with masked addresses. Exports exclude sessions and reading interests.

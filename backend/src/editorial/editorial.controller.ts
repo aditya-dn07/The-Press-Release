@@ -31,10 +31,12 @@ export class EditorialController {
   @Patch('releases/:id/feature') @RequirePermission('release.feature') feature(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){return this.admin.feature(r.subject,parse(uuid,id),parse(featureInput,body));}
   @Get('curation') @RequirePermission('release.feature') curation(@Req()r:AuthRequest){return this.admin.curation(r.subject);}
   @Patch('curation') @RequirePermission('release.feature') sections(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.sections(r.subject,parse(homeInput,body).sections);}
-  @Get('organisations') @RequirePermission('org.verify') organisations(@Req()r:AuthRequest,@Query('page')p:unknown){return this.admin.organisations(r.subject,page(p));}
+  @Get('organisations') @RequirePermission('org.verify') organisations(@Req()r:AuthRequest,@Query()q:unknown){return this.admin.organisations(r.subject,q);}
   @Patch('organisations/:id/newsroom') @RequirePermission('taxonomy.manage') newsroom(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({suspended:z.boolean(),reason,description:z.string().trim().max(1000).optional()}),body);return this.admin.newsroom(r.subject,parse(uuid,id),d.suspended,d.reason,d.description);}
   @Get('staff') @RequirePermission('staff.invite') staff(@Req()r:AuthRequest){return this.admin.staff(r.subject);}
   @Get('readers') @RequirePermission('reader.aggregate') readers(@Req()r:AuthRequest){return this.admin.readers(r.subject);}
+  @Post('readers/directory') @HttpCode(200) @RequirePermission('reader.aggregate') directory(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.directory(r.subject,body);}
+  @Post('readers/:id/resend') @HttpCode(200) @RequirePermission('reader.aggregate') resend(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){return this.admin.resend(r.subject,parse(uuid,id),parse(z.strictObject({reason}),body).reason);}
   @Post('readers/lookup') @HttpCode(200) @RequirePermission('reader.aggregate') lookup(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.lookup(r.subject,body);}
   @Post('readers/export') @HttpCode(200) @RequirePermission('reader.aggregate') export(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.lookup(r.subject,body,true);}
   @Patch('readers/:id/status') @RequirePermission('reader.aggregate') status(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({status:z.enum(['active','suspended']),reason}),body);return this.admin.status(r.subject,parse(uuid,id),d.status,d.reason);}

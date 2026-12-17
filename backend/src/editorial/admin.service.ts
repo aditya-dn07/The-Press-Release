@@ -1,3 +1,4 @@
+import { IdentityService } from '../auth/identity.service.js';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service.js';
 import { PermissionService } from '../permissions/permission.service.js';
@@ -10,19 +11,28 @@ const safeKeys=new Set(['status','role','revision','versionId','jobId','assignee
 const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>safeKeys.has(k))):null;
 @Injectable()
 export class AdminService {
-  constructor(private readonly db: PrismaService,private readonly permissions: PermissionService) {}
+  constructor(private readonly db: PrismaService,private readonly permissions: PermissionService,private readonly identity: IdentityService) {}
   private write<T>(s:Subject,permission:string,run:(tx:Prisma.TransactionClient)=>Promise<T>){
     return this.db.$transaction(async tx=>{await this.permissions.lockActor(tx,s);await this.permissions.require(s,permission,tx);return run(tx);});
   }
-  async organisations(s:Subject,page:number){
+  async organisations(s:Subject,input:unknown){
+    const {page,q,status,id}=parse(z.strictObject({
+      page:z.coerce.number().int().min(1).max(10000).default(1),q:z.string().trim().max(160).optional(),id:z.uuid().optional(),
+      status:z.enum(['pending_verification','unverified','verified','denied','suspended']).optional(),
+    }),input);
+    const where:Prisma.OrganisationWhereInput={id,verificationStatus:status,...(q?{name:{contains:q,mode:'insensitive'}}:{})};
     await this.permissions.require(s,'org.verify');
-    const [items,total]=await this.db.$transaction([this.db.organisation.findMany({skip:(page-1)*20,take:20,orderBy:[{createdAt:'desc'},{id:'desc'}],select:{id:true,name:true,slug:true,website:true,legalName:true,verificationStatus:true,newsroomActive:true,newsroomSuspended:true,description:true,verificationNote:true,rejectionReason:true,verificationDecisions:{take:5,orderBy:{decidedAt:'desc'},select:{status:true,evidenceNote:true,rejectionReason:true,decidedAt:true}}}}),this.db.organisation.count()]);
+    const [items,total]=await this.db.$transaction([this.db.organisation.findMany({where,skip:(page-1)*20,take:20,orderBy:[{createdAt:'desc'},{id:'desc'}],select:{id:true,name:true,slug:true,website:true,legalName:true,verificationStatus:true,newsroomActive:true,newsroomSuspended:true,description:true,verificationNote:true,rejectionReason:true,...(id?{
+      memberships:{where:{revokedAt:null},select:{role:true,user:{select:{name:true,status:true}}}},
+      releaseRows:{take:20,orderBy:{updatedAt:'desc' as const},select:{slug:true,title:true,status:true}},
+    }:{}),verificationDecisions:{take:5,orderBy:{decidedAt:'desc'},select:{status:true,evidenceNote:true,rejectionReason:true,decidedAt:true}}}}),this.db.organisation.count({where})]);
     return {items,page,pages:Math.ceil(total/20)};
   }
   async staff(s:Subject){
     await this.permissions.require(s,'staff.invite');
     const items=await this.db.authUser.findMany({where:{staffAssignments:{some:{revokedAt:null}}},select:{id:true,name:true,email:true,status:true,staffAssignments:{where:{revokedAt:null},select:{role:true,grantedAt:true}}},orderBy:{name:'asc'},take:200});
-    return {items:items.map(user=>({...user,email:this.permissions.staffLoginEmail(user.email),passwordOnlyAdmin:this.permissions.environmentAdminPasswordOnly(user.email,user.staffAssignments,new Date())}))};
+    const invitations=await this.db.staffInvitation.findMany({take:100,orderBy:{createdAt:'desc'},select:{id:true,email:true,role:true,createdAt:true,expiresAt:true,consumedAt:true,revokedAt:true}});
+    return {invitations:invitations.map(i=>({id:i.id,email:i.email,role:i.role,createdAt:i.createdAt,status:i.consumedAt?'Accepted':i.revokedAt?'Revoked':i.expiresAt<=new Date()?'Expired':'Pending'})),items:items.map(user=>({...user,email:this.permissions.staffLoginEmail(user.email),passwordOnlyAdmin:this.permissions.environmentAdminPasswordOnly(user.email,user.staffAssignments,new Date())}))};
   }
   async readers(s:Subject){
     await this.permissions.require(s,'reader.aggregate');
@@ -30,10 +40,38 @@ export class AdminService {
     const [total,verified,suspended,saves,follows,newsletter]=await this.db.$transaction([this.db.authUser.count(),this.db.authUser.count({where:{emailVerifiedAt:{not:null}}}),this.db.authUser.count({where:{status:'suspended'}}),this.db.bookmark.count(),this.db.follow.count(),this.db.readerPreference.count({where:{newsletterOptIn:true}})]);
     return {total,verified,suspended,saves,follows,newsletter};
   }
+  directory(s:Subject,input:unknown){
+    const {q,role,page,reason:note}=parse(z.strictObject({reason,q:z.string().trim().max(120),role:z.enum(['reader','publisher']),page:z.number().int().positive().max(10000)}),input);
+    if(process.env.ADMIN_ACCOUNT_DIRECTORY!=='true')throw new ForbiddenException();
+    return this.write(s,'reader.aggregate',async tx=>{
+      this.permissions.requireFresh(await this.permissions.load(s,tx));
+      const where:Prisma.AuthUserWhereInput={staffAssignments:{none:{revokedAt:null}},
+        memberships:role==='publisher'?{some:{revokedAt:null}}:{none:{revokedAt:null}},
+        name:{contains:q,mode:'insensitive'}};
+      const items=await tx.authUser.findMany({where,orderBy:[{name:'asc'},{id:'asc'}],take:20,skip:(page-1)*20,
+        select:{name:true,status:true,email:true,emailVerifiedAt:true}});
+      await tx.auditEvent.create({data:{actor:s.userId,action:'account_directory_viewed',newValues:{reason:note,page,role}}});
+      return {items:items.map(t=>({name:t.name,status:t.status,verified:!!t.emailVerifiedAt,hint:t.email[0]+'…'})),page,pages:Math.ceil(await tx.authUser.count({where})/20)};
+    });
+  }
+  async resend(s:Subject,id:string,note:string){
+    const email=await this.write(s,'reader.aggregate',async tx=>{
+      this.permissions.requireFresh(await this.permissions.load(s,tx));
+      const user=await tx.authUser.findFirst({where:{id,status:'active',emailVerifiedAt:null,staffAssignments:{none:{revokedAt:null}}},select:{email:true}});
+      if(!user)throw new NotFoundException();
+      if(await tx.auditEvent.count({where:{action:'admin_verification_requested',object:id,createdAt:{gt:new Date(Date.now()-3600000)}}})>=3)throw new ConflictException();
+      await tx.auditEvent.create({data:{actor:s.userId,object:id,action:'admin_verification_requested',newValues:{reason:note}}});
+      return user.email;
+    });
+    await this.identity.request(email,'verify_email');
+    return {accepted:true};
+  }
   lookup(s:Subject,input:unknown,exporting=false){
     const d=parse(z.strictObject({email:z.string().trim().toLowerCase().max(254).pipe(z.email()),reason}),input);
     return this.write(s,'reader.aggregate',async tx=>{
-      const user=await tx.authUser.findUnique({where:{email:d.email},select:{id:true,email:true,name:true,status:true,emailVerifiedAt:true,createdAt:true,staffAssignments:{where:{revokedAt:null},select:{role:true}},memberships:{where:{revokedAt:null},select:{role:true}}}});
+      if(exporting)this.permissions.requireFresh(await this.permissions.load(s,tx));
+      const user=await tx.authUser.findUnique({where:{email:d.email},select:{id:true,email:true,name:true,status:true,emailVerifiedAt:true,createdAt:true,staffAssignments:{where:{revokedAt:null},select:{role:true}},memberships:{where:{revokedAt:null},select:{role:true,organisation:{select:{name:true}}}},
+        ...(!exporting?{sessions:{where:{expiresAt:{gt:new Date()}},orderBy:{createdAt:'desc' as const},take:20,select:{createdAt:true,expiresAt:true}}}:{})}});
       await tx.auditEvent.create({data:{actor:s.userId,object:user?.id,action:exporting?'reader_operational_export':'reader_operational_lookup',newValues:{reason:d.reason,found:!!user}}});
       return {user};
     });
