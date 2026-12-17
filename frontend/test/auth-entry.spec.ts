@@ -12,15 +12,24 @@ const directory=join(tmpdir(),'tpr-auth-entry-20261216');mkdirSync(directory,{re
 function mail(email:string){return readdirSync(process.env.READER_TEST_OUTBOX!).map(name=>{const path=join(process.env.READER_TEST_OUTBOX!,name);return {message:JSON.parse(readFileSync(path,'utf8')),time:statSync(path).mtimeMs};}).filter(row=>row.message.to===email&&row.message.purpose==='verify_email').sort((a,b)=>b.time-a.time);}
 test.beforeEach(async({context,baseURL})=>{const origin=new URL(baseURL!).origin;await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());});
 
-test('distinct account and admin entry screens are accessible and responsive',async({page},info)=>{
+test('reader, publisher and admin entry screens are accessible and responsive',async({page},info)=>{
   test.setTimeout(90000);
   for(const width of info.project.name==='desktop'?[768,1280]:[390]){
     await page.setViewportSize({width,height:900});
-    for(const path of ['/login','/register','/admin/login']){
+    for(const path of ['/login','/publisher/login','/register','/admin/login']){
       expect((await page.goto(path))?.status()).toBe(200);
       await page.evaluate(()=>document.fonts.ready);
       await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
-      await expect(page.locator(path==='/admin/login'?'.staff-access-page':'.public-auth-card')).toHaveCount(1);
+      if(path==='/publisher/login'){
+        await expect(page.getByRole('heading',{level:1})).toHaveText('Publisher sign in');
+        await expect(page.getByRole('link',{name:'Reader sign in'})).toHaveAttribute('href','/login');
+      }else{
+        await expect(page.locator(path==='/admin/login'?'.staff-access-page':'.public-auth-card')).toHaveCount(1);
+      }
+      if(path==='/login'){
+        await expect(page.getByRole('heading',{level:1})).toHaveText('Reader sign in');
+        await expect(page.getByRole('link',{name:'Publisher sign in'})).toHaveAttribute('href','/publisher/login');
+      }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       const password=page.getByLabel('Password',{exact:true}),sample='Visibility check 2026';
       await password.fill(sample);
@@ -30,11 +39,12 @@ test('distinct account and admin entry screens are accessible and responsive',as
       const hide=page.getByRole('button',{name:'Hide password',exact:true});
       expect(await hide.evaluate(element=>element.getBoundingClientRect().width)).toBe(42);
       await hide.press('Space');await expect(password).toHaveAttribute('type','password');await expect(password).toHaveValue(sample);
-      await password.fill('');
+      await password.fill('');await password.blur();await page.mouse.move(0,0);
       expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(value=>({id:value.id,nodes:value.nodes.map(node=>node.target)}))).toEqual([]);
       await page.screenshot({path:join(directory,path.slice(1).replaceAll('/','-')+'-'+width+'.png'),fullPage:true});
     }
   }
+  await page.goto('/reader/login');await expect(page).toHaveURL('/login');
   await page.goto('/admin');await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
 });
 
@@ -56,8 +66,14 @@ test('registration resend, reader login, staff-only entry, MFA and admin logout 
   await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('Unable to sign in');
   await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL('/reader');
+  await expect(page.getByRole('navigation',{name:'Reader account'}).getByRole('link',{name:'Dashboard'})).toHaveAttribute('aria-current','page');
+  await expect(page.getByText('0 saved · 0 followed')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:join(directory,'reader-dashboard-'+page.viewportSize()?.width+'.png'),fullPage:true});
   const readerMenu=page.getByRole('button',{name:'Open menu',exact:true});if(await readerMenu.isVisible())await readerMenu.click();
   await page.getByRole('button',{name:'Log out',exact:true}).click();await expect(page).toHaveURL('/');
+  expect((await page.request.get('/api/me')).status()).toBe(401);
+  await page.goto('/reader');await expect(page).toHaveURL(/\/login\?returnTo=\/reader/);
   const url=new URL(process.env.CLIENT_TEST_DATABASE_URL!);if(url.hostname!=='127.0.0.1'||url.port!=='55432'||!/^\/test_public_[a-f0-9]{32}$/.test(url.pathname))throw Error('Disposable database required');
   const db=new Client({connectionString:url.href});await db.connect();
   try{await db.query('INSERT INTO staff_assignment ("userId",role) SELECT id,$1 FROM auth_user WHERE email=$2',['administrator',email]);}finally{await db.end();}

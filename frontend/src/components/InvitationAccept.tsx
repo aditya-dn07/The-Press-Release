@@ -28,7 +28,7 @@ export default function InvitationAccept({
           Sign in with the invited, verified email address, then reopen the
           invitation link.
         </p>
-        <Link href="/login">Log in</Link>
+        <Link href="/publisher/login">Log in</Link>
       </>
     );
   return (
@@ -43,7 +43,7 @@ export default function InvitationAccept({
               "POST",
               { token: token.current },
             );
-            location.assign("/client");
+            location.assign("/publisher");
           } catch {
             setMessage(
               "Invitation could not be accepted. Check the email address, expiry and existing membership.",

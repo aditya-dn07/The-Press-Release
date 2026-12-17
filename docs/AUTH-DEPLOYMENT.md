@@ -4,7 +4,9 @@
 
 ## Sign-in addresses
 
-- Public Reader / publisher account: `/login`.
+- Readers sign in at `/login` and open `/reader`. The `/reader/login` alias redirects to `/login`.
+- Publishers sign in at `/publisher/login` with the same verified account. Members open `/publisher`. Accounts without a membership continue to `/publisher/start`. Publisher logout returns to `/publisher/login`.
+- Old `/client` links redirect to the equivalent `/publisher` pages. Requests to `/api/client` keep the existing API and membership checks.
 - Registration: `/register`, followed by the email verification link.
 - Administrator / editor account: `/admin/login`.
 - Environment-managed owner with `ADMIN_REQUIRE_MFA=false`: ID/password directly to `/admin`; no email or authenticator code.

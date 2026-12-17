@@ -13,8 +13,8 @@ export default function ClientAccess() {
         .catch(() => {});
   }, [me]);
   return me ? (
-    <Link prefetch={false} href={member ? "/client" : "/client/start"}>
-      {member ? "Client portal" : "Become a Publisher"}
+    <Link prefetch={false} href={member ? "/publisher" : "/publisher/start"}>
+      {member ? "Publisher dashboard" : "Become a Publisher"}
     </Link>
   ) : null;
 }

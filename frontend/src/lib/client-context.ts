@@ -15,9 +15,9 @@ export async function clientContext(owner = false) {
     headers: await serverApiHeaders('GET', '/client/context', { cookie: (await cookies()).toString() }),
     cache: "no-store",
   });
-  if (res.status === 401) redirect("/login?returnTo=/client/start");
+  if (res.status === 401) redirect("/publisher/login?returnTo=/publisher");
   if (!res.ok) throw Error("Client context unavailable");
   const result: ClientContext = await res.json();
-  if (owner && result.role !== "client_owner") redirect("/client");
+  if (owner && result.role !== "client_owner") redirect("/publisher");
   return result;
 }

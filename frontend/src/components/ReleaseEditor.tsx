@@ -568,7 +568,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
             <p>
               <Link
                 prefetch={false}
-                href={"/client/releases/" + draft.id + "/preview"}
+                href={"/publisher/releases/" + draft.id + "/preview"}
               >
                 Open authenticated preview
               </Link>
@@ -644,7 +644,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
         </p>
       </form>
       <p>
-        <Link prefetch={false} href={"/client/releases/" + draft.id}>
+        <Link prefetch={false} href={"/publisher/releases/" + draft.id}>
           Release status and versions
         </Link>
       </p>

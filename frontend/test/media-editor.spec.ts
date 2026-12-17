@@ -37,7 +37,7 @@ test("Image upload requires rights and saved alt text before submission", async 
   baseURL,
 }) => {
   const a = await owner(page, baseURL!);
-  await page.goto("/client/releases/" + a.id + "/edit");
+  await page.goto("/publisher/releases/" + a.id + "/edit");
   await step(page, 2);
   const region = page.getByRole("region", {
     name: "Release media",
@@ -96,7 +96,7 @@ test("Keyboard gallery order and hero choice persist with the selected social im
   let data = await addImage(page, a, "First placeholder");
   data = await addImage(page, a, "Second placeholder");
   const second = data.images[1].id;
-  await page.goto("/client/releases/" + a.id + "/edit");
+  await page.goto("/publisher/releases/" + a.id + "/edit");
   await step(page, 2);
   const region = page.getByRole("region", {
     name: "Release media",
@@ -148,7 +148,7 @@ test("Video validation preserves unsafe input and saves only a safe external tex
   baseURL,
 }) => {
   const a = await owner(page, baseURL!);
-  await page.goto("/client/releases/" + a.id + "/edit");
+  await page.goto("/publisher/releases/" + a.id + "/edit");
   await step(page, 2);
   const region = page.getByRole("region", {
       name: "Release media",
@@ -164,7 +164,7 @@ test("Video validation preserves unsafe input and saves only a safe external tex
   await input.fill("https://youtu.be/local-demo#fragment");
   await region.getByRole("button", { name: "Save video link" }).click();
   await expect(input).toHaveValue("https://youtu.be/local-demo");
-  await page.goto("/client/releases/" + a.id + "/preview");
+  await page.goto("/publisher/releases/" + a.id + "/preview");
   await expect(
     page.getByRole("link", { name: "Video link", exact: true }),
   ).toHaveAttribute("rel", "nofollow noopener noreferrer");
@@ -175,7 +175,7 @@ test("Upload HTTP and network failures preserve the selected file and rights wit
   baseURL,
 }) => {
   const a = await owner(page, baseURL!);
-  await page.goto("/client/releases/" + a.id + "/edit");
+  await page.goto("/publisher/releases/" + a.id + "/edit");
   await step(page, 2);
   const region = page.getByRole("region", {
       name: "Release media",
@@ -232,7 +232,7 @@ test("Authenticated preview renders saved images and escapes hostile captions an
     },
     "PATCH",
   );
-  await page.goto("/client/releases/" + a.id + "/preview");
+  await page.goto("/publisher/releases/" + a.id + "/preview");
   await expect(page.getByRole("note")).toContainText("Preview - not published");
   const article = page.getByRole("article", {
     name: "Media editor fixture",
@@ -266,7 +266,7 @@ test("Owner logo controls require rights and show the logo only on an eligible p
   baseURL,
 }) => {
   const a = await owner(page, baseURL!, false);
-  await page.goto("/client/newsroom");
+  await page.goto("/publisher/newsroom");
   const region = page.getByRole("region", {
     name: "Organisation logo",
     exact: true,
@@ -303,7 +303,7 @@ test("Owner logo controls require rights and show the logo only on an eligible p
   );
   await page.goto("/newsroom/" + a.slug);
   await expect(page.getByRole("img", { name: / logo$/ })).toBeVisible();
-  await page.goto("/client/newsroom");
+  await page.goto("/publisher/newsroom");
   await page
     .getByRole("region", { name: "Organisation logo", exact: true })
     .getByRole("button", { name: "Remove logo" })
@@ -333,7 +333,7 @@ test("Contributor can edit release images but cannot access logo controls", asyn
         [a.slug, b.email],
       );
     });
-    await other.goto("/client/releases/" + a.id + "/edit");
+    await other.goto("/publisher/releases/" + a.id + "/edit");
     await step(other, 2);
     const region = other.getByRole("region", {
       name: "Release media",
@@ -349,8 +349,8 @@ test("Contributor can edit release images but cannot access logo controls", asyn
       .getByRole("button", { name: "Upload image", exact: true })
       .click();
     await expect(region.getByRole("article")).toHaveCount(1);
-    await other.goto("/client/newsroom");
-    await expect(other).toHaveURL("/client");
+    await other.goto("/publisher/newsroom");
+    await expect(other).toHaveURL("/publisher");
     await expect(other.getByLabel("Logo image", { exact: true })).toHaveCount(
       0,
     );
@@ -372,7 +372,7 @@ test("Duplicate confirmation states that images are not copied and creates an im
 }) => {
   const a = await owner(page, baseURL!);
   await addImage(page, a);
-  await page.goto("/client/releases/" + a.id);
+  await page.goto("/publisher/releases/" + a.id);
   await expect(
     page
       .getByRole("main")

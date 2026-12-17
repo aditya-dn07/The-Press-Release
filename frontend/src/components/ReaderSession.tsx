@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {usePathname} from "next/navigation";
 import {createContext,useContext,useEffect,useState,useCallback,type ReactNode} from "react";
 import {request} from "@/lib/reader-client";
 import ClientAccess from "./ClientAccess";
@@ -14,6 +15,25 @@ export function ReaderSession({children}:{children:ReactNode}){
 export const useReader=()=>useContext(Session);
 export function AccountMenu(){
   const {me,refresh}=useReader();
-  return me?<nav aria-label="Account"><Link href={me.session?.restricted?'/staff/mfa':'/reader'}>{me.name}</Link>{(me.session?.assuranceLevel==='mfa'||me.session?.passwordOnlyAdmin)&&<Link href="/admin">Staff workspace</Link>}{!me.session?.restricted&&<ClientAccess/>}<button onClick={async()=>{try{await request("auth/logout","POST",{});await refresh();window.location.assign("/");}catch{window.location.assign("/login");}}}>Log out</button></nav>:
-    <nav aria-label="Account"><Link href="/login">Login</Link><Link href="/register">Register</Link></nav>;
+  const path=usePathname();
+  const [failed,setFailed]=useState(false);
+  async function logout(){
+    try {
+      await request("auth/logout","POST",{});
+      await refresh();
+      window.location.assign(path==="/publisher"||path.startsWith("/publisher/")?"/publisher/login":"/");
+    } catch {setFailed(true);}
+  }
+  return <nav aria-label="Account">
+    {me?<><Link href={me.session?.restricted?'/staff/mfa':'/reader'}>{me.name}</Link>
+      {(me.session?.assuranceLevel==='mfa'||me.session?.passwordOnlyAdmin)&&<Link href="/admin">Staff workspace</Link>}
+      {!me.session?.restricted&&<ClientAccess/>}
+      <button onClick={logout}>Log out</button>
+      {failed&&<span role="alert">Logout failed. Try again.</span>}
+    </>:<>
+      <Link href="/login">Reader login</Link>
+      <Link href="/publisher/login">Publisher login</Link>
+      <Link href="/register">Register</Link>
+    </>}
+  </nav>;
 }

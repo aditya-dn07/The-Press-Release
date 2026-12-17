@@ -31,6 +31,11 @@ button,a,input,select,textarea,summary {-webkit-tap-highlight-color:transparent}
 .notice {padding:1rem;border-left:4px solid #185c9a;border-radius:4px;background:#eef5fc;color:#142f56}
 .status-chip {display:inline-flex;padding:.3rem .65rem;border-radius:999px;background:#e9eff8;color:#173864;font-size:.85rem;font-weight:650}
 .metrics-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:1rem}
+.publisher-counts {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem;margin:1rem 0 2rem}
+.press-main .publisher-counts a {display:flex;flex-direction:column;justify-content:space-between;gap:.8rem;background:white;border:1px solid var(--ui-border);border-radius:10px;padding:clamp(.8rem,1.5vw,1.3rem);font-size:.9rem;text-decoration:none;overflow-wrap:anywhere;color:var(--ui-ink)}
+.press-main .publisher-counts a:is(:hover,:focus-visible) {border-color:var(--ui-blue);background:var(--ui-blue-soft);color:var(--ui-blue-hover)}
+.publisher-counts strong {font-size:1.8rem;line-height:1.15}
+@media(max-width:960px){.publisher-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .metric {margin:0;display:grid;gap:.75rem}.metric span {color:#40526c}.metric strong {font-size:2rem;color:#142f56}
 .table-scroll {max-width:100%;overflow-x:auto;border:1px solid #d2dae6;border-radius:10px;margin-block:1rem}
 .press-main table {width:100%;min-width:38rem;border-collapse:collapse;text-align:left;font-size:.95rem}

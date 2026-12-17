@@ -23,7 +23,7 @@ export function NewRelease() {
           setBusy(true);
           try {
             const r = await request<Draft>("client/releases", "POST", {});
-            window.location.assign("/client/releases/" + r.id + "/edit");
+            window.location.assign("/publisher/releases/" + r.id + "/edit");
           } catch {
             setMessage("Draft could not be created. Please retry.");
             setBusy(false);
@@ -58,11 +58,11 @@ export function ReleaseList({ query }: { query: string }) {
     <section>
       <h2>Organisation releases</h2>
       <p>
-        <Link prefetch={false} href="/client/releases/new">
+        <Link prefetch={false} href="/publisher/releases/new">
           New release
         </Link>
       </p>
-      <form action="/client/releases">
+      <form action="/publisher/releases">
         <label>
           Headline search
           <input
@@ -96,7 +96,7 @@ export function ReleaseList({ query }: { query: string }) {
           <ul>
             {data.items.map((r) => (
               <li key={r.id}>
-                <Link prefetch={false} href={"/client/releases/" + r.id}>
+                <Link prefetch={false} href={"/publisher/releases/" + r.id}>
                   {r.title || "Untitled release"}
                 </Link>{" "}
                 · {statusLabel[r.status]}
@@ -107,7 +107,7 @@ export function ReleaseList({ query }: { query: string }) {
             <Link
               prefetch={false}
               href={
-                "/client/releases?" +
+                "/publisher/releases?" +
                 new URLSearchParams({
                   ...Object.fromEntries(new URLSearchParams(query)),
                   page: data.next,
@@ -135,9 +135,9 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
         method,
         name === "duplicate" ? {} : { revision: draft.revision },
       );
-      if (method === "DELETE") window.location.assign("/client/releases");
+      if (method === "DELETE") window.location.assign("/publisher/releases");
       else if (name === "duplicate")
-        window.location.assign("/client/releases/" + r.id + "/edit");
+        window.location.assign("/publisher/releases/" + r.id + "/edit");
       else {
         setDraft((d) => ({ ...d, ...r }));
         setMessage("Server confirmed " + r.status);
@@ -152,12 +152,12 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
     <section>
       <h2>{draft.title || "Untitled release"}</h2>
       <p>Status: {statusLabel[draft.status]}</p>
-      <p><Link prefetch={false} href={'/client/releases/'+draft.id+'/report'}>Publication report</Link></p>
+      <p><Link prefetch={false} href={'/publisher/releases/'+draft.id+'/report'}>Publication report</Link></p>
       <p role="status">{message}</p>
       <p>
         <Link
           prefetch={false}
-          href={"/client/releases/" + draft.id + "/preview"}
+          href={"/publisher/releases/" + draft.id + "/preview"}
         >
           Preview release
         </Link>
@@ -167,7 +167,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
           <p>
             <Link
               prefetch={false}
-              href={"/client/releases/" + draft.id + "/edit"}
+              href={"/publisher/releases/" + draft.id + "/edit"}
             >
               Edit release
             </Link>
@@ -221,7 +221,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
         <ol>
           {draft.versions.map((v) => (
             <li key={v.number}>
-              <Link href={'/client/releases/'+draft.id+'/versions/'+v.number}>Version {v.number}</Link> ·{" "}
+              <Link href={'/publisher/releases/'+draft.id+'/versions/'+v.number}>Version {v.number}</Link> ·{" "}
               <ReleaseDate value={v.submittedAt} includeTime />
             </li>
           ))}

@@ -34,11 +34,11 @@ async function account(page: Page, email = randomUUID() + "@example.invalid") {
   await expect(page.getByRole("main").getByRole("status")).toContainText(
     "verified",
   );
-  await page.goto("/login?returnTo=/client/start");
+  await page.goto("/publisher/login?returnTo=/publisher");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await expect(page).toHaveURL("/client/start");
+  await expect(page).toHaveURL("/publisher/start");
   return email;
 }
 async function mutation(
@@ -67,7 +67,7 @@ async function setup(page: Page, verified = true) {
     .fill("Release test organisation " + randomUUID().slice(0, 8));
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Create organisation" }).click();
-  await expect(page).toHaveURL("/client");
+  await expect(page).toHaveURL("/publisher");
   const context = await (await page.request.get("/api/client/context")).json();
   if (verified) {
     await mutation(page, "client/verification", {
@@ -140,7 +140,7 @@ async function saved(page: Page) {
   await expect(page.getByRole("status")).toContainText("Saved");
 }
 async function create(page: Page) {
-  await page.goto("/client/releases/new");
+  await page.goto("/publisher/releases/new");
   await axe(page);
   await page.getByRole("button", { name: "Create draft", exact: true }).click();
   await expect(page).toHaveURL(/\/edit$/);
@@ -171,8 +171,8 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await second
       .getByRole("button", { name: "Accept Contributor invitation" })
       .click();
-    await expect(second).toHaveURL("/client");
-    await page.goto("/client/releases");
+    await expect(second).toHaveURL("/publisher");
+    await page.goto("/publisher/releases");
     await expect(
       page.getByText("No releases match these filters."),
     ).toBeVisible();
@@ -204,7 +204,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
       page.getByLabel("Tags (comma separated, up to ten)"),
     ).toHaveValue("research-update,local");
     console.info("Contributor edits existing draft");
-    await second.goto("/client/releases/" + id + "/edit");
+    await second.goto("/publisher/releases/" + id + "/edit");
     await step(second, 0);
     await second
       .getByLabel("Byline", { exact: true })
@@ -215,7 +215,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
       await expect(
         second.getByRole("button", { name, exact: true }),
       ).toHaveCount(0);
-    await second.goto("/client/releases/" + id);
+    await second.goto("/publisher/releases/" + id);
     await expect(
       second.getByRole("button", { name: "Delete draft", exact: true }),
     ).toHaveCount(0);
@@ -228,7 +228,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
       await step(page, n);
       await axe(page);
     }
-    await page.goto("/client/releases/" + id + "/preview");
+    await page.goto("/publisher/releases/" + id + "/preview");
     await expect(
       page.getByRole("note").filter({ hasText: "Preview - not published" }),
     ).toBeVisible();
@@ -237,7 +237,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
       /noindex/,
     );
     expect(
-      (await page.request.get("/client/releases/" + id + "/preview")).headers()[
+      (await page.request.get("/publisher/releases/" + id + "/preview")).headers()[
         "cache-control"
       ],
     ).toContain("no-store");
@@ -248,7 +248,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     expect((await page.request.get("/press-releases/" + r.slug)).status()).toBe(
       404,
     );
-    await page.goto("/client/releases/" + id + "/edit");
+    await page.goto("/publisher/releases/" + id + "/edit");
     await step(page, 6);
     for (const checkbox of await page
       .getByRole("group", {
@@ -263,7 +263,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await expect(page.getByRole("status")).toContainText(
       "Server confirmed Submitted",
     );
-    await second.goto("/client/releases/" + id);
+    await second.goto("/publisher/releases/" + id);
     await expect(
       second.getByRole("button", { name: "Recall to draft", exact: true }),
     ).toHaveCount(0);
@@ -273,19 +273,19 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await expect(
       page.getByRole("button", { name: "Save draft", exact: true }),
     ).toBeDisabled();
-    await page.goto("/client/releases?status=Submitted&q=Community");
+    await page.goto("/publisher/releases?status=Submitted&q=Community");
     await expect(
       page.getByRole("link", {
         name: "Community research briefing",
         exact: true,
       }),
     ).toBeVisible();
-    await page.goto("/client");
+    await page.goto("/publisher");
     expect(
       (await (await page.request.get("/api/client/dashboard")).json())
         .releaseCounts.Submitted,
     ).toBe(1);
-    await page.goto("/client/releases/" + id);
+    await page.goto("/publisher/releases/" + id);
     await axe(page);
     await page.getByRole("button", { name: "Recall to draft" }).click();
     await expect(page.getByRole("status")).toContainText(
@@ -329,7 +329,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     } finally {
       await db.end();
     }
-    await page.goto("/client/releases/" + id + "/edit");
+    await page.goto("/publisher/releases/" + id + "/edit");
     await page
       .getByLabel("Summary", { exact: true })
       .fill("Changes addressed.");
@@ -367,7 +367,7 @@ test("Autosave outage, preserved local text, stale revision conflict, unsaved wa
     second = await other.newPage();
   try {
     console.info("Contributor edits existing draft");
-    await second.goto("/client/releases/" + id + "/edit");
+    await second.goto("/publisher/releases/" + id + "/edit");
     await page
       .getByLabel("Summary", { exact: true })
       .fill("Owner latest summary");
@@ -427,11 +427,11 @@ test("Autosave outage, preserved local text, stale revision conflict, unsaved wa
       gp = await guest.newPage();
     try {
       for (const path of [
-        "/client/releases",
-        "/client/releases/new",
-        "/client/releases/" + id,
-        "/client/releases/" + id + "/edit",
-        "/client/releases/" + id + "/preview",
+        "/publisher/releases",
+        "/publisher/releases/new",
+        "/publisher/releases/" + id,
+        "/publisher/releases/" + id + "/edit",
+        "/publisher/releases/" + id + "/preview",
       ]) {
         await gp.goto(path);
         await expect(gp).toHaveURL(/\/login\?/);
@@ -475,7 +475,7 @@ test("Preview shares the public renderer, escapes legacy hostile text and privat
     },
     "PATCH",
   );
-  await page.goto("/client/releases/" + r.id + "/preview");
+  await page.goto("/publisher/releases/" + r.id + "/preview");
   const preview = await page
     .getByRole("article")
     .locator("div")
@@ -506,7 +506,7 @@ test("Preview shares the public renderer, escapes legacy hostile text and privat
       "<script>window.releaseInjected=true</script>",
       r.id,
     ]);
-    await page.goto("/client/releases/" + r.id + "/preview");
+    await page.goto("/publisher/releases/" + r.id + "/preview");
     await expect(
       page
         .getByRole("article")

@@ -12,6 +12,14 @@
 .staff-access-card textarea{resize:vertical;overflow-wrap:anywhere}
 .staff-access-card p[role=status]{font-size:14px;line-height:1.7;overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){.auth-form button{transition:none}}
+.reader-access .public-auth-intro svg{color:var(--ui-blue)}
+.press-main .reader-access .auth-form{margin:0;padding:0;border:0;box-shadow:none}
+.press-main .reader-access .auth-form input:not([type=checkbox]){font-size:16px;border-color:#8191a9;background:#fff;border-radius:8px}
+.press-main .reader-access .auth-submit{border-radius:8px;font-size:16px}
+@media(max-width:760px){.reader-access .public-auth-intro{order:1;margin-top:12px}}
+.mast nav[aria-label="Account"]{flex-wrap:wrap;row-gap:.25rem}
+.mast nav[aria-label="Account"] a:first-child{max-width:11rem;overflow:hidden;text-overflow:ellipsis;display:block;line-height:42px}
+@media(min-width:1101px) and (max-width:1220px){.mast-inner,.mast-navigation{gap:.85rem}.mast .mast-brand img{width:144px}}
 .auth-password-field{display:grid;gap:8px;min-width:0}.auth-password-field>label{margin:0}.auth-password-control{position:relative;min-width:0;width:100%}.auth-form .auth-password-control input{padding-inline-end:58px}
 .auth-form .auth-password-control .auth-password-toggle{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;justify-self:auto;width:42px;min-width:42px;height:42px;min-height:42px;padding:0;margin:0;background:transparent;color:var(--ui-navy);border:1px solid transparent;border-radius:6px;cursor:pointer}
 .auth-form .auth-password-control .auth-password-toggle:is(:hover,:focus-visible):not(:disabled){background:#e4ecff;color:var(--ui-navy);border-color:#c5d4ed}.auth-form .auth-password-control .auth-password-toggle:active:not(:disabled){background:#d4e2ff;color:var(--ui-navy)}.auth-form .auth-password-control .auth-password-toggle:focus-visible{outline:2px solid var(--ui-blue);outline-offset:1px}.auth-password-toggle svg{pointer-events:none}

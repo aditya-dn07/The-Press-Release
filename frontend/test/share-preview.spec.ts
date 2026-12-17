@@ -35,7 +35,7 @@ test("Owner sees and copies a one-time share URL; reload retains only link metad
   baseURL,
 }) => {
   const a = await owner(page, baseURL!, false);
-  await page.goto("/client/releases/" + a.id);
+  await page.goto("/publisher/releases/" + a.id);
   const panel = page.getByRole("region", {
     name: "Share preview link",
     exact: true,
@@ -59,10 +59,10 @@ test("Owner sees and copies a one-time share URL; reload retains only link metad
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
   await axe(page);
   await page.getByRole("link", { name: "Releases", exact: true }).click();
-  await expect(page).toHaveURL(baseURL+'/client/releases');
+  await expect(page).toHaveURL(baseURL+'/publisher/releases');
   await expect(page.getByRole('heading',{name:'Organisation releases',exact:true})).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(baseURL+'/client/releases/'+a.id);
+  await expect(page).toHaveURL(baseURL+'/publisher/releases/'+a.id);
   await expect(panel).toBeVisible();
   await expect(panel.getByLabel("One-time share URL")).toHaveCount(0);
   await page.reload();
@@ -188,7 +188,7 @@ test("Revocation is server-confirmed and the signed-out reload returns a token-f
     expect(
       (await guest.goto(baseURL + "/preview/" + created.token))?.status(),
     ).toBe(200);
-    await page.goto("/client/releases/" + a.id);
+    await page.goto("/publisher/releases/" + a.id);
     const panel = page.getByRole("region", {
       name: "Share preview link",
       exact: true,
@@ -261,7 +261,7 @@ test("Contributor manages only their own share links on an unverified organisati
       { headers: b.headers, data: {} },
     );
     expect(forbidden.status()).toBe(404);
-    await contributor.goto("/client/releases/" + a.id);
+    await contributor.goto("/publisher/releases/" + a.id);
     const panel = contributor.getByRole("region", {
       name: "Share preview link",
       exact: true,
@@ -291,7 +291,7 @@ test("Three-link cap and ineligible-status explanation appear without exposing s
   const a = await owner(page, baseURL!, false),
     links = [];
   for (let i = 0; i < 3; i++) links.push(await link(page, a));
-  await page.goto("/client/releases/" + a.id);
+  await page.goto("/publisher/releases/" + a.id);
   const panel = page.getByRole("region", {
     name: "Share preview link",
     exact: true,

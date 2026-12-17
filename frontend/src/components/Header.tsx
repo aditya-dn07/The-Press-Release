@@ -20,11 +20,11 @@ export default function Header() {
         <nav aria-label="Main navigation">{links.map(([href,label])=><Link key={href} prefetch={false} href={href} onClick={()=>setOpen(false)}
           aria-current={pathname===href||pathname.startsWith(href+'/')?'page':undefined}>{label}</Link>)}</nav>
         <form action="/press-releases" role="search"><label className="sr-only" htmlFor="header-search">Search releases</label>
-          <input id="header-search" type="search" name="q" maxLength={160} placeholder="Search the newsroom" />
+          <input id="header-search" type="search" name="q" maxLength={160} placeholder="Search" />
           <button aria-label="Search"><Icon name="search" size={18}/></button></form>
         <AccountMenu/>
       </div>
-      <Link prefetch={false} className="submit-link" href="/client/start">Submit Release</Link>
+      <Link prefetch={false} className="submit-link" href="/publisher/start">Submit Release</Link>
       <button ref={menu} type="button" className="mast-menu" aria-expanded={open} aria-controls="mast-navigation" aria-label={open?'Close menu':'Open menu'} onClick={()=>setOpen(!open)}>
         <Icon name={open?"close":"menu"} size={22}/>
       </button>

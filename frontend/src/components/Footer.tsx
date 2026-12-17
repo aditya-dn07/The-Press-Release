@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const groups = [
   {title:'Explore',links:{'/press-releases':'Latest releases','/featured':'Featured','/industries':'Industries','/locations':'Locations','/feed.xml':'RSS feed'}},
-  {title:'For organisations',links:{'/client/start':'Submit a release','/how-it-works':'How it works','/why-us':'Why us','/pricing':'Packages & pricing'}},
+  {title:'For organisations',links:{'/publisher/start':'Submit a release','/how-it-works':'How it works','/why-us':'Why us','/pricing':'Packages & pricing'}},
   {title:'Resources',links:{'/editorial-guidelines':'Editorial guidelines','/faqs':'FAQs','/contact':'Contact us','/terms':'Terms','/privacy':'Privacy'}},
 ];
 export default function Footer() {

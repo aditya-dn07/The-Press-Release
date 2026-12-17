@@ -107,7 +107,7 @@ try {
   const cookie=login.headers['set-cookie'][0].split(';')[0], csrf=JSON.parse(login.body).csrfToken;
   const account=await get('/api/me','127.0.0.7',{cookie,'x-tpr-client-address':'203.0.113.99','x-tpr-client-signature':'0'.repeat(64)});
   assert.equal(account.status,200);assert.equal(JSON.parse(account.body).email,email);
-  assert.equal((await get('/client/start','127.0.0.7',{cookie})).status,200);
+  assert.equal((await get('/publisher/start','127.0.0.7',{cookie})).status,200);
   assert.equal((await get('/api/auth/logout','127.0.0.7',{cookie,'x-csrf-token':csrf},{},'POST')).status,204);
 
   const sign = (path, ip='127.0.0.9') => {

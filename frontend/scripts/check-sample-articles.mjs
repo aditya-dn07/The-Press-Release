@@ -128,7 +128,7 @@ try{
       await page.screenshot({path:join(tmpdir(),'tpr-editorial-home-'+width+'.png'),fullPage:true});
       await page.screenshot({path:join(tmpdir(),'tpr-public-sans-home-'+width+'.png'),fullPage:false});
       await page.locator('#process-redesign').screenshot({path:join(tmpdir(),'tpr-navy-process-cards-'+width+'.png')});
-      for(const selector of ['.mast .submit-link','#home a[href="/client/start"]','#home a[href="#featured"]','#recent h3 a','#sectors li a','#submit a[href="/contact"]','#submit a[href="/client/start"]','a[aria-label="Back to top"]']){
+      for(const selector of ['.mast .submit-link','#home a[href="/publisher/start"]','#home a[href="#featured"]','#recent h3 a','#sectors li a','#submit a[href="/contact"]','#submit a[href="/publisher/start"]','a[aria-label="Back to top"]']){
         await hoverContrast(page.locator(selector).first());
       }
       const menu=page.getByRole('button',{name:'Open menu',exact:true});
@@ -156,7 +156,7 @@ try{
       await page.getByRole('button',{name:'Search',exact:true}).click();
       await expect(page).toHaveURL(/q=unmatched/);
       for(const path of ['/featured','/industries','/locations','/how-it-works','/why-us','/pricing','/faqs','/contact','/terms','/privacy','/editorial-guidelines',
-        '/login','/register','/forgot-password','/reset-password','/verify-email','/staff-invite','/staff/mfa','/client/start','/reader','/admin']){
+        '/login','/register','/forgot-password','/reset-password','/verify-email','/staff-invite','/staff/mfa','/publisher/start','/reader','/admin']){
         assert.equal((await page.goto(origin+path)).status(),200,path);
         await audit();
       }

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { request } from "@/lib/reader-client";
+import { statuses, statusLabel } from "@/lib/releases";
 
 type Option = { slug: string; name: string };
 type Item = {
@@ -192,7 +193,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
                   ...p,
                   acceptTerms: f.get("acceptTerms") === "on",
                 });
-                location.assign("/client");
+                location.assign("/publisher");
               } else
                 await request("client/organisation", "PATCH", {
                   ...p,
@@ -260,19 +261,22 @@ export default function ClientPanel({ mode }: { mode: string }) {
           </button>
         </form>
       )}
-      {mode === "dashboard" && (
+      {mode === "dashboard" && data.releaseCounts && (
         <>
-          <p>{data.memberCount ?? 0} members</p>
+          <p>{data.memberCount} {data.memberCount === 1 ? "member" : "members"}</p>
+          {status !== "verified" && <p>Save drafts now. Your organisation must be verified before you can submit a release.</p>}
           <p>
-            Release drafting and submission will be available in a later phase.
+            <Link className="editorial-button" href="/publisher/releases/new">New release</Link>
           </p>
-          <ul>
-            {Object.entries(data.releaseCounts ?? {}).map(([s, n]) => (
-              <li key={s}>
-                {s} · {n}
-              </li>
+          <h3>Releases by status</h3>
+          <div className="publisher-counts">
+            {statuses.map((state) => (
+              <Link key={state} prefetch={false} href={"/publisher/releases?status="+state}>
+                <span>{statusLabel[state].replace("/", " / ")}</span>
+                <strong>{data.releaseCounts?.[state] ?? 0}</strong>
+              </Link>
             ))}
-          </ul>
+          </div>
           {data.role === "client_contributor" && (
             <button
               disabled={busy}

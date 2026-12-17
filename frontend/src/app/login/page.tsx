@@ -1,4 +1,21 @@
 import PublicPage from "@/components/PublicPage";
 import AuthForm from "@/components/AuthForm";
-export const metadata={title:"Log in",robots:{index:false,follow:false}};
-export default function Page(){return <PublicPage title="Log in" intro="Your reading list, interests and publisher workspace, all in one place."><div className="public-auth-layout"><aside className="public-auth-intro"><p className="auth-eyebrow">YOUR ACCOUNT</p><h2>Welcome back.</h2><p>Save stories, follow the topics that matter to you and keep up with announcements across New Zealand.</p></aside><section className="public-auth-card" aria-label="Account sign in"><h2>Sign in to your account</h2><AuthForm mode="login"/></section></div></PublicPage>;}
+import Icon from "@/components/Icon";
+import Link from "next/link";
+export const metadata={title:"Reader sign in",robots:{index:false,follow:false}};
+export default function Page(){
+  return <PublicPage title="Reader sign in" intro="Return to your saved stories and the topics you follow.">
+    <div className="public-auth-layout reader-access">
+      <aside className="public-auth-intro">
+        <Icon name="book" size={34}/>
+        <h2>Your reading list</h2>
+        <p>Save releases for later and follow industries and places across New Zealand. Choose which updates reach your inbox.</p>
+        <Link href="/press-releases">Browse the latest releases</Link>
+      </aside>
+      <section className="public-auth-card" aria-label="Reader account">
+        <h2>Welcome back</h2>
+        <AuthForm mode="login"/>
+      </section>
+    </div>
+  </PublicPage>;
+}

@@ -91,7 +91,7 @@ export default async function Home() {
         <div className={styles.heroCopy}><p className={styles.eyebrow}>Publish. Be seen. Be trusted.</p>
           <h1 id="home-title">The Premier Press Release Distribution Service in New Zealand.</h1>
           <p className={styles.heroDescription}>Share your company updates through an editorial platform built for discovery. Give your business announcements a professional home and reach readers across Aotearoa New Zealand.</p>
-          <div className={styles.actions}><Link prefetch={false} href="/client/start" className={styles.outlineButton}>Submit Press Release</Link><a href="#featured" className={styles.lightButton}>View Examples</a></div>
+          <div className={styles.actions}><Link prefetch={false} href="/publisher/start" className={styles.outlineButton}>Submit Press Release</Link><a href="#featured" className={styles.lightButton}>View Examples</a></div>
         </div>
         <article className={styles.heroPaper}><div className={styles.paperMasthead}><Image src="/assets/logo-tpr.png" width={180} height={60} alt="The Press Release"/>
           <span>{lead.sample ? "Sample edition" : "Latest announcement"}</span></div>
@@ -111,7 +111,7 @@ export default async function Home() {
 
       <section className={styles.trustBand} aria-label="A platform for New Zealand announcements"><div className={styles.container}>
         <div className={styles.trustGrid}>{[["New Zealand", "A dedicated local platform"], ["Industries", "Find your field"], ["Newsrooms", "Updates from the source"], ["RSS feeds", "Follow the latest releases"]].map(([title, copy]) => <div key={title}><strong>{title}</strong><span>{copy}</span></div>)}</div>
-        <Link prefetch={false} href="/client/start" className={styles.primaryButton}>Start Your Submission</Link>
+        <Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Start Your Submission</Link>
       </div></section>
 
       <section id="featured" className={styles.section}><div className={styles.container}>
@@ -119,7 +119,7 @@ export default async function Home() {
         <div className={styles.featuredGrid}><article className={styles.featuredLead}><Link prefetch={false} href={spotlight[0].href} className={styles.featuredImage} aria-label={`Read ${spotlight[0].title}`}><StoryImage story={spotlight[0]}/></Link>
           <div className={styles.featuredBody}><p className={styles.kicker}>{spotlight[0].category}</p><h3><Link prefetch={false} href={spotlight[0].href}>{spotlight[0].title}</Link></h3><p>{spotlight[0].summary}</p><Publisher story={spotlight[0]}/></div></article>
           <div className={styles.featuredSide}>{spotlight.slice(1).map(story => <StoryCard key={story.slug} story={story}/>)}
-            {spotlight.length === 1 && <div className={styles.featuredEmpty}><Icon size={32} name="document"/><h3>Your next story starts here.</h3><p>Explore the archive or prepare an announcement in your publisher workspace.</p><Link prefetch={false} href="/client/start" className={styles.textLink}>Share your news</Link></div>}</div>
+            {spotlight.length === 1 && <div className={styles.featuredEmpty}><Icon size={32} name="document"/><h3>Your next story starts here.</h3><p>Explore the archive or prepare an announcement in your publisher workspace.</p><Link prefetch={false} href="/publisher/start" className={styles.textLink}>Share your news</Link></div>}</div>
         </div><div className={styles.centerAction}><Link prefetch={false} href={featured.items.length ? "/featured" : "/press-releases"} className={styles.primaryButton}>{featured.items.length ? "View All Featured" : "Explore the Newsroom"}</Link></div>
       </div></section>
 
@@ -142,7 +142,7 @@ export default async function Home() {
           { icon: "location", title: "Built for NZ Businesses", copy: "A platform centred on Aotearoa. Connect your news with the industries, regions and cities your organisation calls home." },
           { icon: "search", title: "Visibility-Focused", copy: "Give readers a searchable home for your updates through the archive, industry directories and company newsroom." },
         ].map(benefit => <article className={styles.benefitCard} key={benefit.title}><span className={styles.benefitIcon}><Icon size={32} name={benefit.icon}/></span><h3>{benefit.title}</h3><p>{benefit.copy}</p></article>)}</div>
-        <div className={styles.centerAction}><Link prefetch={false} href="/client/start" className={styles.primaryButton}>Get Started Now</Link></div>
+        <div className={styles.centerAction}><Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Get Started Now</Link></div>
       </div></section>
 
       <section id="recent" className={`${styles.section} ${styles.black}`}><div className={styles.container}>
@@ -157,7 +157,7 @@ export default async function Home() {
           { title: "Editorial Review", copy: "Submit your draft for review. Follow its progress and respond to requested changes in your workspace." },
           { title: "Publish & Share", copy: "Once approved and published, your announcement appears in the archive, eligible newsroom and RSS feeds." },
         ].map((step, index) => <li key={step.title}><div className={styles.processCard}><span className={styles.stepNumber}><small>Step</small>0{index + 1}</span><Icon size={32} name={index === 0 ? "document" : index === 1 ? "search" : "share"}/><h3>{step.title}</h3><p>{step.copy}</p></div></li>)}</ol>
-        <div className={styles.centerAction}><Link prefetch={false} href="/client/start" className={styles.primaryButton}>Submit Your First Announcement</Link></div>
+        <div className={styles.centerAction}><Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Submit Your First Announcement</Link></div>
       </div></section>
 
       <section id="value-prop-modern" className={`${styles.section} ${styles.navy}`}><div className={`${styles.container} ${styles.valueGrid}`}>
@@ -174,7 +174,7 @@ export default async function Home() {
 
       <section id="submit" className={`${styles.section} ${styles.submission}`}><div className={styles.container}>
         <p className={styles.eyebrow}>Your next chapter starts here</p><h2>Ready to Share Your Story?</h2><p>Bring your business announcement to a platform built for New Zealand. Prepare your release and submit it to our editorial team.</p>
-        <div className={styles.actions}><Link prefetch={false} href="/contact" className={styles.secondaryButton}>Contact the Newsdesk</Link><Link prefetch={false} href="/client/start" className={styles.primaryButton}>Start Your Submission</Link></div>
+        <div className={styles.actions}><Link prefetch={false} href="/contact" className={styles.secondaryButton}>Contact the Newsdesk</Link><Link prefetch={false} href="/publisher/start" className={styles.primaryButton}>Start Your Submission</Link></div>
       </div></section>
     </main><Footer/>
     <a href="#home" className={styles.backToTop} aria-label="Back to top">Top</a>
