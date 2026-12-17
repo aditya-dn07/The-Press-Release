@@ -1,3 +1,4 @@
+import { effectivePlan } from "../releases/entitlements.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
 import { PrismaService } from "../prisma.service.js";
@@ -92,7 +93,7 @@ export class LogoService {
         if (
           usage.assets + (old ? 0 : 1) > mediaLimits.assets ||
           usage.storageBytes - Number(old?.sizeBytes ?? 0) + size >
-            mediaLimits.storageBytes
+            (await effectivePlan(tx,org.id)).media.storageBytes
         )
           throw new ReleaseError(409, {
             code: "media_limit",

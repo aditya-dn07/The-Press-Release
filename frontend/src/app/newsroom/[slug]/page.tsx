@@ -1,7 +1,8 @@
+import Breadcrumbs from '@/components/Breadcrumbs';
 import Image from "next/image";
 import PublicPage from "@/components/PublicPage";
 import { FollowButton } from "@/components/ReaderButtons";
-import { discoveryMeta } from "@/lib/seo";
+import { discoveryMeta,siteUrl } from "@/lib/seo";
 export async function generateMetadata({
   params,
   searchParams,
@@ -39,7 +40,11 @@ export default async function Newsroom({
     parameters(query),
   );
   return (
-    <PublicPage title={room.name + " newsroom"}>
+    <PublicPage trail={<Breadcrumbs title={room.name} path={'/newsroom/'+slug}/>} title={room.name + " newsroom"}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({
+        '@context':'https://schema.org','@type':'Organization',name:room.name,url:siteUrl('/newsroom/'+slug),
+        ...(room.logo?{logo:siteUrl(room.logo.url)}:{})
+      }).replaceAll('<','\\u003c')}}/>
       {room.logo && (
         <Image
           unoptimized

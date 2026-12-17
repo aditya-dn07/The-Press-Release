@@ -17,7 +17,7 @@ import {
   declarations,
 } from "./format.js";
 import { ReleaseError } from "./errors.js";
-import { launchPackage, ensureLaunch } from "./entitlements.js";
+import { effectivePlan, ensureLaunch } from "./entitlements.js";
 import { type Patch, listInput, patchFields } from "./contracts.js";
 type Tx = Prisma.TransactionClient;
 const joins = {
@@ -131,8 +131,8 @@ export class ReleaseService {
   }
   entitlements(s: Subject) {
     return this.db.$transaction(async (tx) => {
-      await this.clients.own(tx, s);
-      return launchPackage;
+      const {org}=await this.clients.own(tx, s);
+      return effectivePlan(tx,org.id);
     });
   }
   options(s: Subject) {
@@ -560,7 +560,7 @@ export class ReleaseService {
             "Only Verified organisations can submit.",
             403,
           );
-        await ensureLaunch(tx, org.id);
+        const plan=await ensureLaunch(tx, org.id);
         const saved = this.dto(r);
         const checked = patchFields.safeParse({
           title: saved.title,
@@ -617,11 +617,11 @@ export class ReleaseService {
               organisationId: org.id,
               submittedAt: { gte: new Date(Date.now() - 86400000) },
             },
-          })) >= limits.submissions
+          })) >= plan.limits.submissions
         )
           throw fail(
             "submission_limit",
-            "The placeholder limit is five submissions per rolling 24 hours.",
+            "The submission limit for this rolling 24-hour period has been reached.",
             409,
           );
         const number = (r.releaseVersionRows[0]?.number ?? 0) + 1,

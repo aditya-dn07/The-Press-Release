@@ -80,3 +80,14 @@
 
 .comparison-grid ins{background:#d6f6e6;color:#194b32}
 .comparison-grid del{background:#ffe5e1;color:#7e2825}
+
+.desk-fields,.desk-nested{min-width:0;display:grid;gap:16px;margin:0;border:0;padding:0}
+.desk-nested{padding:18px;border:1px solid #d4dce0;border-radius:12px}
+.desk-nested legend{font-weight:700;padding:0 6px}
+.desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;align-items:end}
+.desk-grid>*{min-width:0}
+.desk-pills{display:flex;gap:6px;flex-wrap:wrap;padding-block:8px}
+.desk-pills a{border-radius:8px;font-size:.9rem;font-weight:650;color:#233e4c;background:#eef3f6;text-decoration:none;padding:11px 14px}
+.desk-pills a[aria-current],.desk-pills a:hover{color:#fff;background:#163342}
+.admin-panel .desk-fields p,.desk-nested p{color:#405968;line-height:1.6}
+.desk-fields .reader-row,.desk-nested .reader-row{flex-wrap:wrap}

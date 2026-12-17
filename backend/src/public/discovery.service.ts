@@ -18,6 +18,8 @@ import {
 
 const sql = Prisma.sql;
 type Card = {
+  seoTitle?:string;
+  seoDescription?:string;
   slug: string;
   title: string;
   summary: string | null;
@@ -27,7 +29,7 @@ type Card = {
   isDemo: boolean;
 };
 type Row = Card & { id: string; stamp: string };
-const card = sql`v.slug, v.title, v.summary, v."publishedAt", v.company,
+const card = sql`v.slug, v.title, v.summary, v."seoTitle", v."seoDescription", v."publishedAt", v.company,
   CASE WHEN v."hasNewsroom" THEN v."companySlug" END AS newsroom, v.demo AS "isDemo"`;
 type Category = {
   slug: string;
@@ -68,7 +70,7 @@ export class DiscoveryService {
     return {
       items: page.map(
         ({
-          id,
+          id,seoTitle,seoDescription,
           slug,
           title,
           summary,
@@ -77,6 +79,7 @@ export class DiscoveryService {
           newsroom,
           isDemo,
         }) => ({
+          ...(seoTitle?{seoTitle}:{}),...(seoDescription?{seoDescription}:{}),
           slug,
           title,
           summary,
@@ -104,9 +107,9 @@ export class DiscoveryService {
       SELECT ${card}, v.id,v.body FROM visible v WHERE v.slug=${slug}
       OR v.id IN (SELECT "releaseId" FROM "ReleaseSlugAlias" WHERE slug=${slug} AND "wasPublic")`;
     if (!rows.length) throw new NotFoundException();
-    const { id, ...r } = rows[0],
+    const { id, seoTitle,seoDescription, ...r } = rows[0],
       media = (await this.media.releases([id])).get(id) ?? emptyMedia();
-    return { ...r, image: thumb(media), media };
+    return { ...r,...(seoTitle?{seoTitle}:{}),...(seoDescription?{seoDescription}:{}), image: thumb(media), media };
   }
   async related(slug: string) {
     slug = (await this.detail(slug)).slug;

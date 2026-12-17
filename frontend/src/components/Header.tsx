@@ -1,4 +1,5 @@
 "use client";
+import {useIdentity} from "./SiteIdentity";
 import Image from "next/image";
 import Link from "next/link";
 import {usePathname} from "next/navigation";
@@ -8,14 +9,16 @@ import Icon from "./Icon";
 
 const links = [["/press-releases","Latest"],["/featured","Featured"],["/industries","Industry"],["/locations","Location"]] as const;
 export default function Header() {
+  const site=useIdentity();
   const [open,setOpen]=useState(false);
   const menu=useRef<HTMLButtonElement>(null);
   const pathname=usePathname();
   return <><a className="skip-link" href="#main-content">Skip to content</a>
+    {site.banner&&<div className="site-notice">{site.banner}</div>}
     <div className="mast-utility"><div className="press-width"><span><span className="edition-dot" aria-hidden="true"/> Aotearoa New Zealand</span>
       <div><Link prefetch={false} href="/how-it-works">How it works</Link><Link prefetch={false} href="/contact">Contact</Link></div></div></div>
     <header className="mast" onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);menu.current?.focus();}}}><div className="mast-inner">
-      <Link className="mast-brand" prefetch={false} href="/" aria-label="The Press Release home"><Image src="/assets/logo-tpr.png" width={180} height={60} alt="The Press Release" priority /></Link>
+      <Link className="mast-brand" prefetch={false} href="/" aria-label={site.name+" home"}><Image src={site.logo} width={180} height={60} alt={site.name} priority /></Link>
       <div className="mast-navigation" id="mast-navigation" data-open={open}>
         <nav aria-label="Main navigation">{links.map(([href,label])=><Link key={href} prefetch={false} href={href} onClick={()=>setOpen(false)}
           aria-current={pathname===href||pathname.startsWith(href+'/')?'page':undefined}>{label}</Link>)}</nav>

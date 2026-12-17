@@ -1,3 +1,5 @@
+import {catalog,pageKey,publicCopy} from '../editorial/content.js';
+import {parse} from '../editorial/contracts.js';
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { Public } from '../auth/http-security.js';
 import { readConfig } from '../config.js';
@@ -8,6 +10,15 @@ import { PrismaService } from '../prisma.service.js';
 @Controller('public')
 export class DiscoveryController {
   constructor(private readonly service: DiscoveryService,private readonly db:PrismaService) {}
+  @Get('pages/:key') async page(@Param('key')key:string){
+    return {value:await publicCopy(this.db,parse(pageKey,key))};
+  }
+  @Get('packages') async packages(){
+    if(process.env.PUBLIC_PRICING!=='true')return [];
+    return (await catalog(this.db)).filter(p=>p.active&&p.priceCents!==null).map(p=>({
+      name:p.name,priceCents:p.priceCents,storageMb:p.storageMb,members:p.members,submissions:p.submissions
+    }));
+  }
   @Get('home') async home(){
     const doc=await this.db.editorialDocument.findUnique({where:{key:'home'}});
     return {sections:doc?JSON.parse(doc.body):null};

@@ -1,5 +1,9 @@
 # Local verification status
 
+## M5 — versioned content, site identity, SEO and packages — 17 December 2026
+
+Backend lint, typecheck, build and 161 unit tests passed. Eight focused suites passed across runs (65 cases). Seven passed together and the editorial suite passed all 12 in 40.9s after host interruptions during earlier attempts. Frontend lint, typecheck and production build passed. The desktop owner browser journey verified draft isolation, preview, publication, public FAQ expansion, banner updates and restoration. Public pricing and legal replacement remain opt-in. No production settings or mail were changed.
+
 ## M4 — organisations, accounts and staff — 17 December 2026
 
 Both apps passed lint, typecheck and build. Backend passed 160 unit and 10 editorial integration tests in the isolated run. The desktop organisation and staff smoke journey passed, including verification, newsroom visibility, invite after expired MFA, role and status changes, password recovery, MFA reset and revocation. Live mail was not exercised. The optional account directory stays disabled pending approval.

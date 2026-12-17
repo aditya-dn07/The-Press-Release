@@ -626,6 +626,7 @@ model Package {
 }
 
 model Entitlement {
+  overrides Json?
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   validFrom DateTime? @db.Timestamptz(6)
   validUntil DateTime? @db.Timestamptz(6)
@@ -634,6 +635,7 @@ model Entitlement {
   organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
   package Package @relation(fields: [packageId], references: [id], onDelete: Restrict)
   distributionTargetRows DistributionTarget[]
+  @@index([organisationId, validUntil])
   @@unique([organisationId, id])
 }
 

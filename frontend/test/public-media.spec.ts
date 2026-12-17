@@ -51,7 +51,7 @@ test("Published demo article exposes local image metadata and resolves its socia
   );
   expect(
     JSON.parse(
-      await page.locator('script[type="application/ld+json"]').innerHTML(),
+      await page.locator('script[data-story][type="application/ld+json"]').innerHTML(),
     ).image,
   ).toBe(url);
   const media = await page.request.get(url!);
@@ -91,7 +91,7 @@ test("Published article without images emits a summary card and no image metadat
   );
   expect(
     JSON.parse(
-      await page.locator('script[type="application/ld+json"]').innerHTML(),
+      await page.locator('script[data-story][type="application/ld+json"]').innerHTML(),
     ).image,
   ).toBeUndefined();
   await expect(page.locator("article.story .press-placeholder")).toBeVisible();

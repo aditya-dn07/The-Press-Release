@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma.service.js';
 import { MailPort } from '../auth/mail.js';
 import {ClientNotifications} from '../client/notifications.service.js';
 import {ClientService} from '../client/client.service.js';
-import {clientMemberLimit} from '../client/contracts.js';
+import {effectivePlan} from '../releases/entitlements.js';
 
 // Proposed technical abuse budget; not an approved business policy.
 export const INVITATION_RATE = { maximum: 20, windowMs: 60 * 60_000 } as const;
@@ -30,7 +30,7 @@ export class TeamService {
       await this.permissions.lockActor(tx, subject);
       await tx.$queryRaw`SELECT id FROM organisation WHERE id = ${organisationId}::uuid FOR UPDATE`;
       await this.permissions.organisation(subject, organisationId, 'org.invite', tx);
-      if(await tx.organisationMembership.count({where:{organisationId,revokedAt:null}})>=clientMemberLimit())throw new ConflictException();
+      if(await tx.organisationMembership.count({where:{organisationId,revokedAt:null}})>=(await effectivePlan(tx,organisationId)).members)throw new ConflictException();
       const now = new Date();
       const bucket = await tx.invitationRate.findUnique({ where: { organisationId } });
       const fresh = !bucket || +now - +bucket.windowStartedAt >= INVITATION_RATE.windowMs;
@@ -91,7 +91,7 @@ export class TeamService {
       if (!invitation) throw new BadRequestException();
       const org=await tx.organisation.findUniqueOrThrow({where:{id:organisationId}});
       if(org.verificationStatus==='suspended'||await tx.organisationMembership.count({where:{userId:subject.userId,revokedAt:null}})||
-        await tx.organisationMembership.count({where:{organisationId,revokedAt:null}})>=clientMemberLimit())throw new ConflictException();
+        await tx.organisationMembership.count({where:{organisationId,revokedAt:null}})>=(await effectivePlan(tx,organisationId)).members)throw new ConflictException();
       const inviter = await tx.organisationMembership.findFirst({ where: { organisationId,
         userId: invitation.invitedBy, role: 'client_owner', revokedAt: null,
         user: { status: 'active', emailVerifiedAt: { not: null } } } });

@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import {siteUrl} from "@/lib/seo";
-export default function robots():MetadataRoute.Robots {
-  return {rules:{userAgent:"*",allow:"/",disallow:"/api/"},sitemap:siteUrl("/sitemap.xml")};
+import {identity,siteUrl} from "@/lib/seo";
+export default async function robots():Promise<MetadataRoute.Robots> {
+  const site=await identity();
+  return {rules:{userAgent:"*",...(site.index?{allow:"/",disallow:"/api/"}:{disallow:"/"})},...(site.sitemap?{sitemap:siteUrl("/sitemap.xml")}:{})};
 }

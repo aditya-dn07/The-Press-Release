@@ -4,7 +4,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { serverApiHeaders, serverApiSignal } from './server-api-headers';
 
-export type Card = { image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
+export type Card = {seoTitle?:string;seoDescription?:string; image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
 export type Results = {items: Card[]; next: string | null; previous: string | null};
 export type Category = {slug: string; name: string; count: number; kind: "region" | "city" | "industry" | "topic" | "tag"};
 export type Room = {logo?:{publicId:string;altText:string;url:string;width:number;height:number}|null;slug: string; name: string; isDemo: boolean;description?:string;website?:string|null;socialLinks?:string[]};

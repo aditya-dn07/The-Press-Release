@@ -1,7 +1,8 @@
 import { permanentRedirect } from "next/navigation";
+import Breadcrumbs from '@/components/Breadcrumbs';
 import ArticleContent from "@/components/ArticleContent";
 import Link from "next/link";
-import { meta, siteUrl } from "@/lib/seo";
+import { identity,meta, siteUrl } from "@/lib/seo";
 export async function generateMetadata({ params }: SlugProps) {
   const path = "releases/" + encodeURIComponent((await params).slug);
   const [r, related] = await Promise.all([
@@ -10,10 +11,10 @@ export async function generateMetadata({ params }: SlugProps) {
   ]);
   const result = meta(
     "/press-releases/" + r.slug,
-    r.title,
-    r.summary ?? r.title,
+    r.seoTitle||r.title,
+    r.seoDescription||r.summary||r.title,
     r.isDemo || related.items.some((item) => item.isDemo),
-    true,
+    true,await identity(),
   );
   const chosen = r.media.images.find((i) => i.publicId === r.media.socialImage),
     image = chosen?.variants.social;
@@ -31,8 +32,8 @@ export async function generateMetadata({ params }: SlugProps) {
     };
     result.twitter = {
       card: "summary_large_image",
-      title: r.title,
-      description: r.summary ?? r.title,
+      title: r.seoTitle||r.title,
+      description: r.seoDescription||r.summary||r.title,
       images: [{ url: siteUrl(image.url), alt: chosen!.altText }],
     };
   }
@@ -56,16 +57,16 @@ export default async function Release({ params }: SlugProps) {
   ]);
   if ((await params).slug !== release.slug) permanentRedirect("/press-releases/" + release.slug);
   return (
-    <PublicPage title={release.title}>
+    <PublicPage title={release.title} trail={<Breadcrumbs title={release.title} path={"/press-releases/"+release.slug}/>}>
       <div className="story">
-        <script
+        <script data-story="true"
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify({
               "@context": "https://schema.org",
-              "@type": "Article",
+              "@type": "NewsArticle",
               headline: release.title,
-              description: release.summary,
+              description: release.seoDescription||release.summary,
               datePublished: release.publishedAt,
               mainEntityOfPage: siteUrl("/press-releases/" + release.slug),
               ...(release.media.images.find(
@@ -79,7 +80,8 @@ export default async function Release({ params }: SlugProps) {
                     ),
                   }
                 : {}),
-              author: { "@type": "Organization", name: release.company },
+              author: { "@type": "Organization", name: release.company,...(release.newsroom?{url:siteUrl('/newsroom/'+release.newsroom)}:{}) },
+              publisher: {"@type":"Organization",name:(await identity()).name,url:siteUrl('/')},
             }).replaceAll("<", "\\u003c"),
           }}
         />

@@ -1,9 +1,10 @@
-"use client";
+import ManagedPage from "@/components/ManagedPage";
+export default function Page(){return <ManagedPage name="privacy"><Original/></ManagedPage>;}
 import React from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
-export default function PrivacyPolicyPage() {
+function Original() {
   return (
     <>
       <Header />

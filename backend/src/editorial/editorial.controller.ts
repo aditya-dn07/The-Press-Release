@@ -29,6 +29,10 @@ export class EditorialController {
   @Post('releases/:id/cancel') @HttpCode(200) @RequirePermission('release.cancel') cancel(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision}),body);return this.publication.cancel(r.subject,parse(uuid,id),d.revision);}
   @Post('releases/:id/withdraw') @HttpCode(200) @RequirePermission('release.withdraw') withdraw(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){const d=parse(z.strictObject({revision,reason}),body);return this.publication.withdraw(r.subject,parse(uuid,id),d.revision,d.reason);}
   @Patch('releases/:id/feature') @RequirePermission('release.feature') feature(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){return this.admin.feature(r.subject,parse(uuid,id),parse(featureInput,body));}
+  @Get('pages/:key') @RequirePermission('content.manage') copy(@Req()r:AuthRequest,@Param('key')key:string){return this.admin.copy(r.subject,key);}
+  @Patch('pages/:key') @RequirePermission('content.manage') saveCopy(@Req()r:AuthRequest,@Param('key')key:string,@Body()body:unknown){return this.admin.copy(r.subject,key,body,true);}
+  @Get('packages') @RequirePermission('packages.manage') catalog(@Req()r:AuthRequest){return this.admin.packages(r.subject);}
+  @Patch('packages') @RequirePermission('packages.manage') plans(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.packages(r.subject,body,true);}
   @Get('curation') @RequirePermission('release.feature') curation(@Req()r:AuthRequest){return this.admin.curation(r.subject);}
   @Patch('curation') @RequirePermission('release.feature') sections(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.sections(r.subject,parse(homeInput,body).sections);}
   @Get('organisations') @RequirePermission('org.verify') organisations(@Req()r:AuthRequest,@Query()q:unknown){return this.admin.organisations(r.subject,q);}

@@ -1,3 +1,4 @@
+import { effectivePlan } from "../releases/entitlements.js";
 import { releaseBudget } from "../releases/budget.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { createHash, randomBytes } from "node:crypto";
@@ -191,7 +192,7 @@ export class MediaService {
         if (
           count >= mediaLimits.images ||
           usage.assets >= mediaLimits.assets ||
-          usage.storageBytes + size > mediaLimits.storageBytes
+          usage.storageBytes + size > (await effectivePlan(tx,r.organisationId)).media.storageBytes
         )
           throw error(
             "media_limit",

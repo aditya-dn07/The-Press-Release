@@ -301,3 +301,16 @@ details[open]>summary::after {transform:translateY(-50%) rotate(180deg)}
   :where(select:not([multiple]):not([size]),select:not([multiple])[size="1"]) {appearance:auto!important;background-image:none!important}
   details>summary::after {background-color:CanvasText}
 }
+
+.site-notice{padding:12px 5%;background:#152c39;color:white;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.managed-copy{max-width:74ch;line-height:1.75;overflow-wrap:anywhere}
+.managed-copy h2{margin:2rem 0 .8rem;font-size:1.55rem}
+.managed-copy details{border-top:1px solid #acb5bc;padding:1rem 0}
+.managed-copy summary{cursor:pointer;font-weight:700}
+.managed-copy p{margin-top:.75rem}
+.managed-copy .plain-copy{white-space:pre-wrap}
+
+.public-trail{display:flex;align-items:center;gap:10px;min-width:0;font-size:.9rem;color:#455963;margin-bottom:16px}
+.public-trail a{flex-shrink:0;color:#164963;text-decoration:underline;text-underline-offset:3px}
+.public-trail a::after{content:"/";display:inline-block;margin-left:10px;color:#627887}
+.public-trail span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

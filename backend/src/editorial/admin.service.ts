@@ -1,3 +1,4 @@
+import {catalog,changePlan,editCopy,packageAction,pageKey,writeCopy} from './content.js';
 import { IdentityService } from '../auth/identity.service.js';
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service.js';
@@ -15,6 +16,18 @@ export class AdminService {
   private write<T>(s:Subject,permission:string,run:(tx:Prisma.TransactionClient)=>Promise<T>){
     return this.db.$transaction(async tx=>{await this.permissions.lockActor(tx,s);await this.permissions.require(s,permission,tx);return run(tx);});
   }
+  copy(s:Subject,name:string,body?:unknown,writing=false){
+    const key=parse(pageKey,name);
+    return this.write(s,key==='settings'?'settings.manage':'content.manage',tx=>
+      writing?writeCopy(tx,s.userId,key,body):editCopy(tx,key));
+  }
+  packages(s:Subject,body?:unknown,writing=false){
+    return this.write(s,'packages.manage',async tx=>{
+      if(!writing)return catalog(tx);
+      this.permissions.requireFresh(await this.permissions.load(s,tx));
+      return changePlan(tx,s.userId,parse(packageAction,body));
+    });
+  }
   async organisations(s:Subject,input:unknown){
     const {page,q,status,id}=parse(z.strictObject({
       page:z.coerce.number().int().min(1).max(10000).default(1),q:z.string().trim().max(160).optional(),id:z.uuid().optional(),
@@ -23,6 +36,7 @@ export class AdminService {
     const where:Prisma.OrganisationWhereInput={id,verificationStatus:status,...(q?{name:{contains:q,mode:'insensitive'}}:{})};
     await this.permissions.require(s,'org.verify');
     const [items,total]=await this.db.$transaction([this.db.organisation.findMany({where,skip:(page-1)*20,take:20,orderBy:[{createdAt:'desc'},{id:'desc'}],select:{id:true,name:true,slug:true,website:true,legalName:true,verificationStatus:true,newsroomActive:true,newsroomSuspended:true,description:true,verificationNote:true,rejectionReason:true,...(id?{
+      entitlementRows:{where:{validUntil:null},select:{package:{select:{code:true}},overrides:true}},
       memberships:{where:{revokedAt:null},select:{role:true,user:{select:{name:true,status:true}}}},
       releaseRows:{take:20,orderBy:{updatedAt:'desc' as const},select:{slug:true,title:true,status:true}},
     }:{}),verificationDecisions:{take:5,orderBy:{decidedAt:'desc'},select:{status:true,evidenceNote:true,rejectionReason:true,decidedAt:true}}}}),this.db.organisation.count({where})]);

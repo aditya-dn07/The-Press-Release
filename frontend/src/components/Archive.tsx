@@ -1,3 +1,4 @@
+import Breadcrumbs from './Breadcrumbs';
 import Icon from "./Icon";
 import Link from "next/link";
 import { api, parameters, PublicApiError, type Category, type Query, type Results } from "@/lib/public-api";
@@ -12,10 +13,10 @@ export default async function Archive({title,intro,icon,path,query,fixed={},filt
   try { data=await api<Results>(path==="/featured"?"featured":"releases",selected); }
   catch(e) {
     if (!(e instanceof PublicApiError) || e.status!==400) throw e;
-    return <PublicPage title={title}><p>Check the search terms, dates or page link.</p><Link prefetch={false} href={path}>Clear filters</Link></PublicPage>;
+    return <PublicPage trail={<Breadcrumbs title={title} path={path}/>} title={title}><p>Check the search terms, dates or page link.</p><Link prefetch={false} href={path}>Clear filters</Link></PublicPage>;
   }
   const [topics,tags,industries,places] = filterForm ? await Promise.all([api<Category[]>("categories"),api<Category[]>("tags"),api<Category[]>("industries"),api<Category[]>("locations")]) : [[],[],[],[]];
-  return <PublicPage title={title}>
+  return <PublicPage trail={<Breadcrumbs title={title} path={path}/>} title={title}>
     {(intro||icon)&&<p>{icon&&<Icon name={icon}/>} {intro}</p>}
     {filterForm && <form className="archive-filters" action={path}>
       <label>Keywords<input name="q" type="search" maxLength={160} defaultValue={selected.get("q")??""}/></label>

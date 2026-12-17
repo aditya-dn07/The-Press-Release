@@ -45,8 +45,8 @@ test("every seeded archive card resolves to its own article across all pages",as
     await expect(page.getByRole("heading",{level:1})).toHaveText(title);
     await expect(page.getByText("Demo content",{exact:true}).first()).toBeVisible();
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute("content",/noindex/);
-    const article=JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
-    expect(article.headline).toBe(title);expect(article["@type"]).toBe("Article");
+    const article=JSON.parse((await page.locator('script[data-story][type="application/ld+json"]').textContent())!);
+    expect(article.headline).toBe(title);expect(article["@type"]).toBe("NewsArticle");
   }
 });
 test("combines shareable filters and header search, follows a visible card and handles empty results",async({page})=>{

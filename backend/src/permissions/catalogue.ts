@@ -13,7 +13,7 @@ export const STAFF_PERMISSIONS = {
   finance: [], support: [],
   administrator: ['staff.invite', 'staff.changeRole', 'staff.status', 'staff.recovery', 'org.verify', 'receipt.read', 'release.review', 'release.approve', 'release.reject',
     'release.requestChanges', 'release.publish', 'release.schedule', 'release.cancel', 'release.withdraw',
-    'release.legalRemove', 'release.feature', 'taxonomy.manage', 'reader.aggregate', 'reader.suspend',
+    'release.legalRemove', 'release.feature', 'taxonomy.manage', 'content.manage', 'settings.manage', 'packages.manage', 'reader.aggregate', 'reader.suspend',
     'reader.restore', 'audit.read', 'publisher.manage', 'article.manage'],
   editor: ['release.review', 'release.approve', 'release.reject', 'release.requestChanges'],
 } as const;

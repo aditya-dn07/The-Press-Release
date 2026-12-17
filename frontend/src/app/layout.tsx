@@ -11,17 +11,18 @@ import SiteSession from "@/components/SiteSession";
 
 export const maxDuration = 60;
 
-export const metadata: Metadata = {
-  title: "The Press Release",
-  description: "Read press releases from across New Zealand.",
-  icons: {
-    icon: "/assets/favicon.png",
-    shortcut: "/assets/favicon.png",
-    apple: "/assets/favicon.png",
-  },
-};
+import {identity,siteUrl} from "@/lib/seo";
+import {SiteIdentity} from "@/components/SiteIdentity";
+export async function generateMetadata():Promise<Metadata>{
+  const site=await identity();
+  return {title:site.name,description:site.description,
+    ...(!site.index?{robots:{index:false,follow:false}}:{}),
+    openGraph:{title:site.name,description:site.description,siteName:site.name,...(site.og?{images:[siteUrl(site.og)]}:{})},
+    twitter:{card:site.og?'summary_large_image':'summary',title:site.name,description:site.description,...(site.og?{images:[siteUrl(site.og)]}:{})},
+    icons:{icon:site.favicon,shortcut:site.favicon,apple:site.favicon}};
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
@@ -29,7 +30,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-theme="light">
       <body className="antialiased">
-        <SiteSession>{children}</SiteSession>
+        <SiteIdentity value={await identity()}><SiteSession>{children}</SiteSession></SiteIdentity>
       </body>
     </html>
   );

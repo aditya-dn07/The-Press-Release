@@ -157,3 +157,32 @@ it('limits account session projection and guards organisation and directory acce
   expect((await call('admin/readers/directory','POST',{reason:'Investigate report',q:'',role:'reader',page:1},owner)).status).toBe(403);
   expect((await call('admin/readers/'+owner.id+'/resend','POST',{reason:'Check mail delivery'},editor)).status).toBe(403);
 });
+
+it('isolates drafts and rejects stale, unauthorised and malformed publication',async()=>{
+  const path='admin/pages/why-us',value={title:'Regional coverage',intro:'',body:'News in New Zealand',groups:[]};
+  const d={publish:false,revision:0,published:0,value};
+  expect((await call(path,'PATCH',d,editor)).status).toBe(403);
+  expect((await call('admin/pages/settings','PATCH',d,owner)).status).toBe(403);
+  expect((await call('admin/pages/settings','PATCH',d)).status).toBe(400);
+  const draft=await json(path,'PATCH',d);
+  expect((await json('public/pages/why-us')).value).toBeNull();
+  expect((await call(path,'PATCH',d)).status).toBe(409);
+  const live=await json(path,'PATCH',{...d,publish:true,revision:draft.revision});
+  expect(live.history[0].value).toEqual(value);
+  expect((await json('public/pages/why-us')).value).toEqual(value);
+  expect((await call('public/pages/draft-why-us')).status).toBe(400);
+});
+it('scopes package assignment and applies overrides only to the selected organisation',async()=>{
+  const path='admin/packages',plan={name:'Local QA',members:3,storageMb:1,submissions:2,priceCents:null};
+  const d={action:'save',plan,active:true,code:'qa-package'};
+  expect((await call(path,'PATCH',d,owner)).status).toBe(403);
+  const {id}=(await json(path,'PATCH',d)).find(p=>p.code===d.code);
+  const assignment={action:'assign',id,organisationId:org,overrides:{members:2}};
+  expect((await call(path,'PATCH',assignment,editor)).status).toBe(403);
+  expect((await call(path,'PATCH',{...assignment,organisationId:randomUUID()})).status).toBe(404);
+  await json(path,'PATCH',assignment);
+  const e=await json('client/releases/entitlements','GET',undefined,owner);
+  expect(e).toMatchObject({name:plan.name,members:2,limits:{submissions:2},media:{storageBytes:1048576}});
+  expect((await call(path,'PATCH',{action:'delete',id})).status).toBe(409);
+  expect(await json('public/packages')).toEqual([]);
+});

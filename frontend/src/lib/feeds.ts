@@ -1,6 +1,6 @@
 import "server-only";
 import {api,type Category,type Results,type Room} from "./public-api";
-import {siteUrl} from "./seo";
+import {identity,siteUrl} from "./seo";
 
 export function xml(value:string) {
   return Array.from(value).filter(ch=>{
@@ -14,21 +14,24 @@ function documentResponse(body:string,type:string,demo:boolean) {
   return new Response('<?xml version="1.0" encoding="UTF-8"?>\n'+body,{headers});
 }
 export async function feed(type?:"industries"|"locations"|"categories"|"tags",slug?:string) {
+  const site=await identity();
   const query=new URLSearchParams({limit:"50"});
   let label="New Zealand press releases",path="/press-releases";
   if (type) {
     const category=(await api<Category[]>(type)).find(c=>c.slug===slug);
     if(!category) return new Response("Not found",{status:404});
-    query.set(category.kind,category.slug); label=category.name+" releases";path="/"+type+"/"+category.slug;
+    query.set(category.kind,category.slug); const term=await api<{seoTitle?:string}>('terms/'+type+'/'+slug); label=term.seoTitle||category.name+" releases";path="/"+type+"/"+category.slug;
   }
   const [data,{demo}]=await Promise.all([api<Results>("releases",query),api<{demo:boolean}>("edition")]);
   const items=data.items.map(r=>{
     const url=xml(siteUrl("/press-releases/"+r.slug));
-    return `<item><title>${xml(r.title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(r.publishedAt).toUTCString()}</pubDate><description>${xml((r.isDemo?"Demo content. ":"")+(r.summary??r.title))}</description></item>`;
+    return `<item><title>${xml(r.seoTitle||r.title)}</title><link>${url}</link><guid>${url}</guid><pubDate>${new Date(r.publishedAt).toUTCString()}</pubDate><description>${xml((r.isDemo?"Demo content. ":"")+(r.seoDescription||r.summary||r.title))}</description></item>`;
   }).join("");
-  return documentResponse(`<rss version="2.0"><channel><title>${xml(label)}</title><link>${xml(siteUrl(path))}</link><description>${xml(label)} on The Press Release</description>${items}</channel></rss>`,"application/rss+xml",demo);
+  return documentResponse(`<rss version="2.0"><channel><title>${xml(label)}</title><link>${xml(siteUrl(path))}</link><description>${xml(label)} on ${xml(site.name)}</description>${items}</channel></rss>`,"application/rss+xml",demo||!site.index);
 }
 export async function sitemap(){
+  const site=await identity();
+  if(!site.sitemap)return new Response("Not found",{status:404});
   const [categories,tags,industries,locations,rooms,{demo}]=await Promise.all([api<Category[]>("categories"),api<Category[]>("tags"),api<Category[]>("industries"),api<Category[]>("locations"),api<Room[]>("newsrooms"),api<{demo:boolean}>("edition")]);
   const paths=["/","/press-releases","/featured","/industries","/locations","/pricing","/faqs","/how-it-works","/why-us","/contact","/editorial-guidelines","/terms","/privacy",
     ...categories.map(t=>"/categories/"+t.slug),...tags.map(t=>"/tags/"+t.slug),...industries.map(i=>"/industries/"+i.slug),...locations.map(l=>"/locations/"+l.slug),...rooms.map(o=>"/newsroom/"+o.slug)];
@@ -39,5 +42,5 @@ export async function sitemap(){
     if(!page.next) break;
     query.set("page",page.next);
   }
-  return documentResponse('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>"<url><loc>"+xml(siteUrl(path))+"</loc></url>").join("")+"</urlset>","application/xml",demo);
+  return documentResponse('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+paths.map(path=>"<url><loc>"+xml(siteUrl(path))+"</loc></url>").join("")+"</urlset>","application/xml",demo||!site.index);
 }
