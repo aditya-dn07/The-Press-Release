@@ -1,5 +1,13 @@
 # Local verification status
 
+## M7 — public discovery, accessibility and full regression — 17 December 2026
+
+Improved archive filtering, chronological sorting, search highlights and suggestions, demo visibility, publisher attribution, sharing and print. Corrected historical version links and desktop CMS form layout. A separate local commit (2de3aa7) captured the initial M7 work and the existing guide PDF. This follow-up preserves that history.
+
+Final local checks passed. Both apps passed lint, typecheck and build. Backend unit tests passed 162/162 in 22 suites and integration tests passed 167/167 in 22 suites (599.843s). The unfiltered Chromium run passed 150/150 in 110 independent batches (75 desktop, 75 mobile, zero retries and skips). A focused FAQ pass preceded the full run and is excluded from 150. The smoke runner now clones a fresh test database and media from a single disposable seeded template for each batch. After earlier build overlap and a fixture timeout the browser checks used an isolated build copy. The comparison covered 391 matching files.
+
+Reviewed desktop and mobile screenshots of the dashboard, article, content editor and settings. The extra local API check exercised opt-in URL changes, masked accounts, verification resend, legal copy and pricing using synthetic data. No production services or operator data were changed. See the [gap table, routes, owner decisions, hand tests and evidence](PUBLISHING.md).
+
 ## M6 — operational reports, audit and consent — 17 December 2026
 
 Backend lint, typecheck, build, 162 unit and 14 integration tests passed. Frontend lint, typecheck, build and the desktop report, CSV, subscriber and audit filter journey passed. Contact-only inbox isolation and status handling ran with a local test outbox. Live delivery and production retention are unapproved.

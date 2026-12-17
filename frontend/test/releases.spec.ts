@@ -374,6 +374,11 @@ test("Autosave outage, preserved local text, stale revision conflict, unsaved wa
   try {
     console.info("Contributor edits existing draft");
     await second.goto("/publisher/releases/" + id + "/edit");
+    // Finish the ID-to-slug redirect and load the old revision before the
+    // first tab writes. Otherwise the second tab can load the new revision.
+    await expect(second).toHaveURL(page.url());
+    await expect(second.getByLabel("Headline", { exact: true })).toHaveValue("Pending release");
+    await expect(second.getByLabel("Summary", { exact: true })).toHaveValue("");
     await page
       .getByLabel("Summary", { exact: true })
       .fill("Owner latest summary");

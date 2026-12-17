@@ -41,13 +41,51 @@ Baseline f644c91, 17 December 2026. Checked the Nest registration in backend/src
 | L. Skip links, 404, 500, consent, demo visibility | production demo guard | PublicPage, app/error, not-found, fictional fallback | Partial | M3/M7 remove production samples, check cookies and accessibility | Done · existing notices and fallbacks, explicit sample visibility (M7) |
 | M. Strict validation, permissions, CSRF, Origin, rate limits, IDOR | SessionGuard, PermissionGuard, Zod and domain locks | same-origin proxy | Done | Reuse guards, test new operations on disposable fixtures | Done · guards and strict schemas, HTTP role and tenant tests |
 | M. Additive migrations, local seed and independent lockfiles | Prisma and seed-environment | independent installs | Done | Preserve existing migrations and operator data | Done · three additive migrations and local-only seed, no dependency changes |
-| M. Unit, HTTP and Playwright coverage | Jest fixture | frontend/test | Partial | Verify each milestone, full regression and hand-test notes | See regression evidence below and STATUS.md |
+| M. Unit, HTTP and Playwright coverage | Jest fixture | frontend/test | Partial | Verify each milestone, full regression and hand-test notes | Done · regression results below and in STATUS.md |
 
 ## Owner boundaries
 
 - Stable taxonomy slugs remain the default. Gate changing an existing public URL. No rewrite of ReleaseVersion, VersionMedia, editorial revision or owned receipt history.
 - Reader management stays aggregate-first with reasoned access. Finance and Support have no operational grants. Retain the configured owner exception and require existing fresh assurance for sensitive actions.
 - Contact bodies stay outside PostgreSQL. Prices, legal wording, newsletter access and retention need owner review before launch. Do not enable hosted changes or use provider credentials during local testing.
+
+## Route and access reference
+
+The web paths below use the site origin. The API paths are relative to Nest. The frontend sends private browser requests through its existing same-origin `/api` proxy. The table lists additions, followed by material changes to existing handlers. The new operations live in existing Nest modules.
+
+| Area | New web routes | New API handlers |
+|---|---|---|
+| Taxonomy | `/categories/[slug]`, `/tags/[slug]` and their `/feed.xml` suffixes | `PATCH /admin/taxonomy`, `GET /public/categories`, `GET /public/tags`, `GET /public/terms/:group/:slug` |
+| Homepage | `/admin/curation` | `GET` and `PATCH /admin/curation`, `GET /public/home` |
+| Account support | `/admin/organisations/[id]` | `POST /admin/readers/directory`, `POST /admin/readers/:id/resend` |
+| CMS and identity | `/admin/pages?page=faqs` and the other page keys, `/admin/settings` | `GET` and `PATCH /admin/pages/:key`, `GET /public/pages/:key` |
+| Plans | `/admin/packages` | `GET` and `PATCH /admin/packages`, `GET /public/packages` |
+| Operations | `/admin/reports`, `/admin/subscribers`, optional `/admin/inbox` | `GET /admin/reports`, `POST /admin/subscribers`, `POST /admin/subscribers/unsubscribe`, `POST /admin/inbox` |
+
+Existing dashboard, review, taxonomy, organisations, account lookup, staff, audit, discovery and feature handlers have expanded results or input options. The CMS accepts `how-it-works`, `why-us`, `faqs`, `guidelines`, `pricing`, `terms`, `privacy` and `settings`. Public reads return published values only. Settings and pages use the same revision checks. A missing publication uses the existing public template. The revision selector lists the latest 20 publications.
+
+| Role | Access | Limits |
+|---|---|---|
+| Administrator | Reviews, publication, curation, taxonomy, copy, settings, packages, people, exports and audit | Assignment, self-action, verification, last administrator and assurance rules still apply |
+| Editor | Scoped queue, assigned reviews, approval, rejection and requests for changes | Cannot publish or access administration |
+| Finance or Support | No operational staff grants | Invitation alone provides no admin access |
+| Client Owner | Organisation and team, releases, media, submission and receipts | Own organisation, subject to eligibility and limits |
+| Client Contributor | Drafting, preview, duplication, media and receipts | Own organisation, no submission or staff grants |
+| Reader or visitor | Public releases and directories, plus personal tools for a signed-in Reader | No staff access |
+
+Staff use the runtime permission catalogue. Sensitive staff and organisation actions, reader suspension or restoration, account exports, directory access, verification resends, package mutations and audience operations check fresh assurance. The configured password-only owner retains the documented exception. A role change can require signing in again.
+
+### Needs owner decision before enabling
+
+| Control | Where to configure | Decision |
+|---|---|---|
+| `TAXONOMY_SLUG_EDITS=true` | Backend | Permit changes to existing public addresses. Merges already retain old paths. |
+| `ADMIN_ACCOUNT_DIRECTORY=true` | Both apps | Approve purpose and audience for masked account browsing. Exact-email support works independently. |
+| `CMS_LEGAL_PUBLISH=true` | Backend | Review Terms and Privacy, including actual mail, contact, consent and retention practices. |
+| `PUBLIC_PRICING=true` | Backend | Approve public NZD prices and copy. Plans enforce limits without collecting payments. |
+| `ADMIN_CONTACT_INBOX=true` | Both apps, development/test local outbox only | See M6 for proposed retention. No live mailbox is connected. |
+
+All five switches are off by default. Keep demo visibility off outside fixtures. Confirm the 24-hour queue warning, launch role and MFA policy, newsletter wording and suppression process, seeded industry labels and any separate news sitemap before launch. Staff need a defined purpose for consent exports. The browser tests exercise disposable data and do not send marketing mail.
 
 ## Local verification and hand tests
 
@@ -144,4 +182,41 @@ npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=mobile
 - Use /press-releases?q=estuaries in the demo fixture. Check the highlighted title, then sort oldest first and follow a card. Try a one-character typo in an active classification name, check the suggested filter when there are no matches and clear filters. Suggestions cover taxonomy terms only. The PostgreSQL full-text search still requires word matches.
 - Check /featured, location, industry, category and tag pages with filters. Default featured order preserves curation rank. Explicit date sorting uses the publication instant and ID in both cursor directions. Follow a newsroom, check related stories, try sharing and inspect print preview. On unsupported browsers use the clipboard or manual URL field. With demo visibility disabled fictional examples are hidden and sample routes return 404.
 - No new analytics, advertising or optional tracking cookies were introduced. Review any new tracking and the existing privacy copy before launch.
-- Run the complete verification commands above in order. Backend test scripts rebuild dist, which the browser fixture needs throughout its run. The full smoke runner gives each public viewport its own API budget and each private journey a fresh database. Failures keep a nonzero exit code while later independent journeys continue. Run one staff journey per manual invocation.
+- Run the complete verification commands above in order. Backend test scripts rebuild dist, which the browser fixture needs throughout its run. The full smoke runner starts a fresh API for each public viewport and each private journey a fresh database. Failures keep a nonzero exit code while later independent journeys continue. Run one staff journey per manual invocation.
+
+## Verification evidence and limits
+
+Verification was local on Windows with Node 24.18.0, Chromium, Compose PostgreSQL and Redis. All fixture data was disposable. No operator migration, reset, hosted deployment, external send, payment or automatic purge was run. Neither dependency lockfile changed.
+
+| Check | Result |
+|---|---|
+| Backend lint, typecheck and build | Passed |
+| Backend unit tests | 22 suites, 162 passed, 12.466 seconds |
+| Backend integration tests | 22 suites, 167 passed, 599.843 seconds |
+| Frontend lint, typecheck and production build | Passed, 44 of 44 pages generated |
+| Browser smoke | 150 distinct passes across 110 independent batches, 75 desktop and 75 mobile, zero skips, failures or retries |
+
+### What these checks exercised
+
+- The HTTP suite includes assignment and cross-organisation access, self-review protection, race handling, fresh assurance, CSRF, taxonomy history and deletion guards, recovery using two Redis workers, audit rollback, draft isolation, plan assignment, consent and local-outbox isolation. The historical migration test now inserts only columns present at the migration being tested.
+- The browser matrix includes create, edit, typed delete and merge, 301 page and feed redirects, review to publication and withdrawal, staff invitation and role changes after a step-up, organisation decisions, content preview and publication, banner changes, CSV downloads and audit redaction. Browser journeys also exercise the publisher correction and receipt paths.
+- A separate API exercise used a fresh database and process-only flags. Renaming a region then its city resolved both historical city paths to the final location. Reusing the old region address was rejected. The masked directory omitted the full email, and the resend request was accepted. Temporary legal and pricing copy was readable when enabled. A priced plan appeared, disappeared on deactivation and was deletable when unused. Only synthetic content was used.
+- Manual inspection of fixture screenshots showed four dashboard counts and a tabular queue at 1440px. At 390px the counts used two columns and each record retained its field labels. At 1280px the public story kept the linked publisher, time, sharing and print controls above the text. At 390px the long headline wrapped and related cards stacked. Neutral artwork represents image-free fixtures.
+- The Pages and Settings captures show full-width writing fields within the 1280px editor, paired short setting fields and separate search controls. At 360px the page links wrap and actions stack. Long input values scroll within native controls. The six new sections in the owner viewport check run at 360, 390, 768 and 1280px with axe WCAG A/AA rules and page-width assertions. These are sampled accessibility checks. They do not establish site-wide conformance, screen-reader compatibility or results on physical devices.
+- The first complete smoke run exposed six failures. Subsequent checks caught a second ambiguous FAQ control. The release review page now normalises empty comparison values and retains valid comparisons. Tests wait for slug redirects, distinguish visible controls and load the previous revision in the second browser before writing the new revision. They retain the stale-write, public copy and withdrawal assertions.
+- Rebuilding the API during a run removed a required file, and a repeated fixture migration later timed out. The final browser run used a separate copy of the compiled apps and the same test scripts and dependencies. A hash comparison of 391 files, including the API build, migrations, browser tests and frontend source, found no differences. A full run migrates and seeds a disposable template once, then clones its database and media into an isolated fixture for each batch. Every batch starts a new API and outbox. A focused invocation still migrates its own fixture directly.
+- Production mail and storage providers, live payment processing, retention jobs and external search-engine eligibility remain outside these tests. The formatting toolbar inserts supported Markdown. Search suggestions cover active classifications. No load test or production performance measurement was run.
+
+### Local history
+
+| Milestone | Commit | Main change |
+|---|---|---|
+| M1 | 3d803ac | Gap register, workspace navigation, table and shared controls |
+| M2 | 6c90413 | Managed classifications, URL history and discovery |
+| M3 | da9c397 | Editorial workflow, version review and curation |
+| M4 | 6db0f53 | Organisation and account tools and staff assurance |
+| M5 | 0cfacc2 | CMS, settings, SEO and package limits |
+| M6 | 07260f8 | Reports, audit search and consent tools |
+| M7 | 2de3aa7 and the follow-up containing this entry | Public polish, historical links, layout and regression checks |
+
+A separate local commit, 2de3aa7, captured the first M7 changes along with an existing admin-guide PDF during testing. Its history and PDF were preserved.

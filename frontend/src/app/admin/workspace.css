@@ -99,3 +99,24 @@
 .admin-shell .admin-main .admin-panel .contact-fields.admin-form-card>p:not(.admin-error),
 .admin-shell .admin-main .desk-report .admin-form-card p,
 .admin-shell .admin-main .admin-panel [role=tabpanel]>p{color:#364b60}
+/* Text editors and record lists need a single reading column. The compact
+   grid above remains available for short, related fields within a form. */
+.admin-shell .admin-main fieldset.desk-fields{grid-template-columns:minmax(0,1fr);align-items:start;gap:20px;width:100%}
+.admin-shell .admin-main .admin-section-panel form.contact-fields.admin-form-card{
+  width:100%;max-width:none;background:white;border:1px solid var(--admin-line);border-radius:12px;
+  margin:0 0 20px;padding:clamp(16px,2vw,25px);align-items:stretch
+}
+.admin-shell .admin-main .admin-section-panel fieldset.desk-fields>label{align-content:start}
+.admin-shell .admin-main .admin-section-panel fieldset.desk-fields>p{font-size:14px;line-height:1.55;margin:0}
+.admin-shell .admin-main .admin-section-panel fieldset.desk-fields>h3{margin:0}
+.admin-shell .admin-main #content-editor .desk-nested{background:#f8fafe}
+.admin-shell .admin-main #content-editor .desk-fields>.reader-row{padding-top:16px;border-top:1px solid var(--admin-line)}
+.admin-shell .admin-main #create-plan{margin-bottom:24px}
+@media(min-width:760px){
+  .admin-shell .admin-main :is(#content-editor,#reports,#access,#create-plan) .reader-row{
+    display:flex;gap:10px;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;align-items:center
+  }
+  .admin-shell .admin-main :is(#content-editor,#reports,#access,#create-plan) .reader-row button,
+  .admin-shell .admin-main #create-plan form>button{width:auto;min-width:125px;flex:0 1 auto;justify-self:start}
+  .admin-shell .admin-main #content-editor .desk-fields>.reader-row button[value=publish]{margin-left:auto}
+}

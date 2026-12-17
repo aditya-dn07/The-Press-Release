@@ -21,10 +21,15 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
     staffRead<{userId:string;passwordOnlyAdmin:boolean}>('context'),
   ]);
   const selected=r.versions.find(v=>v.id===version||String(v.number)===version);
-  if(id!==r.slug || (version && version!==String(selected?.number))) {
-    redirect('/admin/releases/'+r.slug+(selected?'?version='+selected.number:''));
+  const v=selected??r.versions[0];
+  const comparison=r.versions.find(p=>String(p.number)===compare&&p!==v);
+  if(id!==r.slug || (version!==undefined&&version!==String(selected?.number)) || (compare!==undefined&&!comparison)) {
+    const query=new URLSearchParams();
+    if(selected)query.set('version',String(selected.number));
+    if(comparison)query.set('compare',String(comparison.number));
+    redirect('/admin/releases/'+r.slug+(query.size?'?'+query:''));
   }
-  const v=selected??r.versions[0],previous=r.versions.find(p=>String(p.number)===compare&&p!==v)??r.versions.find(p=>p.number===(v?.number??0)-1);
+  const previous=comparison??r.versions.find(p=>p.number===(v?.number??0)-1);
   const stamp=(t:string)=>new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',dateStyle:'medium',timeStyle:'short'}).format(new Date(t));
   return <section className="admin-release-detail"><p className="admin-back-link"><Link href="/admin/review"><Icon name="arrow-left" size={16}/>Back to review queue</Link></p><header className="admin-release-heading"><h2>{r.title}</h2><div className="review-summary"><span className="status-chip" data-status={r.status}>{statusLabel[r.status]}</span><span>{r.company.name} · {r.company.verificationStatus}</span><span>Reviewer: {r.assignee?.name??'Unassigned'}</span></div>
     {v&&v.id===r.versions[0].id&&<div className="review-shortcuts">

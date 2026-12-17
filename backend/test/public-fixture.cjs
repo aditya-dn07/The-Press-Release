@@ -10,7 +10,10 @@ const {setTimeout:delay}=require('node:timers/promises');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const cwd=path.resolve(__dirname,'..');
 
-async function fixture(origin){
+// Only names and upload roots created here can be used as a clone source.
+const fixture=origin=>provision(origin);
+const browserTemplate=origin=>provision(origin,null,true);
+async function provision(origin,source,prepare=false){
   const local={};
   require('dotenv').config({path:path.join(cwd,'.env'),processEnv:local,quiet:true});
   const env={...local,...process.env};
@@ -34,14 +37,25 @@ async function fixture(origin){
     }finally{await admin.end();fs.rmSync(dir,{recursive:true,force:true});fs.rmSync(uploads,{recursive:true,force:true});}
   }
   try{
-    await admin.query('CREATE DATABASE '+name);created=true;url.pathname='/'+name;
+    await admin.query('CREATE DATABASE '+name+(source?' TEMPLATE '+source.name:''));
+    created=true;url.pathname='/'+name;
     Object.assign(env,{DATABASE_URL:url.href,FRONTEND_URL:origin,NODE_ENV:'test',MAIL_TRANSPORT:'local-outbox',COOKIE_SECURE:'false',
       AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),
       CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,TEST_UPLOAD_DIRECTORY:uploads,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true',ADMIN_ENV_ENABLED:'false',ADMIN_REQUIRE_MFA:'true',ADMIN_EMAIL:'',ADMIN_PASSWORD:''});
     function run(args){execFileSync(process.execPath,args,{env,cwd,stdio:'pipe',timeout:60000});}
-    run(['node_modules/prisma/build/index.js','migrate','deploy']);
     function seed(){ for(const script of ['seed','seed-demo','seed-public','seed-launch','seed-media']) run(['dist/'+script+'.js']); }
-    seed();
+    if(source){
+      fs.cpSync(source.uploads,uploads,{recursive:true});
+    }else{
+      run(['node_modules/prisma/build/index.js','migrate','deploy']);
+      seed();
+    }
+    // No API or client opens the template. Every child has its own database,
+    // uploads, outbox, authentication keys, rate limits and process lifetime.
+    if(prepare)return {
+      create:()=>provision(origin,{name,uploads}),
+      close,
+    };
     db=new Client({connectionString:url.href});await db.connect();
     db.on("error",databaseError);
     console.info("Disposable PostgreSQL fixture",name,(await db.query("SELECT pg_postmaster_start_time()::text AS started")).rows[0].started);
@@ -90,4 +104,4 @@ async function seedVisibilityEdges(db){
     await db.query('COMMIT');
   }catch(error){await db.query('ROLLBACK');throw error;}
 }
-module.exports={fixture,seedVisibilityEdges};
+module.exports={fixture,browserTemplate,seedVisibilityEdges};

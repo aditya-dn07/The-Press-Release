@@ -61,8 +61,15 @@ function discoverBatches() {
   ];
 }
 const batches = requested.length ? [requested] : discoverBatches();
-for (const args of batches) {
-  const suite = await fixtures.fixture(origin);
+const template = batches.length > 1 ? await fixtures.browserTemplate(origin) : null;
+try {
+  for (const args of batches) await runBatch(args);
+} finally {
+  await template?.close();
+}
+
+async function runBatch(args) {
+  const suite = template ? await template.create() : await fixtures.fixture(origin);
   try {
     await fixtures.seedVisibilityEdges(suite.db);
     const owner = args.some(arg=>['owner-login.spec.ts','publisher-admin.spec.ts'].includes(arg)) ? await suite.passwordOnlyOwner() : null;

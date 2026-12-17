@@ -47,6 +47,13 @@ async function adminButtonStates(page:Page){
 async function ui(page:Page,path:string|null,label:string,width:number){
   await page.setViewportSize({width,height:900});
   if(path){const res=await page.goto(path);expect(res?.status(),path).toBe(200);}
+  // Next can stream the redirect after returning HTTP 200. Check the canonical
+  // slug and retained subpage before examining the final document.
+  const legacy=path?.match(/^\/(admin|publisher)\/releases\/([a-f0-9-]{36})(\/.*)?$/);
+  if(legacy){
+    await page.waitForURL(url=>url.pathname!==path&&url.pathname.startsWith('/'+legacy[1]+'/releases/')&&
+      url.pathname.split('/').slice(4).join('/')===(legacy[3]??'').slice(1),{timeout:10000});
+  }
   await page.evaluate(async()=>{await document.fonts.ready;});
   await expect(page.getByRole('main')).toHaveCount(1);await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
   await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);
