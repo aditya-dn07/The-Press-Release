@@ -144,7 +144,10 @@ async function create(page: Page) {
   await axe(page);
   await page.getByRole("button", { name: "Create draft", exact: true }).click();
   await expect(page).toHaveURL(/\/edit$/);
-  return new URL(page.url()).pathname.split("/")[3];
+  const slug=new URL(page.url()).pathname.split("/")[3];
+  const release=await (await page.request.get("/api/client/releases/"+slug)).json();
+  expect(release.slug).toBe(slug);
+  return release.id as string;
 }
 test.use({ actionTimeout: 15000, navigationTimeout: 20000 });
 test.beforeEach(async ({ context, baseURL }) => {
@@ -185,6 +188,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
       .getByLabel("Summary", { exact: true })
       .fill("An update from a local research team.");
     await saved(page);
+    await expect(page).toHaveURL(/-community-research-briefing\/edit$/);
     await step(page, 1);
     await page.getByLabel("Story body").fill(story);
     await page
@@ -286,6 +290,8 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
         .releaseCounts.Submitted,
     ).toBe(1);
     await page.goto("/publisher/releases/" + id);
+    await expect(page).toHaveURL("/publisher/releases/" + r.slug);
+    await expect(page.getByRole("button", { name: "Recall to draft" })).toBeVisible();
     await axe(page);
     await page.getByRole("button", { name: "Recall to draft" }).click();
     await expect(page.getByRole("status")).toContainText(

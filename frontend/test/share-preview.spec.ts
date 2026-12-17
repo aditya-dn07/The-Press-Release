@@ -36,6 +36,7 @@ test("Owner sees and copies a one-time share URL; reload retains only link metad
 }) => {
   const a = await owner(page, baseURL!, false);
   await page.goto("/publisher/releases/" + a.id);
+  const current = await (await page.request.get("/api/client/releases/"+a.id)).json();
   const panel = page.getByRole("region", {
     name: "Share preview link",
     exact: true,
@@ -62,7 +63,7 @@ test("Owner sees and copies a one-time share URL; reload retains only link metad
   await expect(page).toHaveURL(baseURL+'/publisher/releases');
   await expect(page.getByRole('heading',{name:'Organisation releases',exact:true})).toBeVisible();
   await page.goBack();
-  await expect(page).toHaveURL(baseURL+'/publisher/releases/'+a.id);
+  await expect(page).toHaveURL(baseURL+'/publisher/releases/'+current.slug);
   await expect(panel).toBeVisible();
   await expect(panel.getByLabel("One-time share URL")).toHaveCount(0);
   await page.reload();

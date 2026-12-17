@@ -14,7 +14,7 @@ export class EditorialController {
   @Get('context') @RequirePermission('release.review') context(@Req()r:AuthRequest){return this.reviews.context(r.subject);}
   @Get('dashboard') @RequirePermission('release.review') dashboard(@Req()r:AuthRequest){return this.reviews.dashboard(r.subject);}
   @Get('releases') @RequirePermission('release.review') queue(@Req()r:AuthRequest,@Query()q:unknown){return this.reviews.queue(r.subject,q);}
-  @Get('releases/:id') @RequirePermission('release.review') detail(@Req()r:AuthRequest,@Param('id')id:string){return this.reviews.detail(r.subject,parse(uuid,id));}
+  @Get('releases/:id') @RequirePermission('release.review') detail(@Req()r:AuthRequest,@Param('id')id:string){return this.reviews.detail(r.subject,id);}
   @Post('releases/:id/assign') @HttpCode(200) @RequirePermission('release.review') assign(@Req()r:AuthRequest,@Param('id')id:string,@Body()body:unknown){
     const d=parse(z.strictObject({revision,assigneeId:uuid}),body);return this.reviews.assign(r.subject,parse(uuid,id),d.revision,d.assigneeId);
   }

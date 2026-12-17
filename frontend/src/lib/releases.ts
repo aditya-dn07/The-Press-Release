@@ -1,3 +1,4 @@
+export const articleKey = /^(?=.{1,120}$)[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 export {
   limits,
   wordCount,

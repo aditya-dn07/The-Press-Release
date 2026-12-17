@@ -290,7 +290,16 @@ enum FollowTarget {
   location
 }
 
+model ReleaseSlugAlias {
+  slug String @id
+  releaseId String @db.Uuid
+  release Release @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  wasPublic Boolean @default(false)
+  @@index([releaseId])
+}
+
 model Release {
+  slugAliases ReleaseSlugAlias[]
   reviewEscalated Boolean @default(false)
   reviewAssigneeId String? @db.Uuid
   reviewAssignee AuthUser? @relation("ReviewAssignee", fields:[reviewAssigneeId], references:[id], onDelete:Restrict)

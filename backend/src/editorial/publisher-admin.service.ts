@@ -1,3 +1,4 @@
+import { allocateSlug, followsHeadline, releaseId } from "../releases/links.js";
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -84,8 +85,9 @@ export class PublisherAdminService {
       total,page,pages:Math.ceil(total/pageSize),organisation};
   }
 
-  async read(s:Subject,id:string) {
+  async read(s:Subject,key:string) {
     return this.db.$transaction(async tx=>{
+      const id = await releaseId(tx,key);
       const {r}=await this.editorial.scope(tx,s,id,'article.manage');
       const {title,summary,body,byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt}=r;
       return {id,title,summary,body,byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt,
@@ -166,8 +168,11 @@ export class PublisherAdminService {
           decision:publish?'correction':'edit',comment:note}});
       }
       if(reopen)await tx.publishJob.updateMany({where:{releaseId:id,state:'pending'},data:{state:'cancelled'}});
+      const slug = fields.title !== r.title && !r.firstSubmittedAt && !r.releaseVersionRows.length &&
+        followsHeadline(r.organisation.name, r.title, r.slug)
+        ? await allocateSlug(tx,r.organisation.name,fields.title,r) : r.slug;
       const updated=await tx.release.update({where:{id},data:{
-        ...fields,status,revision:{increment:1},
+        ...fields,slug,status,revision:{increment:1},
         ...(reopen?{approvedVersionId:null,approvedRevision:null}:{}),
         ...(publish?{publishedVersionId:versionId}:{}),
       },select:{revision:true,status:true}});

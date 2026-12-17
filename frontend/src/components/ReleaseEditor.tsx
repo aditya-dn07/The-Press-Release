@@ -135,6 +135,8 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
         body,
       );
       revision.current = result.revision;
+      const url = "/publisher/releases/" + result.slug + "/edit";
+      if (window.location.pathname !== url) window.history.replaceState(null, "", url);
       setDraft((previous) =>
         changeNumber.current === number
           ? {
@@ -568,7 +570,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
             <p>
               <Link
                 prefetch={false}
-                href={"/publisher/releases/" + draft.id + "/preview"}
+                href={"/publisher/releases/" + draft.slug + "/preview"}
               >
                 Open authenticated preview
               </Link>
@@ -644,7 +646,7 @@ export default function ReleaseEditor({ initial }: { initial: Draft }) {
         </p>
       </form>
       <p>
-        <Link prefetch={false} href={"/publisher/releases/" + draft.id}>
+        <Link prefetch={false} href={"/publisher/releases/" + draft.slug}>
           Release status and versions
         </Link>
       </p>

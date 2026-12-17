@@ -5,6 +5,6 @@ export default async function Page({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const release = await releaseData((await params).id);
+  const release = await releaseData((await params).id, "/edit");
   return <ReleaseEditor key={release.id} initial={release} />;
 }

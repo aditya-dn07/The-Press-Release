@@ -1,3 +1,4 @@
+import { releaseId } from "../releases/links.js";
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service.js';
 import { PermissionService } from '../permissions/permission.service.js';
@@ -46,7 +47,7 @@ export class EditorialService {
     const [groups,attention]=await this.db.$transaction([
       grouped,
       this.db.release.findMany({where:{AND:[where,{status:{in:['Submitted','Resubmitted','InReview']}}]},take:5,
-        orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,title:true,status:true,updatedAt:true,organisation:{select:{name:true}}}}),
+        orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,updatedAt:true,organisation:{select:{name:true}}}}),
     ]);
     return {counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total:groups.reduce((sum,row)=>sum+row._count._all,0),attention};
   }
@@ -55,13 +56,14 @@ export class EditorialService {
     if(f.status)where.status=f.status;
     if(f.q)where.OR=[{title:{contains:f.q,mode:'insensitive'}},{organisation:{name:{contains:f.q,mode:'insensitive'}}},{organisation:{memberships:{some:{revokedAt:null,user:{OR:[{name:{contains:f.q,mode:'insensitive'}},{email:{contains:f.q,mode:'insensitive'}}]}}}}}];
     const [items,total]=await this.db.$transaction([
-      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true}}}}),
+      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true}}}}),
       this.db.release.count({where}),
     ]);
     return {items,total,page:f.page,pages:Math.ceil(total/20)};
   }
-  detail(s: Subject,id: string) {
+  detail(s: Subject,key: string) {
     return this.db.$transaction(async tx=>{
+      const id = await releaseId(tx,key);
       const {r,admin}=await this.scope(tx,s,id);
       const history=await tx.reviewRecord.findMany({where:{releaseId:id},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true,decision:true,comment:true,checklist:true,versionId:true,createdAt:true,reviewer:{select:{name:true}}}});
       const links=await tx.versionMedia.findMany({where:{releaseId:id,organisationId:r.organisationId},include:{asset:true}});
@@ -87,7 +89,7 @@ export class EditorialService {
           return [{id:link.assetId,altText:String(meta.altText??''),caption:String(meta.caption??''),credit:String(meta.credit??''),hero:meta.hero===true,position:Number(meta.position??0),variants:Object.fromEntries(['thumb','hero','social'].filter(k=>stored[k]).map(k=>[k,{url:`/api/admin/releases/${id}/versions/${versionId}/media/${link.assetId}/${k}`,width:stored[k].width,height:stored[k].height}]))}];
         })};
       };
-      return {id:r.id,title:r.title,status:r.status,revision:r.revision,featured:r.featured,assignee:r.reviewAssignee,approvedVersionId:r.approvedVersionId,
+      return {id:r.id,slug:r.slug,title:r.title,status:r.status,revision:r.revision,featured:r.featured,assignee:r.reviewAssignee,approvedVersionId:r.approvedVersionId,
         company:{name:r.organisation.name,verificationStatus:r.organisation.verificationStatus},
         versions:r.releaseVersionRows.map(v=>({id:v.id,number:v.number,submittedAt:v.submittedAt,snapshot:v.snapshot,classification:classification(v.snapshot),media:mediaFor(v.id,v.snapshot)})),history,administrator:admin,
         jobs:await tx.publishJob.findMany({where:{releaseId:id},orderBy:{scheduledAt:'desc'},take:10,select:{id:true,state:true,attempts:true,error:true,scheduledAt:true,timezone:true}}),

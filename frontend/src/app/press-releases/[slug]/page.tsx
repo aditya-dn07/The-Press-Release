@@ -1,3 +1,4 @@
+import { permanentRedirect } from "next/navigation";
 import ArticleContent from "@/components/ArticleContent";
 import Link from "next/link";
 import { meta, siteUrl } from "@/lib/seo";
@@ -53,6 +54,7 @@ export default async function Release({ params }: SlugProps) {
     resource<Detail>(path),
     resource<Results>(path + "/related"),
   ]);
+  if ((await params).slug !== release.slug) permanentRedirect("/press-releases/" + release.slug);
   return (
     <PublicPage title={release.title}>
       <div className="story">

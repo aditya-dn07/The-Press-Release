@@ -57,7 +57,7 @@ export class ReleaseController {
     return this.service.options(r.subject);
   }
   @Get(":id") get(@Req() r: ClientRequest, @Param("id") value: string) {
-    return this.service.get(r.subject, id(value));
+    return this.service.get(r.subject, value);
   }
   @Get(":id/preview") preview(
     @Req() r: ClientRequest,

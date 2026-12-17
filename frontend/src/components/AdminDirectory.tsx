@@ -45,7 +45,7 @@ function PublisherRow({row}:{row:Publisher}) {
 }
 
 function ArticleRow({row}:{row:Row}) {
-  const href="/admin/articles/"+row.id;
+  const href="/admin/articles/"+row.slug;
   return <article className={styles.row}>
     <div>
       <h3>{row.own?row.title||"Untitled release":<Link prefetch={false} href={href}>{row.title||"Untitled release"}</Link>}</h3>

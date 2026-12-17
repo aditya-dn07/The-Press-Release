@@ -3,8 +3,9 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { apiOrigin } from "./public-api";
 import { serverApiHeaders } from './server-api-headers';
-import type { Draft } from "./releases";
-export async function releaseData(id: string) {
+import { articleKey, type Draft } from "./releases";
+export async function releaseData(id: string, suffix = "") {
+  if (!articleKey.test(id)) notFound();
   const res = await fetch(
     apiOrigin() + "/client/releases/" + encodeURIComponent(id),
     { headers: await serverApiHeaders('GET', '/client/releases/' + encodeURIComponent(id), { cookie: (await cookies()).toString() }), cache: "no-store" },
@@ -12,7 +13,9 @@ export async function releaseData(id: string) {
   if (res.status === 404) notFound();
   if (res.status === 401) redirect("/publisher/login?returnTo=/publisher/releases");
   if (!res.ok) throw Error("Release unavailable");
-  return res.json() as Promise<Draft>;
+  const draft = await res.json() as Draft;
+  if (draft.slug !== id) redirect("/publisher/releases/" + draft.slug + suffix);
+  return draft;
 }
 
 export async function releaseMediaData(id: string) {

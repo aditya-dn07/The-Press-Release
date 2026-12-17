@@ -390,7 +390,8 @@ test("Duplicate confirmation states that images are not copied and creates an im
     .getByRole("button", { name: "Duplicate as draft", exact: true })
     .click();
   await expect(page).toHaveURL(/\/edit$/);
-  const id = new URL(page.url()).pathname.split("/")[3];
+  const slug = new URL(page.url()).pathname.split("/")[3];
+  const {id} = await (await page.request.get("/api/client/releases/"+slug)).json();
   expect(id).not.toBe(a.id);
   expect(
     (

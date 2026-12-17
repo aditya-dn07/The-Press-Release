@@ -35,7 +35,7 @@ export default function AdminArticle({article:a}:{article:Article}) {
   const live=a.status==="Published",reopen=a.status==="Scheduled"||a.status==="Approved";
   const locked=a.organisation.status==="suspended"||(live&&a.organisation.status!=="verified");
   const dirty=keys.some(k=>text[k]!==initial[k]),words=wordCount(text.body);
-  const review="/admin/releases/"+a.id;
+  const review="/admin/releases/"+a.slug;
   const publisher="/admin/articles?publisher="+a.organisation.id;
   async function save(){
     if(busy||stage!=="preview")return;

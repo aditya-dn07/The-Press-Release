@@ -25,7 +25,7 @@ export class PublisherAdminController {
 
   @Get('articles/:id') @RequirePermission('article.manage')
   read(@Req() req: AuthRequest, @Param('id') id: string) {
-    return this.service.read(req.subject, parse(uuid, id));
+    return this.service.read(req.subject, id);
   }
 
   @Patch('articles/:id') @RequirePermission('article.manage')

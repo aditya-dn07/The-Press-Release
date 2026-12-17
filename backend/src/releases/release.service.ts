@@ -1,14 +1,13 @@
 import { releaseBudget } from "./budget.js";
 import { MediaService } from "../media/media.service.js";
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
+import { allocateSlug, followsHeadline, releaseId } from "./links.js";
 import { PrismaService } from "../prisma.service.js";
 import { Prisma, type Release } from "../generated/prisma/client.js";
 import type { Subject } from "../auth/identity.service.js";
 import { ClientService } from "../client/client.service.js";
 import { ClientNotifications } from "../client/notifications.service.js";
 import { allowsClientRelease } from "../organisations/release-policy.js";
-import { reserved } from "../client/contracts.js";
 import { allows, editable, type Status } from "./state.js";
 import {
   limits,
@@ -52,6 +51,7 @@ export class ReleaseService {
   }
   private async scoped(tx: Tx, s: Subject, id: string, owner = false) {
     const { org, m } = await this.clients.own(tx, s, owner);
+    id = await releaseId(tx, id, org.id);
     const row = await tx.release.findFirst({
       where: { id, organisationId: org.id },
       include: joins,
@@ -170,7 +170,7 @@ export class ReleaseService {
         company: org.name,
         role: m.role,
         organisationStatus: org.verificationStatus,
-        reviews: await tx.reviewRecord.findMany({where:{releaseId:id,organisationId:org.id,decision:{in:['approve','changes','reject','client_response']}},orderBy:{createdAt:'asc'},select:{id:true,decision:true,comment:true,createdAt:true,version:{select:{number:true}}}}),
+        reviews: await tx.reviewRecord.findMany({where:{releaseId:row.id,organisationId:org.id,decision:{in:['approve','changes','reject','client_response']}},orderBy:{createdAt:'asc'},select:{id:true,decision:true,comment:true,createdAt:true,version:{select:{number:true}}}}),
       };
     });
   }
@@ -254,24 +254,6 @@ export class ReleaseService {
         409,
       );
   }
-  private async newSlug(tx: Tx, title: string) {
-    const base =
-      title
-        .toLowerCase()
-        .normalize("NFKD")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 100)
-        .replace(/-$/, "") || "release";
-    if (reserved.has(base))
-      throw fail("reserved_slug", "Choose a different headline or slug.");
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext('release-slug'))`;
-    let value: string;
-    do {
-      value = base + "-" + randomUUID().slice(0, 8);
-    } while (await tx.release.findUnique({ where: { slug: value } }));
-    return value;
-  }
   async create(s: Subject) {
     this.budget(s.userId);
     return this.db.$transaction(async (tx) => {
@@ -285,7 +267,7 @@ export class ReleaseService {
         data: {
           organisationId: org.id,
           title: "",
-          slug: await this.newSlug(tx, "untitled-release"),
+          slug: await allocateSlug(tx, org.name, ""),
           language: "en-NZ",
           boilerplate: org.boilerplate,
         },
@@ -361,11 +343,6 @@ export class ReleaseService {
             ? (r.releaseCityRows[0]?.cityId ?? null)
             : p.city,
       });
-      if (p.slug && p.slug !== r.slug) {
-        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtext('release-slug'))`;
-        if (await tx.release.findUnique({ where: { slug: p.slug } }))
-          throw fail("slug_conflict", "This slug is already used.", 409);
-      }
       const {
         industries,
         region,
@@ -379,7 +356,12 @@ export class ReleaseService {
       } = p;
       void revision;
       let slug = fields.slug;
-      if (!slug && !r.title && p.title) slug = await this.newSlug(tx, p.title);
+      if (slug && slug !== r.slug) {
+        slug = await allocateSlug(tx, org.name, p.title ?? r.title, r, slug);
+      } else if (p.title && p.title !== r.title && !r.firstSubmittedAt && !r.releaseVersionRows.length &&
+        followsHeadline(org.name, r.title, r.slug)) {
+        slug = await allocateSlug(tx, org.name, p.title, r);
+      }
       await tx.release.update({
         where: { id },
         data: {
@@ -456,7 +438,7 @@ export class ReleaseService {
         data: {
           organisationId: org.id,
           title: r.title,
-          slug: await this.newSlug(tx, r.title),
+          slug: await allocateSlug(tx, org.name, r.title),
           summary: r.summary,
           body: r.body,
           language: "en-NZ",

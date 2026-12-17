@@ -34,6 +34,15 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
   await page.getByRole('link',{name:'Publishers',exact:true}).click();
   await page.getByRole('button',{name:'Add publisher'}).click();
   await inspect(page,'add-publisher');
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({...viewport,height:480});
+  if(await menu.isVisible())await menu.click();
+  const sidebar=page.locator('#admin-sidebar');
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).toHaveCSS('scrollbar-width','none');
+  expect(await sidebar.evaluate(el=>{el.scrollTop=el.scrollHeight;return el.scrollTop;})).toBeGreaterThan(0);
+  if(await page.getByRole('button',{name:'Close sidebar'}).isVisible())await page.keyboard.press('Escape');
+  await page.setViewportSize(viewport);
   await page.getByLabel('Organisation name').fill(org);
   await page.getByLabel('Owner name').fill('Harbour Editor');
   await page.getByLabel('Owner email').fill(email);
@@ -68,7 +77,16 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     const release='client/releases/'+draft.id;
     const body=Array(6).fill('The local community will meet in Auckland for a public discussion.').join(' ');
     const original=await mutate(pub,ph,release,{revision:draft.revision,title:'Harbour briefing',body,industries:[opts.industries[0].id],region:opts.regions[0].id,contactId:contact.id},'PATCH');
-    await pub.reload();
+    const slug=org.toLowerCase().replaceAll(' ','-')+'-harbour-briefing';
+    expect(original.slug).toBe(slug);
+    const copy=await mutate(pub,ph,release+'/duplicate',{});
+    expect(copy.slug).toBe(slug+'-2');
+    await mutate(pub,ph,'client/releases/'+copy.id,{revision:copy.revision},'DELETE');
+    await pub.goto('/publisher/releases/'+draft.slug+'/edit');
+    await expect(pub).toHaveURL('/publisher/releases/'+slug+'/edit');
+    await pub.goto('/publisher/releases/'+draft.id);
+    await expect(pub).toHaveURL('/publisher/releases/'+slug);
+    await pub.goto('/publisher');
     await expect(pub.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
     await inspect(pub,'publisher-articles');
     await pub.getByRole('link',{name:'All articles (1)',exact:true}).click();
@@ -85,6 +103,7 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
       await expect(pub.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
     }
     await pub.getByRole('link',{name:'Read',exact:true}).click();
+    await expect(pub).toHaveURL('/publisher/releases/'+slug+'/preview');
     await expect(pub.getByRole('main')).toContainText('local community');
     await dir.getByRole('link',{name:'View articles'}).click();
     await expect(page).toHaveURL(/articles\?publisher=/);
@@ -94,6 +113,7 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     await expect(page.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
     await inspect(page,'admin-articles');
     await page.getByRole('link',{name:'Read & edit'}).click();
+    await expect(page).toHaveURL('/admin/articles/'+slug);
     await expect(page.getByRole('article')).toContainText('local community');
     await page.getByRole('button',{name:'Edit article'}).click();
     await inspect(page,'article-edit');
@@ -136,15 +156,35 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     expect(final.status).toBe('Published');expect(final.versions).toHaveLength(3);
     expect((await details()).versions[0].snapshot.content.title).toBe('Harbour news corrected');
     expect((await details()).versions[2].snapshot.content.title).toBe(edited.title);
+    const submittedSlug=org.toLowerCase().replaceAll(' ','-')+'-updated-harbour-briefing';
+    expect(final.slug).toBe(submittedSlug);
+    await pub.goto('/publisher/releases/'+slug);
+    await expect(pub).toHaveURL('/publisher/releases/'+submittedSlug);
+    await page.goto('/admin/releases/'+draft.id);
+    await expect(page).toHaveURL('/admin/releases/'+submittedSlug);
+    await expect(page.getByRole('heading',{name:'Harbour news corrected'})).toBeVisible();
+    await page.getByRole('combobox',{name:'Submitted version'}).selectOption('1');
+    await page.getByRole('button',{name:'View version'}).click();
+    await expect(page).toHaveURL('/admin/releases/'+submittedSlug+'?version=1');
+    await expect(page.getByRole('main').getByText(/Historical version/).filter({visible:true})).toBeVisible();
     await pub.goto('/press-releases/'+final.slug);
     await expect(pub.getByRole('heading',{level:1})).toHaveText('Harbour news corrected');
     await database(async db=>{
       const events=await db.query('SELECT * FROM audit_event WHERE object=$1 AND action=$2',[draft.id,'article_correction_published']);
       expect(events.rows.length).toBe(1);
     });
+    const legacy = 'harbour-briefing-3e1b4f10';
+    await database(async db=>{
+      await db.query('INSERT INTO "ReleaseSlugAlias" (slug,"releaseId","wasPublic") VALUES ($1,$2,true)',[legacy,draft.id]);
+    });
+    await pub.goto('/press-releases/'+legacy);
+    await expect(pub).toHaveURL('/press-releases/'+submittedSlug);
+    await expect(pub.getByRole('heading',{level:1})).toHaveText('Harbour news corrected');
+    expect((await pub.request.get('/press-releases/'+draft.slug)).status()).toBe(404);
     const stranger=await actor(pub,origin);
     await mutate(pub,stranger.headers,'client/start',{name:'Another company',acceptTerms:true});
     expect((await pub.request.get('/api/'+release)).status()).toBe(404);
+    expect((await pub.request.get('/api/client/releases/'+slug)).status()).toBe(404);
     expect((await pub.request.get('/api/'+article)).status()).toBe(403);
     expect((await pub.request.patch('/api/'+article,{headers:stranger.headers,data:correction})).status()).toBe(403);
     await pub.goto('/publisher/releases');

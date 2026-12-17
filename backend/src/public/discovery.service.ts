@@ -100,14 +100,15 @@ export class DiscoveryService {
     const rows = await this.db.$queryRaw<
       (Card & { id: string; body: string | null })[]
     >`WITH visible AS (${this.visible})
-      SELECT ${card}, v.id,v.body FROM visible v WHERE v.slug=${slug}`;
+      SELECT ${card}, v.id,v.body FROM visible v WHERE v.slug=${slug}
+      OR v.id IN (SELECT "releaseId" FROM "ReleaseSlugAlias" WHERE slug=${slug} AND "wasPublic")`;
     if (!rows.length) throw new NotFoundException();
     const { id, ...r } = rows[0],
       media = (await this.media.releases([id])).get(id) ?? emptyMedia();
     return { ...r, image: thumb(media), media };
   }
   async related(slug: string) {
-    await this.detail(slug);
+    slug = (await this.detail(slug)).slug;
     return this.list(
       { limit: 4 },
       sql`v.slug <> ${slug} AND EXISTS (SELECT 1 FROM visible source WHERE source.slug=${slug}
