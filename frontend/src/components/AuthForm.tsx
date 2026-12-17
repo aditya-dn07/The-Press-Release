@@ -3,15 +3,19 @@ import Link from "next/link";
 import {useState,useEffect,useRef} from "react";
 import {ApiError,request,returnPath} from "@/lib/reader-client";
 import {useReader} from "./ReaderSession";
+import PasswordInput from "./PasswordInput";
 const wording="Email me a periodic digest of new press releases matching my selected interests. You can withdraw this at any time in your account settings.";
 function failure(error:unknown,mode:string){
   if(error instanceof ApiError){
     if(error.status===429)return "Too many attempts. Please wait a moment and try again.";
-    if(error.status===503)return mode==="register"||mode==="forgot-password"?"Email verification is temporarily unavailable. Please try again later or contact us.":"Sign-in services are temporarily unavailable. Please try again shortly.";
+    if(error.status>=500)return mode==="register"||mode==="forgot-password"?"Email verification is temporarily unavailable. Please try again later or contact us.":"Sign-in services are temporarily unavailable. Please try again shortly.";
     if(error.status===403)return "This website address cannot complete the request. Please use the main website or contact us.";
     if(error.status===400&&mode==="register")return "Check your name and email, and use a password with at least 12 characters.";
+    if(error.status===401&&(mode==="login"||mode==="staff-login"))return "Unable to sign in with these details. Check your email and password.";
+    if(error.status===400&&(mode==="login"||mode==="staff-login"))return "Enter a valid email address and password.";
   }
-  return mode==="login"||mode==="staff-login"?"Unable to sign in with these details. Check your email and password.":"The request could not be completed. Check your details and retry.";
+  if(error instanceof TypeError)return "Unable to connect. Check your internet connection and try again.";
+  return mode==="login"||mode==="staff-login"?"We could not complete sign-in. Please try again.":"The request could not be completed. Check your details and retry.";
 }
 export default function AuthForm({mode}:{mode:string}){
   const [message,setMessage]=useState(""),[busy,setBusy]=useState(false),[verificationEmail,setVerificationEmail]=useState("");
@@ -37,8 +41,8 @@ export default function AuthForm({mode}:{mode:string}){
       else if(mode==="verify-email"){await request("auth/verify-email","POST",{token:token.current});setMessage("Email verified. You can now log in.");}
       else if(mode==="reset-password"){await request("auth/password-reset/confirm","POST",{token:token.current,newPassword:f.get("password")});setMessage("Password reset. You can now log in.");}
       else{
-        await request(staff?"auth/staff-login":"auth/login","POST",{email:f.get("email"),password:f.get("password")});
-        const signedIn=await refresh();if(!signedIn)throw new Error('Session unavailable');
+        await request(staff?"auth/staff-login":"auth/login","POST",{email:f.get(staff?"admin-email":"email"),password:f.get(staff?"admin-password":"password")});
+        const signedIn=await refresh();if(!signedIn){setMessage("Your sign-in was accepted, but we could not confirm your session. Please try again with cookies enabled for this website.");return;}
         const q=new URLSearchParams(location.search),target=returnPath(q.get("returnTo")),save=q.get("save");
         const staffTarget=target==='/admin'||target.startsWith('/admin/')?target:'/admin';
         if(signedIn.session?.restricted){location.assign('/staff/mfa?returnTo='+encodeURIComponent(staff?staffTarget:target==='/reader'?'/admin':target));return;}
@@ -52,8 +56,8 @@ export default function AuthForm({mode}:{mode:string}){
     finally{setBusy(false);}
   }}>
     {mode==="register"&&<label>Display name<input name="name" required maxLength={120} autoComplete="name"/></label>}
-    {(mode==="register"||login||mode==="forgot-password")&&<label>Email<input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false}/></label>}
-    {(mode==="register"||login||mode==="reset-password")&&<label><span id="auth-password-label">Password</span><input name="password" type="password" required minLength={login?1:12} maxLength={256} autoComplete={login?"current-password":"new-password"} aria-labelledby="auth-password-label" aria-describedby={!login?'auth-password-help':undefined}/>{!login&&<span className="auth-field-help" id="auth-password-help">Use at least 12 characters.</span>}</label>}
+    {(mode==="register"||login||mode==="forgot-password")&&<label>Email<input name={staff?"admin-email":"email"} type="email" required maxLength={254} autoComplete={login?(staff?"section-admin username":"section-reader username"):"email"} autoCapitalize="none" spellCheck={false}/></label>}
+    {(mode==="register"||login||mode==="reset-password")&&<PasswordInput name={staff?"admin-password":"password"} minLength={login?1:12} autoComplete={login?(staff?"section-admin current-password":"section-reader current-password"):"new-password"} help={!login?"Use at least 12 characters.":undefined}/>}
     {mode==="register"&&<><label className="auth-consent"><input type="checkbox" name="newsletter"/><span>{wording}</span></label><Link href="/privacy">Privacy policy</Link></>}
     <button type="submit" disabled={busy} className="auth-submit">{busy?"Working…":mode==="verify-email"?"Verify email":mode==="register"?"Register":mode==="forgot-password"?"Request reset":mode==="reset-password"?"Reset password":"Log in"}</button>
     <p role="status" aria-live="polite" className="auth-feedback">{message}</p>

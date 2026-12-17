@@ -22,6 +22,15 @@ test('distinct account and admin entry screens are accessible and responsive',as
       await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
       await expect(page.locator(path==='/admin/login'?'.staff-access-page':'.public-auth-card')).toHaveCount(1);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const password=page.getByLabel('Password',{exact:true}),sample='Visibility check 2026';
+      await password.fill(sample);
+      const reveal=page.getByRole('button',{name:'Show password',exact:true});
+      await expect(reveal).toHaveAttribute('type','button');await expect(password).toHaveAttribute('type','password');
+      await reveal.click();await expect(password).toHaveAttribute('type','text');await expect(password).toHaveValue(sample);
+      const hide=page.getByRole('button',{name:'Hide password',exact:true});
+      expect(await hide.evaluate(element=>element.getBoundingClientRect().width)).toBe(42);
+      await hide.press('Space');await expect(password).toHaveAttribute('type','password');await expect(password).toHaveValue(sample);
+      await password.fill('');
       expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(value=>({id:value.id,nodes:value.nodes.map(node=>node.target)}))).toEqual([]);
       await page.screenshot({path:join(directory,path.slice(1).replaceAll('/','-')+'-'+width+'.png'),fullPage:true});
     }
@@ -76,4 +85,17 @@ test('registration outage and rate limits keep useful messages and entered data'
   await page.route('**/api/auth/login',route=>route.fulfill({status:429,contentType:'application/json',body:'{}'}));
   await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill('test-input');await page.getByRole('button',{name:'Log in',exact:true}).click();
   await expect(page.getByRole('main').getByRole('status')).toContainText('Too many attempts');
+});
+
+test('admin sign-in separates credential, service, connection and session errors',async({page})=>{
+  let result:number|'offline'=500;
+  await page.route('**/api/auth/staff-login',route=>result==='offline'?route.abort('failed'):route.fulfill({status:result,contentType:'application/json',body:'{}'}));
+  await page.route('**/api/me',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}));
+  await page.goto('/admin/login');await page.getByLabel('Email',{exact:true}).fill('owner@example.invalid');await page.getByLabel('Password',{exact:true}).fill('Visibility check 2026');
+  const message=page.getByRole('main').getByRole('status'),submit=page.getByRole('button',{name:'Log in',exact:true});
+  await submit.click();await expect(message).toContainText('Sign-in services are temporarily unavailable');
+  result=401;await submit.click();await expect(message).toContainText('Unable to sign in with these details');
+  result='offline';await submit.click();await expect(message).toContainText('Unable to connect');
+  result=200;await submit.click();await expect(message).toContainText('Your sign-in was accepted, but we could not confirm your session');
+  await expect(page).toHaveURL('/admin/login');await expect(submit).toBeEnabled();
 });

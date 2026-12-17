@@ -8,7 +8,11 @@ Both builds, backend/frontend lint and typecheck passed. All 152 unit tests pass
 
 Database integration checks covered direct password access, sensitive permissions without owner OTP, retained MFA for another Administrator, CSRF, email/password rotation, session invalidation, logout and role revocation. Three focused suites passed. The authentication suite passed 44 checks; its existing ten-process bootstrap concurrency check hit the adapter's short query timeout while competing checks ran, then passed unchanged on an isolated rerun (`tpr-owner-bootstrap-concurrency-20261217.log`). All 55 distinct checks across these suites have passed; the contention limit is recorded rather than hidden by a changed assertion.
 
-A read-only production preflight found zero Administrator grants and an existing Reader account at the verified sender address. A separate unused owner login ID was checked; no Reader was promoted. Production activation still requires a private owner password in Render. Temporary production connection files used only for those read-only checks were removed immediately.
+A read-only production preflight found zero Administrator grants and an existing Reader account at the verified sender address. A separate unused owner login ID was checked; no Reader was promoted. The owner subsequently saved the private Render settings. Live deployment `dep-dchkeiqvcj2c73camlp0` was verified with those exact credentials, following explicit approval: `/admin/login` opened the dashboard without a verification code, Security displayed password-only access, and logout returned to the admin sign-in screen. Temporary production connection files used only for the preflight were removed immediately.
+
+The authentication forms now have accessible SVG show/hide password buttons and separate administrator autocomplete fields. Authentication failures distinguish wrong credentials from service/network outages and session-confirmation failures. Real production credentials were used only in the approved browser session and are absent from these changes.
+
+Follow-up validation: frontend lint, typecheck and production build passed. All eight authentication entry/browser checks passed across desktop and mobile, including keyboard show/hide without changing the password, visible controls at 390/768/1280px, zero WCAG AA axe violations, Reader/staff login/logout and distinct service/connection/session feedback. The password-only owner journey also passed with the updated form: direct dashboard access, all admin tabs, taxonomy create/edit/reload and logout.
 
 ## Registration and separate staff access — 16 December 2026
 
@@ -24,7 +28,7 @@ Commit `aef101c` is Live on Render and Ready on Vercel. Both explicitly approved
 
 Brevo phone and sender verification are complete. The approved restricted Transactional email key is saved only on the Render backend, with `MAIL_TRANSPORT=brevo` and `MAIL_FROM=aditya@digitalneighbour.nz`. The environment deployment succeeded. Live browser registration, actual delivered email-link verification, Reader dashboard login/logout and denial of the verified Reader at `/admin/login` passed. The email landed in Gmail Spam: SPF/DKIM passed, but DMARC failed because the custom From domain was retained. Temporary replacement must not be assumed from documentation; custom-domain authentication/inbox placement remains unresolved without DNS access or a provider-confirmed aligned sender.
 
-No production `ADMIN_*` variables are configured. The existing local administrator credentials returned 401 on the live staff endpoint; positive production administrator password/MFA/dashboard/logout checks still need private operator credentials/setup. Automatic approval review rejected reading Brevo's one-time email code from the private browser inbox; that route was not retried. No DNS records or existing database/gateway/MFA secrets were changed.
+At this initial 16 December check, production `ADMIN_*` variables were not configured and the local administrator credentials returned 401. The successful 17 December owner verification is recorded above. Automatic approval review rejected reading Brevo's one-time email code from the private browser inbox; that route was not retried. No DNS records or existing database/gateway/MFA secrets were changed.
 
 ## Readable interactive controls — 16 December 2026
 

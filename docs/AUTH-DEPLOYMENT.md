@@ -1,6 +1,6 @@
 # Authentication deployment and operator configuration
 
-16 December 2026.
+17 December 2026.
 
 ## Sign-in addresses
 
@@ -20,9 +20,19 @@ The staff form uses a separate backend endpoint. Verified Reader accounts cannot
 - The Render backend now uses `MAIL_TRANSPORT=brevo`, `MAIL_FROM=aditya@digitalneighbour.nz` and a private `BREVO_API_KEY`. The key has Restricted access to Transactional email only and expires on 16 December 2027, or after 90 days unused. Other Brevo resource permissions are disabled.
 - The live browser registration test delivered a verification email to an operator-owned QA alias. Its link verified the account. Reader login, the protected Reader dashboard and logout passed. The same verified Reader was denied at `/admin/login`.
 - Delivery limitation: this message arrived in Gmail Spam. Its headers showed SPF/DKIM pass but DMARC fail because the visible From domain remained `digitalneighbour.nz` while DKIM used a Brevo domain. The documented temporary sender replacement was not applied to this test message. Do not claim authenticated custom-domain delivery or guaranteed inbox placement.
-- Render has no `ADMIN_*` settings yet, and existing local environment administrator credentials were rejected by the live staff endpoint. Positive production owner ID/password/dashboard/logout verification therefore remains pending private administrator environment setup.
+- At the initial 16 December check, Render had no `ADMIN_*` settings and local credentials were rejected. The production owner setup and successful follow-up are recorded below.
 
 No DNS records, existing database credentials, gateway secrets or MFA encryption keys were changed. Production mail secrets are not copied into the repository or the local development outbox configuration.
+
+## Live owner verification on 17 December 2026
+
+- Render deployment `dep-dchkeiqvcj2c73camlp0` is Live after the private environment update. The saved owner ID is `admin@digitalneighbour.nz`, with `ADMIN_ENV_ENABLED=true` and `ADMIN_REQUIRE_MFA=false`.
+- With the owner's specific approval, the existing Render password was used privately on the canonical site's `/admin/login`. It opened `/admin` directly and displayed **Password protected**; no verification-code screen appeared.
+- The live Security page confirmed that email verification and authenticator codes are not required for this owner. Logout returned to `/admin/login`.
+- Chrome had previously autofilled a different Reader account. Use the configured administrator ID and its exact saved password. The form now uses separate administrator autocomplete fields and an accessible SVG show/hide password control, also shared by Reader sign-in, registration and password reset.
+- A genuine 401 retains the neutral credential error. Service, network and accepted-login/session failures receive distinct retry messages.
+
+The production password is not written to source, logs, screenshots or local environment files. Password-only access remains limited to the configured owner; other staff still require MFA.
 
 ## Why hosted registration failed
 
