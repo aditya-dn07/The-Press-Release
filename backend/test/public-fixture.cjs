@@ -49,7 +49,7 @@ async function fixture(origin){
       const listener=createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');
       const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
       const base='http://127.0.0.1:'+port;
-      const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo),...(owner?{ADMIN_ENV_ENABLED:'true',ADMIN_REQUIRE_MFA:'false',ADMIN_EMAIL:owner.email,ADMIN_PASSWORD:owner.password}: {})},cwd,stdio:capture?'pipe':'ignore',windowsHide:true});
+      const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo),ADMIN_ACCOUNT_EMAIL:owner?.accountEmail??'',...(owner?{ADMIN_ENV_ENABLED:'true',ADMIN_REQUIRE_MFA:'false',ADMIN_EMAIL:owner.email,ADMIN_PASSWORD:owner.password}: {})},cwd,stdio:capture?'pipe':'ignore',windowsHide:true});
       if(capture){apiLogs.set(base,'');for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>apiLogs.set(base,(apiLogs.get(base)+chunk.toString()).slice(-4000000)));}
       servers.push(child);apiServers.set(base,child);
       for(let n=0;n<100;n++){

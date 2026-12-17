@@ -15,8 +15,13 @@ export class PermissionService {
   environmentAdminPasswordOnly(email: string, roles: { role: string; grantedAt: Date }[], signedInAt: Date) {
     const settings = this.config.values;
     return settings.ADMIN_ENV_ENABLED === 'true' && settings.ADMIN_REQUIRE_MFA === 'false' &&
-      email === settings.ADMIN_EMAIL?.trim().toLowerCase() &&
+      email === (this.config.ownerLogin?.account ?? settings.ADMIN_EMAIL?.trim().toLowerCase()) &&
       roles.some(role => role.role === 'administrator' && role.grantedAt <= signedInAt);
+  }
+
+  staffLoginEmail(email: string) {
+    const owner = this.config.ownerLogin;
+    return owner?.account === email ? owner.login : email;
   }
 
   async load(subject: Subject, db: Store = this.db) {

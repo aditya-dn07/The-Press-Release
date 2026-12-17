@@ -26,7 +26,7 @@ No DNS records, existing database credentials, gateway secrets or MFA encryption
 
 ## Live owner verification on 17 December 2026
 
-- Render deployment `dep-dchkeiqvcj2c73camlp0` is Live after the private environment update. The saved owner ID is `admin@digitalneighbour.nz`, with `ADMIN_ENV_ENABLED=true` and `ADMIN_REQUIRE_MFA=false`.
+- The original Render deployment `dep-dchkeiqvcj2c73camlp0` verified the environment-managed owner with `ADMIN_ENV_ENABLED=true` and `ADMIN_REQUIRE_MFA=false`. The current sign-in ID comes from Render's `ADMIN_EMAIL`.
 - With the owner's specific approval, the existing Render password was used privately on the canonical site's `/admin/login`. It opened `/admin` directly and displayed **Password protected**; no verification-code screen appeared.
 - The live Security page confirmed that email verification and authenticator codes are not required for this owner. Logout returned to `/admin/login`.
 - Chrome had previously autofilled a different Reader account. Use the configured administrator ID and its exact saved password. The form now uses separate administrator autocomplete fields and an accessible SVG show/hide password control, also shared by Reader sign-in, registration and password reset.
@@ -71,10 +71,13 @@ These settings belong only in `backend/.env` locally or the existing Render API'
 | `ADMIN_ENV_ENABLED` | Explicit opt-in: `true` enables synchronisation at backend startup. Default `false`. |
 | `ADMIN_REQUIRE_MFA` | Set `false` for the requested owner ID/password-only login. Default `true` preserves the existing staff policy. Applies only to the configured active Administrator. |
 | `ADMIN_EMAIL` | Operator-controlled administrator sign-in email. |
+| `ADMIN_ACCOUNT_EMAIL` | Optional. Pin an already managed owner's original account address when the requested sign-in ID is also used by a Reader. Leave empty for standard email changes. |
 | `ADMIN_PASSWORD` | Private password, 12-256 characters. |
 | `ADMIN_NAME` | Display name; defaults to Site Administrator. |
 
 On an empty administrator setup, the configured operator account is created with an Argon2id password hash. Its email is trusted as an out-of-band operator identity; this does not verify public registrations. An existing eligible Administrator can be adopted. An existing Reader, suspended account or unrelated existing Administrator cannot be taken over.
+
+For a shared login address, deploy the supporting backend first. Set `ADMIN_ACCOUNT_EMAIL` to the existing managed account email and `ADMIN_EMAIL` to the desired staff sign-in email together. The staff sign-in form checks only the owner's password. Reader login and recovery continue to use the Reader's own record. The original account email remains the owner contact and cannot be used to sign in. Staff invitations to the shared address are blocked. A keyed fingerprint in the audit history detects login changes and invalidates only the owner's sessions and outstanding challenges. To revert, restore the original `ADMIN_EMAIL` and clear the pin together.
 
 Changing the configured email or password and restarting updates that same account, revokes its sessions and outstanding challenges, and writes an audit entry containing changed field names only. Passwords, hashes and email values are not copied into audit events. An unchanged configuration does not rewrite its hash or revoke sessions. An existing MFA factor is retained but is not required while this owner's password-only policy is enabled.
 

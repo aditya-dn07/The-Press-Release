@@ -125,17 +125,23 @@ export class IdentityService {
   }
 
   async login(email: string, password: string, previous?: string, staffOnly = false) {
+    // The shared address selects the owner only on the staff endpoint. Never
+    // fall back to the reader's password or accept the internal account address.
+    const owner = this.settings.ownerLogin;
+    const ownerAttempt = staffOnly && email === owner?.login;
+    const lookup = ownerAttempt ? owner.account : email;
     const result = await this.db.$transaction(async tx => {
-      const found = await tx.authUser.findUnique({ where: { email }, select: { id: true } });
+      const found = email === owner?.account ? null :
+        await tx.authUser.findUnique({ where: { email: lookup }, select: { id: true } });
       if (found) await this.lock(tx, found.id);
       const user = found && await tx.authUser.findUnique({ where: { id: found.id }, include: { credential: true } });
       const matches = await argon2.verify(user?.credential?.passwordHash ?? await this.dummy, password);
-      if (!matches || !user?.emailVerifiedAt || user.status !== 'active') {
+      if (!matches || !user?.emailVerifiedAt || user.status !== 'active' || user.email !== lookup) {
         await this.audit(tx, 'login_failure', null, user?.id ?? null);
         return null;
       }
       const staff = await tx.staffAssignment.findMany({ where: { userId: user.id, revokedAt: null }, select: { role: true, grantedAt: true } });
-      if (staffOnly && !staff.some(grant => grant.role === 'administrator' || grant.role === 'editor')) {
+      if (staffOnly && !staff.some(grant => grant.role === 'administrator' || (!ownerAttempt && grant.role === 'editor'))) {
         await this.audit(tx, 'login_failure', null, user.id);
         return null;
       }

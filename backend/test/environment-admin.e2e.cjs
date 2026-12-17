@@ -39,8 +39,37 @@ it('isolates staff login, permits exact aliases and synchronises only the config
     expect(await sync(db,owner)).toBe('unchanged');
     expect((await f.db.query('SELECT c."passwordHash" FROM credential c JOIN auth_user u ON u.id=c."userId" WHERE u.email=$1',[owner.email])).rows[0].passwordHash).toBe(hash);
     await expect(sync(db,{...owner,email:reader.email})).rejects.toThrow('already in use');
+    // Pin the existing owner for a separate staff login. No reader credentials,
+    // assignments or sessions may migrate to the administrative identity.
+    const {environmentAdminSettings}=await import('../dist/staff/environment-admin.js');
+    const config=environmentAdminSettings({ADMIN_ENV_ENABLED:'true',ADMIN_EMAIL:reader.email,
+      ADMIN_ACCOUNT_EMAIL:owner.email,ADMIN_NAME:owner.name,ADMIN_PASSWORD:owner.password,
+      AUTH_SECRET:randomBytes(48).toString('hex')});
+    await expect(sync(db,{...config,accountEmail:reader.email})).rejects.toThrow('pinned account');
+    expect(await sync(db,config)).toBe('updated');
+    const shared=await f.api(true,false,config);
+    const signIn=(email,password,path='/auth/staff-login')=>fetch(shared+path,{method:'POST',
+      headers:{origin,'content-type':'application/json'},body:JSON.stringify({email,password})});
+    const get=(path,cookie)=>fetch(shared+path,{headers:{cookie}});
+    expect((await get('/me',ownerCookie)).status).toBe(401);
+    expect((await get('/me',readerCookie)).status).toBe(200);
+    expect((await get('/admin/context',readerCookie)).status).toBe(403);
+    expect((await signIn(reader.email,reader.password)).status).toBe(401);
+    expect((await signIn(owner.email,owner.password)).status).toBe(401);
+    expect((await signIn(owner.email,owner.password,'/auth/login')).status).toBe(401);
+    expect((await signIn(reader.email,owner.password,'/auth/login')).status).toBe(401);
+    expect((await signIn(reader.email,reader.password,'/auth/login')).status).toBe(200);
+    const success=await signIn(reader.email,owner.password);
+    expect(success.status).toBe(200);
+    const staffCookie=success.headers.get('set-cookie').split(';')[0];
+    expect(await sync(db,config)).toBe('unchanged');
+    expect((await get('/admin/context',staffCookie)).status).toBe(200);
+    expect((await (await get('/admin/staff',staffCookie)).json()).items).toMatchObject([{email:reader.email,passwordOnlyAdmin:true}]);
+    expect((await (await get('/me',staffCookie)).json()).session).toMatchObject({restricted:false,passwordOnlyAdmin:true});
+    expect((await f.db.query('SELECT count(*)::int AS n FROM staff_assignment a JOIN auth_user u ON u.id=a."userId" WHERE u.email=$1',[reader.email])).rows[0].n).toBe(0);
     const updated={...owner,password:randomBytes(24).toString('base64url'),email:randomUUID()+'@example.invalid'};
     expect(await sync(db,updated)).toBe('updated');
+    expect((await get('/me',staffCookie)).status).toBe(401);
     expect((await fetch(f.base+'/me',{headers:{cookie:ownerCookie}})).status).toBe(401);
     expect((await post('/auth/staff-login',{email:updated.email,password:owner.password})).status).toBe(401);
     expect((await post('/auth/staff-login',{email:updated.email,password:updated.password})).status).toBe(200);

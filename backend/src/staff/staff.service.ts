@@ -47,6 +47,7 @@ export class StaffService {
     const token = randomBytes(32).toString('base64url');
     await this.db.$transaction(async tx => {
       await this.authorise(tx, subject, 'staff.invite');
+      if (email === this.settings.ownerLogin?.login) throw new ConflictException();
       const existing = await tx.authUser.findUnique({ where: { email }, include: { staffAssignments: { where: { revokedAt: null } } } });
       if (existing && (existing.id === subject.userId || existing.staffAssignments.length || existing.status !== 'active')) throw new ConflictException();
       await tx.staffInvitation.updateMany({ where: { email, revokedAt: null, consumedAt: null }, data: { revokedAt: new Date() } });
@@ -63,7 +64,7 @@ export class StaffService {
       await this.lockAssignments(tx);
       const session = await this.permissions.lockActor(tx, subject);
       const invite = await tx.staffInvitation.findUnique({ where: { digest: this.digest(token) } });
-      if (!invite || invite.email !== session.user.email || invite.invitedById === subject.userId ||
+      if (!invite || invite.email === this.settings.ownerLogin?.login || invite.email !== session.user.email || invite.invitedById === subject.userId ||
           invite.consumedAt || invite.revokedAt || invite.expiresAt <= new Date() || session.user.staffAssignments.length) throw new BadRequestException();
       const issuer = await tx.staffAssignment.count({ where: { userId: invite.invitedById, role: 'administrator', revokedAt: null, user: { status: 'active' } } });
       if (!issuer) throw new BadRequestException();

@@ -10,7 +10,8 @@ const settings = z.object({
   MAIL_FROM: z.string().optional(),
   ADMIN_ENV_ENABLED: z.enum(['true', 'false']).default('false'),
   ADMIN_REQUIRE_MFA: z.enum(['true', 'false']).default('true'),
-  ADMIN_EMAIL: z.string().optional(),
+  ADMIN_EMAIL: z.string().trim().toLowerCase().optional(),
+  ADMIN_ACCOUNT_EMAIL: z.string().trim().toLowerCase().optional(),
   GATEWAY_SECRET: z.string().optional(),
   COOKIE_SECURE: z.enum(['true', 'false']),
   COOKIE_HTTP_ONLY: z.literal('true').default('true'),
@@ -50,6 +51,12 @@ export function authSettings(env: NodeJS.ProcessEnv) {
 @Injectable()
 export class AuthSettings {
   readonly values = authSettings(process.env);
+
+  get ownerLogin() {
+    const { ADMIN_ENV_ENABLED, ADMIN_EMAIL, ADMIN_ACCOUNT_EMAIL } = this.values;
+    if (ADMIN_ENV_ENABLED !== 'true' || !ADMIN_EMAIL || !ADMIN_ACCOUNT_EMAIL || ADMIN_ACCOUNT_EMAIL === ADMIN_EMAIL) return null;
+    return { login: ADMIN_EMAIL, account: ADMIN_ACCOUNT_EMAIL };
+  }
 
   cookie(value: string, clear = false) {
     const c = this.values;
