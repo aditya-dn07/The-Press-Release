@@ -1,8 +1,20 @@
 # Local verification status
 
+## Admin operations audit — 17 December 2026
+
+The owner explicitly approved deletion of unused taxonomy categories and removal of their unneeded Security tab. The owner now has eight navigation tabs; old Security URLs redirect to the dashboard. MFA staff retain their verification page. Self-staff role, suspension and recovery controls match the existing API restrictions. Staff invitations default to Editor and use transport-independent delivery feedback.
+
+The new category Delete action is authenticated, CSRF-protected, confirmed and audited. Current release links, immutable historical versions, Reader follows, organisation classifications and child cities prevent deletion. Category/follow/profile locks protect concurrent changes. Existing category slugs remain immutable. No database migration or environment change is required.
+
+An observed live workspace loading stall led to bounded staff API requests, request-scoped context memoization, refetching error retries and a native escape link available before hydration. The final isolated outage browser check passed for context deduplication, segment retry, layout retry and suspended-route recovery.
+
+Validation passed: both builds, backend/frontend lint and typecheck (zero TypeScript errors), 152 unit checks, 23 category-deletion integration checks, 11 Reader integration checks and 24 desktop/mobile operations browser journeys. The final owner/staff visual journeys were rerun after the request changes. Earlier fixture/build overlap and strict select-label matching failures were resolved; the matrix's 24 distinct checks all passed. Evidence: OS temp `tpr-admin-regression-20261217.json` and `.log`, `tpr-admin-recovery-20261217.mjs`, `tpr-owner-password-20261216/`, `tpr-ui-audit-2026-12-12/`.
+
+Production baseline: all nine original tabs were opened on desktop and at 390px; required/invalid category fields were checked without creating records. The later Readers loading stall recovered after a full refresh. Missing-account feedback, owner profile lookup/export and protection against suspending staff through Reader management were verified. Production Review/Organisations were empty and Staff contained only the owner; their populated workflows were exercised with disposable local data. Post-deployment category CRUD uses clearly named QA records and is checked separately from this baseline.
+
 ## Owner ID/password sign-in — 17 December 2026
 
-The owner explicitly requested administrator ID/password login without verification codes. `ADMIN_ENV_ENABLED=true`, `ADMIN_REQUIRE_MFA=false` and the configured `ADMIN_EMAIL` now allow that one active environment-managed Administrator to open `/admin` directly. Sessions retain truthful password assurance and no MFA timestamp. Current grants, account status and login time are checked on every protected request. Other staff retain MFA, and public Reader registration still verifies email. The owner Security page explains private environment credential changes; ID/password changes revoke existing sessions.
+The owner explicitly requested administrator ID/password login without verification codes. `ADMIN_ENV_ENABLED=true`, `ADMIN_REQUIRE_MFA=false` and the configured `ADMIN_EMAIL` now allow that one active environment-managed Administrator to open `/admin` directly. Sessions retain truthful password assurance and no MFA timestamp. Current grants, account status and login time are checked on every protected request. Other staff retain MFA, and public Reader registration still verifies email. The unneeded owner Security tab was subsequently removed by request; its URL redirects to the dashboard, while MFA staff retain verification. ID/password changes revoke existing sessions.
 
 Both builds, backend/frontend lint and typecheck passed. All 152 unit tests passed. Eight browser journeys passed: direct owner login, all admin tabs, taxonomy create/edit/reload, logout and no-code Security presentation at desktop/mobile, plus the six Reader/staff authentication regressions. The owner dashboard and Security views also passed tablet overflow checks; the new owner Security presentation had no WCAG AA axe violations. Logs: OS temp `tpr-owner-desktop-20261217.log`, `tpr-owner-mobile-20261217.log`, `tpr-owner-auth-regression-20261217.log`; screenshots: `tpr-owner-password-20261216/`.
 

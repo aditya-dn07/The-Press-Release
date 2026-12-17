@@ -4,9 +4,9 @@ import { PermissionService } from '../permissions/permission.service.js';
 import type { Subject } from '../auth/identity.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { z } from 'zod';
-import { parse, revision, reason, uuid } from './contracts.js';
+import { CategoryInUse, parse, revision, reason, uuid } from './contracts.js';
 const kinds=z.enum(['industry','region','city','topic','tag']);
-const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','name','slug','reason','suspended','key']);
+const safeKeys=new Set(['status','role','revision','versionId','jobId','assigneeId','scheduledAt','timezone','publishedAt','featured','name','slug','reason','suspended','key','kind']);
 const safeValues=(v: Prisma.JsonValue)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k])=>safeKeys.has(k))):null;
 @Injectable()
 export class AdminService {
@@ -76,6 +76,35 @@ export class AdminService {
       else row=d.id?await tx.tag.update({where:{id:d.id},data:{name:d.name}}):await tx.tag.create({data});
       await tx.auditEvent.create({data:{actor:s.userId,object:row.id,action:'taxonomy_'+(d.id?'updated':'created'),newValues:{kind:d.kind,name:row.name,slug:row.slug}}});return row;
     }).catch((error:unknown)=>{if(error instanceof Prisma.PrismaClientKnownRequestError){if(error.code==='P2002')throw new ConflictException();if(error.code==='P2025')throw new NotFoundException();}throw error;});
+  }
+  taxonomyDelete(s:Subject,inputKind:unknown,id:string){
+    const kind=parse(kinds,inputKind);
+    return this.write(s,'taxonomy.manage',async tx=>{
+      // Only this fixed map supplies SQL identifiers. Lock before checking usage.
+      const table={industry:'Industry',region:'Region',city:'City',topic:'Topic',tag:'Tag'}[kind];
+      const [row]=await tx.$queryRaw<{id:string;name:string;slug:string}[]>(Prisma.sql`SELECT id,name,slug FROM ${Prisma.raw('"'+table+'"')} WHERE id=${id}::uuid FOR UPDATE`);
+      if(!row)throw new NotFoundException();
+      const linked=kind==='industry'?await tx.releaseIndustry.count({where:{industryId:id}}):kind==='region'?await tx.releaseRegion.count({where:{regionId:id}}):kind==='city'?await tx.releaseCity.count({where:{cityId:id}}):kind==='topic'?await tx.releaseTopic.count({where:{topicId:id}}):await tx.releaseTag.count({where:{tagId:id}});
+      const key={industry:'industries',region:'region',city:'city',topic:'topics',tag:'tags'}[kind];
+      const historical=await tx.releaseVersion.count({where:{snapshot:{path:['taxonomy',key],...(['region','city'].includes(kind)?{equals:id}:{array_contains:[id]})}}});
+      const followed=['industry','region','city'].includes(kind)&&await tx.follow.count({where:{targetId:id,targetType:kind==='industry'?'industry':'location'}});
+      const hasCities=kind==='region'&&await tx.city.count({where:{regionId:id}});
+      const classified=kind==='industry'?await tx.organisation.count({where:{industrySlug:row.slug}}):kind==='region'?await tx.organisation.count({where:{regionSlug:row.slug}}):0;
+      if(linked||historical||followed||hasCities||classified)throw new CategoryInUse();
+      if(kind==='industry')await tx.industry.delete({where:{id}});
+      else if(kind==='region')await tx.region.delete({where:{id}});
+      else if(kind==='city')await tx.city.delete({where:{id}});
+      else if(kind==='topic')await tx.topic.delete({where:{id}});
+      else await tx.tag.delete({where:{id}});
+      await tx.auditEvent.create({data:{actor:s.userId,object:id,action:'taxonomy_deleted',oldValues:{kind,name:row.name,slug:row.slug}}});
+      return {deleted:true};
+    }).catch((error:unknown)=>{
+      if(error instanceof Prisma.PrismaClientKnownRequestError){
+        if(error.code==='P2003')throw new CategoryInUse();
+        if(error.code==='P2025')throw new NotFoundException();
+      }
+      throw error;
+    });
   }
   async guidelines(s:Subject){await this.permissions.require(s,'taxonomy.manage');const doc=await this.db.editorialDocument.findUnique({where:{key:'guidelines'}});return {...doc,history:await this.db.editorialDocumentRevision.findMany({where:{key:'guidelines'},orderBy:{revision:'desc'},take:10,select:{revision:true,body:true,updatedAt:true}})};}
   guidelinesWrite(s:Subject,input:unknown){

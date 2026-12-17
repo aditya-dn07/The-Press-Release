@@ -4,6 +4,6 @@ import {staffRead} from '@/lib/staff-server';
 export default async function Page({params}:{params:Promise<{section:string}>}){
   const {section}=await params;
   if(!['organisations','taxonomy','guidelines','readers','staff','audit'].includes(section))notFound();
-  const c=await staffRead<{administrator:boolean}>('context');if(!c.administrator)notFound();
-  return <AdminPanel key={section} section={section}/>;
+  const c=await staffRead<{administrator:boolean;userId:string}>('context');if(!c.administrator)notFound();
+  return <AdminPanel key={section} section={section} currentUserId={c.userId}/>;
 }

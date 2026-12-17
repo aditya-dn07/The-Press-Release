@@ -9,6 +9,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { IdentityService, type Subject } from './identity.service.js';
 import { StepUpRequired } from '../permissions/fresh-mfa.js';
 import { ReleaseError } from '../releases/errors.js';
+import { CategoryInUse } from '../editorial/contracts.js';
 import { AuthSettings } from './settings.js';
 import { trustedClientAddress } from '../gateway.js';
 import { frontendOrigins } from '../config.js';
@@ -111,7 +112,7 @@ export class SafeErrorFilter implements ExceptionFilter {
       res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({...error.details, requestId: randomUUID()})); return;
     }
-    const [code, message] = error instanceof StepUpRequired ? ['step_up_required', 'Verify MFA again'] : messages[status] ?? ['internal_error','Request could not be completed'];
+    const [code, message] = error instanceof StepUpRequired ? ['step_up_required', 'Verify MFA again'] : error instanceof CategoryInUse ? ['category_in_use','This category is used by a release, saved version, reader follow, organisation or city and cannot be deleted.'] : messages[status] ?? ['internal_error','Request could not be completed'];
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     res.end(JSON.stringify({ code, message, requestId: randomUUID() }));
   }

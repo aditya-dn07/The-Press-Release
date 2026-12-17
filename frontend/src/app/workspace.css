@@ -42,6 +42,7 @@ button,a,input,select,textarea,summary {-webkit-tap-highlight-color:transparent}
 .review-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(17rem,22rem);gap:2rem;align-items:start}
 .review-summary,.taxonomy-row {display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin-block:1rem}
 .taxonomy-row {border-top:1px solid #d2dae6;padding-top:1rem}.taxonomy-row label {flex:1;min-width:10rem}
+.taxonomy-row-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.taxonomy-row-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px}.admin-staff-controls{border:0;margin:0;padding:0;min-width:0}
 .comparison-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem}
 .plain-copy {white-space:pre-wrap;overflow-wrap:anywhere}
 .press-main pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;line-height:1.6;background:#f3f5f8;border-radius:6px;padding:1rem;max-width:100%}

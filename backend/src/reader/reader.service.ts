@@ -123,6 +123,11 @@ export class ReaderService {
   follow(s:Subject,type:FollowTarget,slug:string){
     return this.mutate(s,async tx=>{
       const target=await this.target(tx,type,slug),where={userId:s.userId,targetType:type,targetId:target.id};
+      // A category cannot disappear between target lookup and follow creation.
+      const table=type==='company'?sql`organisation`:type==='industry'?sql`"Industry"`:sql`"Region"`;
+      let locked=await tx.$queryRaw<{id:string}[]>`SELECT id FROM ${table} WHERE id=${target.id}::uuid FOR KEY SHARE`;
+      if(type==='location'&&!locked.length)locked=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "City" WHERE id=${target.id}::uuid FOR KEY SHARE`;
+      if(!locked.length)throw new NotFoundException();
       if(await tx.follow.findUnique({where:{userId_targetType_targetId:where}}))return;
       if(await tx.follow.count({where:{userId:s.userId}})>=this.limits.follows)throw new ConflictException();
       await tx.follow.create({data:where});

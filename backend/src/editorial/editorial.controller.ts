@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query, Req, Res } from '@nestjs/common';
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
 import type { AuthRequest } from '../auth/http-security.js';
@@ -38,6 +38,7 @@ export class EditorialController {
   @Get('audit') @RequirePermission('audit.read') audit(@Req()r:AuthRequest,@Query('page')p:unknown){return this.admin.audit(r.subject,page(p));}
   @Get('taxonomy') @RequirePermission('taxonomy.manage') taxonomy(@Req()r:AuthRequest){return this.admin.taxonomy(r.subject);}
   @Post('taxonomy') @HttpCode(200) @RequirePermission('taxonomy.manage') taxonomyWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.taxonomyWrite(r.subject,body);}
+  @Delete('taxonomy/:kind/:id') @HttpCode(200) @RequirePermission('taxonomy.manage') taxonomyDelete(@Req()r:AuthRequest,@Param('kind')kind:string,@Param('id')id:string){return this.admin.taxonomyDelete(r.subject,kind,parse(uuid,id));}
   @Get('guidelines') @RequirePermission('taxonomy.manage') guidelines(@Req()r:AuthRequest){return this.admin.guidelines(r.subject);}
   @Patch('guidelines') @RequirePermission('taxonomy.manage') guidelinesWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.guidelinesWrite(r.subject,body);}
 }

@@ -73,7 +73,7 @@ export async function request<T>(
     const details = await res.json().catch(() => ({}));
     throw new ApiError(
       path.startsWith("client/releases") || path.startsWith("admin/") || path.startsWith("staff/")
-        ? (details.code === 'step_up_required' ? 'Verify MFA again before continuing.' : res.status === 409 ? 'This record has changed or the action is unavailable. Reload and check its current status.' : details.message ?? "Request failed. Please retry.")
+        ? (details.code === 'step_up_required' ? 'Verify MFA again before continuing.' : details.code === 'category_in_use' ? details.message : res.status === 409 ? 'This record has changed or the action is unavailable. Reload and check its current status.' : details.message ?? "Request failed. Please retry.")
         : res.status === 401
           ? "Please sign in again."
           : res.status === 403

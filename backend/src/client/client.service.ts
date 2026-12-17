@@ -134,14 +134,12 @@ export class ClientService {
   ) {
     if (
       p.industry &&
-      !(await tx.industry.findUnique({ where: { slug: p.industry } }))
+      !(await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Industry" WHERE slug=${p.industry} FOR KEY SHARE`).length
     )
       throw new NotFoundException();
     if (
       p.region &&
-      !(await tx.region.findUnique({
-        where: { country_slug: { country: "NZ", slug: p.region } },
-      }))
+      !(await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Region" WHERE country='NZ' AND slug=${p.region} FOR KEY SHARE`).length
     )
       throw new NotFoundException();
   }

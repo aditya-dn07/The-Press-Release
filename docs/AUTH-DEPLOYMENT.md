@@ -78,7 +78,17 @@ On an empty administrator setup, the configured operator account is created with
 
 Changing the configured email or password and restarting updates that same account, revokes its sessions and outstanding challenges, and writes an audit entry containing changed field names only. Passwords, hashes and email values are not copied into audit events. An unchanged configuration does not rewrite its hash or revoke sessions. An existing MFA factor is retained but is not required while this owner's password-only policy is enabled.
 
-The owner policy is checked against the current email, active Administrator grant and session creation time on every protected request, including sensitive administration actions. It never promotes a Reader or exempts another Administrator/editor. Secure cookies, CSRF, exact origins, account-status checks, rate limits and role permissions still apply. The owner's Security page explains private environment credential management; `/staff/mfa` redirects this authenticated owner back to the dashboard.
+The owner policy is checked against the current email, active Administrator grant and session creation time on every protected request, including sensitive administration actions. It never promotes a Reader or exempts another Administrator/editor. Secure cookies, CSRF, exact origins, account-status checks, rate limits and role permissions still apply. At the owner's request, the informational Security tab is omitted for password-only owners; `/admin/security` and `/staff/mfa` redirect that authenticated owner to the dashboard. Staff who require MFA retain their Security verification page.
+
+## Admin operations follow-up
+
+- The signed-in staff account's role, status and recovery controls are disabled, matching the existing API self-action restrictions. Other staff accounts retain their management controls.
+- Staff invitations default to Editor. The invitation feedback describes checking inbox/spam and does not assume a local mail transport.
+- Approved new operation: `DELETE /admin/taxonomy/:kind/:id` removes an unused industry, region, city, topic or tag after confirmation. Existing slugs remain immutable when editing.
+- Releases, saved release-version references, reader follows, organisation profile selections and child cities prevent category deletion. Historical release versions stay intact. A used category returns a clear conflict message; unrelated database errors remain sanitised.
+- The endpoint retains administrator permission, CSRF, origin validation and audit recording. Row locking also protects concurrent follows and organisation profile updates. No database migration, new dependency or new environment setting is required.
+- Server staff reads have a bounded deadline and share context reads only within the current server render. Admin error boundaries use the framework's refetching retry callback; suspended navigation includes a native dashboard link that works before hydration.
+- Deletion is permanent. Production verification uses clearly named QA records and requires confirmation for their final removal; populated staff, organisation and release workflows are exercised in disposable local browser fixtures.
 
 A suspended owner or revoked Administrator grant is not restored automatically. Resolve access through the existing administrator/recovery procedures. Tests disable automatic environment administration and use disposable database credentials.
 
