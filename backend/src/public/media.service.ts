@@ -1,3 +1,6 @@
+import {createHash} from "node:crypto";
+import {cmsRef} from "../releases/format.js";
+import {canPublish,pageKey} from "../editorial/content.js";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma.service.js";
 import { Prisma } from "../generated/prisma/client.js";
@@ -124,6 +127,18 @@ export class PublicMediaService {
     };
   }
   async file(publicId: string, variant: string) {
+    if(cmsRef.test(publicId)){
+      if(variant!=="hero")return null;
+      // Resolve eligibility and bytes in one query, including for If-None-Match.
+      const keys=pageKey.options.filter(key=>key!=="settings"&&canPublish(key));
+      const [row]=await this.db.$queryRaw<{hero:Uint8Array}[]>`
+        SELECT a.hero FROM "CmsAsset" a WHERE a."publicId"=${publicId}
+        AND EXISTS (SELECT 1 FROM "CmsPlacement" p JOIN "EditorialDocument" d USING(key,revision)
+          WHERE p."assetId"=a.id AND p.key IN (${Prisma.join(keys)}))`;
+      if(!row)return null;
+      const bytes=Buffer.from(row.hero);
+      return {bytes,mime:"image/webp",etag:'"'+createHash("sha256").update(bytes).digest("hex")+'"'};
+    }
     if (
       !/^[A-Za-z0-9_-]{22,86}$/.test(publicId) ||
       !["thumb", "hero", "social", "logo"].includes(variant)

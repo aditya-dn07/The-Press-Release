@@ -7,8 +7,8 @@ import Footer from "@/components/Footer";
 
 export default async function EditorialGuidelinesPage() {
   const res=await fetch(apiOrigin()+'/public/guidelines',{headers:await serverApiHeaders('GET','/public/guidelines'),signal:serverApiSignal(),cache:'no-store'}).catch(()=>null);
-  const guidance=res?.ok?await res.json() as {body:string|null;rich?:import("@/lib/content").Copy["bodyRich"]}|null:null;
-  if(guidance?.body)return <PublicPage title="Editorial Guidelines"><RichCopy text={guidance.body} rich={guidance.rich}/></PublicPage>;
+  const guidance=res?.ok?await res.json() as {body:string|null;images?:import("@/lib/content").Copy["images"];rich?:import("@/lib/content").Copy["bodyRich"]}|null:null;
+  if(guidance?.body)return <PublicPage title="Editorial Guidelines"><RichCopy images={guidance.images} text={guidance.body} rich={guidance.rich}/></PublicPage>;
   return (
     <>
       <Header />

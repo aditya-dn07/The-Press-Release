@@ -5,15 +5,17 @@ import { ReleaseError } from "../releases/errors.js";
 import { mediaLimits, uploadLimit } from "./policy.js";
 export async function readUpload(
   req: IncomingMessage,
-  requireRevision = true,
-): Promise<{ bytes: Buffer; revision: number }> {
+  requireRevision: boolean | "cms" = true,
+): Promise<{ bytes: Buffer; revision: number; fields: Record<string,string> }> {
+  const cms = requireRevision === "cms", revisionRequired = requireRevision === true;
+  const allowed = cms ? ["rights","altText","caption","credit"] : revisionRequired ? ["revision","rights"] : ["rights"];
   const max = uploadLimit(),
     totalMax = max + mediaLimits.multipartOverhead;
   const invalid = (status = 400) =>
     new ReleaseError(status, {
       code: status === 413 ? "too_large" : "invalid_upload",
       message:
-        "Send one image, the current revision and the accepted rights declaration.",
+        cms ? "Send one image with alternative text and accept the rights declaration." : "Send one image, the current revision and the accepted rights declaration.",
     });
   const length = req.headers["content-length"];
   if (length && (!/^\d+$/.test(length) || Number(length) > totalMax)) {
@@ -28,9 +30,9 @@ export async function readUpload(
         limits: {
           fileSize: max + 1,
           files: 1,
-          fields: 3,
-          parts: 5,
-          fieldSize: 100,
+          fields: cms ? 4 : 3,
+          parts: cms ? 6 : 5,
+          fieldSize: cms ? 1024 : 100,
           fieldNameSize: 50,
           headerPairs: 30,
         },
@@ -83,7 +85,7 @@ export async function readUpload(
       if (/^(organisationId|organizationId|orgId|userId)$/i.test(name))
         stop(new NotFoundException());
       if (
-        !(requireRevision ? ["revision", "rights"] : ["rights"]).includes(
+        !allowed.includes(
           name,
         ) ||
         name in fields ||
@@ -116,7 +118,7 @@ export async function readUpload(
         files !== 1 ||
         !bytes?.length ||
         fields.rights !== "true" ||
-        (requireRevision &&
+        (revisionRequired &&
           (!/^(0|[1-9]\d*)$/.test(fields.revision ?? "") ||
             !Number.isSafeInteger(Number(fields.revision))))
       )
@@ -124,7 +126,8 @@ export async function readUpload(
       else
         resolve({
           bytes,
-          revision: requireRevision ? Number(fields.revision) : 0,
+          fields,
+          revision: revisionRequired ? Number(fields.revision) : 0,
         });
     });
     req.pipe(parser);

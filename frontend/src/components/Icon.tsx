@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 const paths: Record<string, string[]> = {
+  image: ['M3 4h18v16H3z','m3 16 5-5 4 4 3-3 6 6','M15 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0'],
   grid: ['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
   file: ['M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z', 'M14 2v6h6M8 13h8M8 17h6'],
   building: ['M4 21V5l8-3 8 3v16M2 21h20M9 21v-5h6v5M8 7h1m6 0h1M8 11h1m6 0h1'],

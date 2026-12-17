@@ -1,3 +1,4 @@
+import {snapshotImages,publicFigures,imageRevisions,figures,placementSelection} from "./cms-images.js";
 import {plainTextOnly} from "../releases/format.js";
 import {ConflictException,ForbiddenException,NotFoundException} from '@nestjs/common';
 import {z} from 'zod';
@@ -40,22 +41,25 @@ function decode(key:string,body:string,rich?:Prisma.JsonValue){
 }
 export async function publicCopy(tx:Tx,key:string){
   if(!canPublish(key))return null;
-  const live=await tx.editorialDocument.findUnique({where:{key},select:{body:true,rich:true}});
-  return live?decode(key,live.body,live.rich):null;
+  const live=await tx.editorialDocument.findUnique({where:{key},select:{body:true,rich:true,revision:true}});
+  if(!live)return null;
+  const copy=decode(key,live.body,live.rich);
+  if(!copy.bodyRich&&!copy.groups?.length)return copy;
+  return {...copy,...await publicFigures(tx,key,live.revision)};
 }
 export async function editCopy(tx:Tx,key:string){
   const draftKey='draft-'+key;
   const docs=await tx.editorialDocument.findMany({where:{key:{in:[key,draftKey]}}});
   const live=docs.find(d=>d.key===key),draft=docs.find(d=>d.key===draftKey);
-  const history=await tx.editorialDocumentRevision.findMany({where:{key},take:20,orderBy:{revision:'desc'}});
+  const history=await tx.editorialDocumentRevision.findMany({where:{key},take:20,orderBy:{revision:'desc'},include:{placements:{select:placementSelection}}});
   return {revision:draft?.revision??0,published:live?.revision??0,canPublish:canPublish(key),
     value:draft?decode(draftKey,draft.body):live?decode(key,live.body,live.rich):null,
-    history:history.map(r=>({revision:r.revision,date:r.updatedAt,value:decode(key,r.body,r.rich)}))};
+    history:history.map(r=>({revision:r.revision,date:r.updatedAt,value:decode(key,r.body,r.rich),...figures(r.placements,true)}))};
 }
 export async function writeCopy(tx:Tx,actor:string,key:string,input:unknown){
-  const d=parse(z.strictObject({revision,published:revision,publish:z.boolean(),value:z.unknown()}),input);
+  const d=parse(z.strictObject({revision,published:revision,publish:z.boolean(),value:z.unknown(),imageRevisions}),input);
   if(d.publish&&!canPublish(key))throw new ForbiddenException();
-  const value=key==='settings'?parse(settings,d.value):parse(key==='guidelines'?pageCopy.refine(v=>v.body.length>=20&&v.body.length<=20000):pageCopy,d.value);
+  const value=key==='settings'?parse(settings,d.value):parse(key==='guidelines'?pageCopy.refine(v=>v.body.length>=20&&v.body.length<=20000&&!v.groups.length):pageCopy,d.value);
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(58201320)::text`;
   async function record(k:string,expected:number,body:string){
     const old=await tx.editorialDocument.findUnique({where:{key:k}});
@@ -64,6 +68,7 @@ export async function writeCopy(tx:Tx,actor:string,key:string,input:unknown){
     const data={key:k,body,rich:rich??Prisma.DbNull,revision:expected+1,updatedBy:actor};
     await tx.editorialDocument.upsert({where:{key:k},create:data,update:data});
     await tx.editorialDocumentRevision.create({data});
+    if("groups" in value)await snapshotImages(tx,k,data.revision,value,d.imageRevisions);
   }
   await record('draft-'+key,d.revision,JSON.stringify(value));
   if(d.publish)await record(key,d.published,key==='guidelines'&&'body' in value?value.body:JSON.stringify(value));

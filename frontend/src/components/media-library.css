@@ -1,0 +1,37 @@
+.cms-library{background:white;border:1px solid #dae3ed;border-radius:14px;padding:clamp(14px,2.3vw,32px);min-width:0;overflow-wrap:anywhere;color:#17334a}
+.cms-tools,.cms-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.cms-library progress{display:block;width:100%;height:8px;accent-color:#285ac7;margin-top:8px;border:0;border-radius:8px;overflow:hidden}
+.cms-library progress::-webkit-progress-bar{background:#e4eaf3}
+.cms-library progress::-webkit-progress-value{background:#285ac7}
+.cms-library progress::-moz-progress-bar{background:#285ac7}
+.admin-shell .admin-main .cms-library :is(p,label){font-size:14px;color:#415570;line-height:1.55}
+.admin-shell .admin-main .cms-library p{margin:4px 0}
+.cms-filter{margin:22px 0 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,25%);gap:12px}
+.cms-filter label,.cms-form label{display:grid;gap:6px;min-width:0}
+.cms-filter :is(input,select),.cms-form input:not([type=checkbox]){width:100%;min-width:0}
+.admin-shell .admin-main .cms-library button.cms-primary{background:#2456c0;color:#fff;border-color:#2456c0}
+.admin-shell .admin-main .cms-library button.cms-primary:hover:enabled{background:#133f9d}
+.admin-shell .admin-main .cms-library button:disabled{background:#eaf0f6;color:#415570;opacity:1;border-color:#d2dce8}
+.admin-shell .admin-main .cms-library button{font-size:14px;min-height:42px}
+.cms-cards{display:grid;list-style:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,226px),1fr));gap:16px;padding:0;margin:22px 0}
+.cms-cards li{display:flex;flex-direction:column;min-width:0;border:1px solid #dbe4ee;border-radius:12px;overflow:hidden}
+.cms-art{background:#f1f5f9;aspect-ratio:16/10}
+.cms-art img,.cms-form img{width:100%;height:100%;object-fit:contain}
+.cms-form img{max-height:180px}
+.cms-card-body{padding:15px;display:flex;align-items:flex-start;flex-direction:column;flex:1;gap:5px}
+.cms-card-body strong{font-size:16px;line-height:1.4}
+.cms-card-body a{font-size:14px;color:#1349a4;text-decoration:underline}
+.cms-actions{margin-top:auto;padding-top:12px;justify-content:flex-start}
+.cms-badge{padding:4px 9px;border-radius:20px;background:#ebf0f5;color:#40556d;font-weight:650;font-size:12px}
+.cms-badge[data-live=true]{background:#ddf6ea;color:#135944}
+.cms-empty{text-align:center;padding:50px 12px;background:#f6f9fc;border-radius:10px;margin-top:20px}
+.cms-empty svg{margin:0 auto 10px}
+.admin-shell .admin-main .cms-form .check-field{display:flex;gap:10px;align-items:flex-start}
+.cms-form .check-field input{flex:none;margin-top:4px}
+.desk-dialog:has(>.cms-library){width:850px}
+.desk-dialog>.cms-library{border:0;padding:0}
+@media(max-width:600px){
+  .cms-filter{grid-template-columns:1fr}
+  .admin-shell .desk-dialog:has(.cms-library,.cms-form){padding:16px}
+  .cms-library :is(input,select){font-size:16px!important}
+}

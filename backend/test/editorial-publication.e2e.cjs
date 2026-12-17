@@ -270,3 +270,100 @@ it("allows an assigned editor to suggest a unique edit with a change request, ne
   expect((await json("client/releases/"+r.id,"GET",undefined,owner)).reviews[0].suggestion).toEqual(suggestion);
   expect((await detail(r)).versions).toEqual(before.versions);
 });
+const {FormData}=globalThis;
+const {Blob,Buffer}=require('node:buffer');
+const sharp=require('sharp');
+async function cmsUpload(actor=admin,fields={},options={}){
+  const data=new FormData();
+  const input=options.file??await sharp({create:{width:640,height:360,channels:3,background:"navy"}})
+    .withExif({IFD0:{Artist:"Private uploader"}}).jpeg().toBuffer();
+  data.append("file",new Blob([input],{type:"image/png"}),"private.jpg");
+  for(const [key,v] of Object.entries({rights:"true",altText:"Harbour view",caption:"Survey",credit:"Team",...fields}))if(v!==undefined)data.append(key,v);
+  return fetch(base+"/admin/media",{method:"POST",headers:{Origin:options.origin??origin,Cookie:actor.cookie,
+    "X-CSRF-Token":options.csrf??actor.csrf},body:data});
+}
+const cmsImage=ref=>({type:"image",attrs:{ref}});
+it("protects the CMS library, processed bytes, rights and audit trail",async()=>{
+  for(const actor of [editor,owner]){
+    expect((await call("admin/media","GET",undefined,actor)).status).toBe(403);
+    expect((await cmsUpload(actor)).status).toBe(403);
+  }
+  expect((await cmsUpload(admin,{}, {csrf:"invalid"})).status).toBe(403);
+  expect((await cmsUpload(admin,{}, {origin:"https://example.org"})).status).toBe(403);
+  for(const fields of [{rights:"false"},{altText:" "},{caption:"<script>alert(1)</script>"}])
+    expect((await cmsUpload(admin,fields)).status).toBe(400);
+  expect((await cmsUpload(admin,{credit:undefined,organisationId:org})).status).toBe(404);
+  expect((await cmsUpload(admin,{},{file:Buffer.from("<svg/>")})).status).toBe(400);
+  const uploaded=await cmsUpload();
+  expect(uploaded.status).toBe(201);
+  const library=await uploaded.json(),item=library.items[0],path="admin/media/"+item.publicId;
+  expect(item.used).toBe(false);
+  expect(JSON.stringify(item)).not.toMatch(/uploadedBy|rightsDeclaration|private.jpg/);
+  expect(library.usage.storageBytes).toBeGreaterThan(0);
+  for(const actor of [editor,owner]){
+    expect((await call(path+"/hero","GET",undefined,actor)).status).toBe(403);
+    expect((await call(path,"PATCH",{revision:1,altText:"Edited"},actor)).status).toBe(403);
+    expect((await call(path,"DELETE",{revision:1},actor)).status).toBe(403);
+  }
+  for(const variant of ["thumb","hero"]){
+    const file=await call(path+"/"+variant);
+    expect(file.headers.get("cache-control")).toContain("no-store");
+    const meta=await sharp(Buffer.from(await file.arrayBuffer())).metadata();
+    expect(meta.format).toBe("webp");
+    expect(meta.exif).toBeUndefined();
+    expect((await call("public/media/"+item.publicId+"/"+variant,"GET",undefined,null)).status).toBe(404);
+  }
+  const data=(await f.db.query('SELECT * FROM "CmsAsset" WHERE "publicId"=$1',[item.publicId])).rows[0];
+  expect(data.uploadedBy).toBe(admin.id);
+  expect(data.rightsDeclaration).toBe(library.rights.wording);
+  expect(data.rightsAcceptedAt).toBeTruthy();
+  expect(data.sizeBytes).toBe(data.hero.length+data.thumb.length);
+  expect((await call(path,"PATCH",{revision:1,altText:" "})).status).toBe(400);
+  await json(path,"PATCH",{revision:1,altText:"Edited"});
+  expect((await call(path,"DELETE",{revision:1})).status).toBe(409);
+  await json(path,"DELETE",{revision:2});
+  expect((await call(path+"/hero")).status).toBe(404);
+  const events=(await f.db.query("SELECT action FROM audit_event WHERE object=$1 ORDER BY action",[data.id])).rows;
+  expect(events.map(e=>e.action)).toEqual(["cms_image_deleted","cms_image_updated","cms_image_uploaded"]);
+},40000);
+it("scopes live CMS images to the published page, freezes copies and removes conditional access on withdrawal",async()=>{
+  const item=(await (await cmsUpload()).json()).items[0],id=item.publicId;
+  const publicFile="public/media/"+id+"/hero",privateFile="admin/media/"+id;
+  const r=await json("client/releases","POST",{},owner,201);
+  expect((await call("client/releases/"+r.id,"PATCH",{revision:r.revision,bodyRich:doc(p("Copy"),cmsImage(id))},owner)).status).toBe(400);
+  const key="admin/pages/faqs",before=await json(key);
+  const value={...pageValue,groups:[{name:"Area",questions:[{question:"Where?",answer:"Here",answerRich:doc(p("Here"),cmsImage(id))}]}]};
+  const edit={...cms(value),revision:before.revision,published:before.published,imageRevisions:{[id]:1},publish:false};
+  for(const ref of ["A".repeat(32),"cms_"+"A".repeat(32)])
+    expect((await call(key,"PATCH",{...edit,value:{...pageValue,bodyRich:doc(p("Copy"),cmsImage(ref))}})).status).toBe(400);
+  const guidelinesDesk=await json("admin/pages/guidelines");
+  // The guidelines route only renders a body. Invisible answers must not publish a file.
+  expect((await call("admin/pages/guidelines","PATCH",{...edit,publish:true,revision:guidelinesDesk.revision,published:guidelinesDesk.published})).status).toBe(400);
+  const draft=await json(key,"PATCH",edit);
+  expect((await call(publicFile,"GET",undefined,null)).status).toBe(404);
+  expect((await call(privateFile,"DELETE",{revision:1})).status).toBe(409);
+  const live=await json(key,"PATCH",{...edit,publish:true,revision:draft.revision});
+  const file=await call(publicFile,"GET",undefined,null);
+  expect(file.status).toBe(200);
+  expect(file.headers.get("content-type")).toBe("image/webp");
+  const tag=file.headers.get("etag");
+  const conditional=()=>fetch(base+"/"+publicFile,{headers:{"If-None-Match":tag}});
+  expect((await conditional()).status).toBe(304);
+  expect((await call("public/media/"+id+"/thumb","GET",undefined,null)).status).toBe(404);
+  await json(privateFile,"PATCH",{revision:1,altText:"Changed default"});
+  const view=(await json("public/pages/faqs","GET",undefined,null)).value;
+  expect(view.images[0]).toMatchObject({altText:"Harbour view",caption:"Survey",credit:"Team"});
+  expect(JSON.stringify(view)).not.toMatch(/rights|uploadedBy|admin\/media/);
+  const update={...edit,publish:true,revision:live.revision,published:live.published};
+  expect((await call(key,"PATCH",update)).status).toBe(409);
+  await json(key,"PATCH",{...update,value:pageValue});
+  expect((await conditional()).status).toBe(404);
+  expect((await call(privateFile,"DELETE",{revision:2})).status).toBe(409);
+  const guidelines=await json("admin/guidelines");
+  await json("admin/guidelines","PATCH",{revision:guidelines.revision??0,body:"",rich:doc(p(pageValue.body),cmsImage(id)),imageRevisions:{[id]:2}});
+  expect((await json("public/guidelines")).images[0].altText).toBe("Changed default");
+  expect((await conditional()).status).toBe(304);
+  const legal=await json("admin/pages/terms");
+  await json("admin/pages/terms","PATCH",{...edit,revision:legal.revision,published:legal.published,imageRevisions:{[id]:2}});
+  expect((await call("admin/pages/terms","PATCH",{...edit,publish:true,revision:legal.revision+1,imageRevisions:{[id]:2}})).status).toBe(403);
+},40000);

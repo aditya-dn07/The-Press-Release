@@ -5,7 +5,7 @@ import { richHref, rel, type Figure, type Profile } from "../../../backend/src/r
 export function schemaFor(profile:Profile,images:()=>Figure[]){
   const light=profile==="light";
   const nodes:Record<string,NodeSpec>={
-    doc:{content:light?"block+":profile==="page"?"(block|table)+":"(block|table|image)+"},
+    doc:{content:light?"block+":"(block|table|image)+"},
     paragraph:{content:"inline*",group:"block",parseDOM:[{tag:"p"}],toDOM:()=>["p",0]},
     text:{group:"inline"},
     hard_break:{inline:true,group:"inline",selectable:false,parseDOM:[{tag:"br"}],toDOM:()=>["br"]},
@@ -34,7 +34,7 @@ export function schemaFor(profile:Profile,images:()=>Figure[]){
     marks.strike={parseDOM:[{tag:"s"},{tag:"del"},{tag:"strike"}],toDOM:()=>["s",0]};
     marks.code={code:true,parseDOM:[{tag:"code"}],toDOM:()=>["code",0]};
   }
-  if(profile==="story"){
+  if(!light){
     nodes.image={attrs:{ref:{}},draggable:false,atom:true,toDOM:n=>{
       const image=images().find(i=>i.publicId===n.attrs.ref);
       const src=image?.variants.hero?.url;

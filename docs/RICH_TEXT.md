@@ -27,7 +27,7 @@ The npm.cmd frontend-only dry run resolved 14 packages on Node 24.18.0. The nine
 
 - Version 0 is the existing string. Version 1 carries a ProseMirror document and a contentFormat discriminator. Add nullable JSONB alongside existing text. The text column remains a server-derived projection. Use the same envelope inside CMS copy, FAQ answers and snapshots. Explicit rich edits upgrade only the working field. No backfill or change to a historical version. Convert legacy Markdown headings, lists, marks, quotes and links on opening Story. Other historical text stays literal.
 - One pure backend module rebuilds the document from an allow-list, derives plain text, and renders escaped semantic HTML. Nest checks every rich write independently of client behaviour. Reject raw HTML as a document, unsupported nodes, attributes, unsafe schemes and unsupported profile operations. Pasted HTML is parsed without a live DOM or resource loading. Only text, structure and selected marks survive. No HTML, arbitrary style or source URL is saved. Fail closed on invalid stored documents.
-- Profiles are story (all controls), page (no images because there is no administrator media library), and light (paragraphs, bold, italic, links and lists). Limit tables to 20 rows by 10 columns with a rectangular grid, no spanning, optional first-row column headers. Bound nesting, node count and serialized payload. Permit HTTPS without credentials, mailto and tel links with fixed rel values noopener noreferrer nofollow ugc.
+- Profiles are story (all controls), page (full controls with images from the administrator library), and light (paragraphs, bold, italic, links and lists). Limit tables to 20 rows by 10 columns with a rectangular grid, no spanning, optional first-row column headers. Bound nesting, node count and serialized payload. Permit HTTPS without credentials, mailto and tel links with fixed rel values noopener noreferrer nofollow ugc.
 - Image nodes reference an opaque media identifier only. Validate current release and organisation attachment, processing, rights and alt text in the transaction. Resolve descriptive fields and URLs through the corresponding view's permitted media. Keep the existing external text-only video link. A duplicate drops all image placements under the existing no-image-copy decision. Keep private fields out of shares, XML and discovery.
 - Approval remains bound to an immutable version. Use option 1 in review. Attach a quoted passage and replacement to the version-bound request for changes. The publisher can apply the suggestion in their editable working copy and resubmit. Disallow ambiguous or stale quotes. The existing separate administrator correction path must preserve rich data, attribution and audit history. Never grant a reviewer direct write authority.
 - Keep CMS revision checks and legal/pricing gates, existing session and organisation checks, and server-authoritative Owner submission. Test all profiles, paste cleanup, media isolation, stale writes, public rendering, version consistency, keyboard operation and mobile layout on disposable local fixtures only.
@@ -121,8 +121,53 @@ The measured production chunk containing ProseMirror and RichCanvas was 258,059 
 
 Backend unit tests passed 195/195 across 23 suites. Backend integration tests passed 179/179 across 22 suites. The 30-case corpus in `backend/test/rich-payloads.cjs` runs against all three profiles and eight HTTP inputs. Those are release body, release boilerplate, organisation default, CMS page, FAQ answer, term description, direct guidelines and administrator article corrections. The HTTP checks require rejection even when a client also supplies a valid string. Other tests cover stale revisions, server-derived 49/50/801-word boundaries, Contributor versus Owner access, review permissions, CMS publication, image ownership across releases and organisations, detachment protection, duplicate image removal and submission immutability.
 
-No new owner decision blocks this scope. A separate CMS upload library would need its own rights, retention and access rules. Legal and pricing publication remain subject to the existing gates. The editor has no arbitrary HTML source mode or external image input. The browser checks use Chromium, synthetic Word-style clipboard HTML and automated axe checks. Native screen-reader sessions and physical mobile devices remain untested.
+No new owner decision blocks this scope. The administrator media extension below defines the CMS rules. Legal and pricing publication remain subject to the existing gates. The editor has no arbitrary HTML source mode or external image input. The browser checks use Chromium, synthetic Word-style clipboard HTML and automated axe checks. Native screen-reader sessions and physical mobile devices remain untested.
 
 The unfiltered local production-build run passed 152/152 Chromium checks in 112 batches with no skips or retries. Each project passed 76 checks. Both applications passed lint, typecheck and build. The new rich-text tests exercise clipboard cleaning, keyboard shortcuts, link rejection, table controls, image placement, autosave, all previews, suggestion acceptance, side-by-side comparison, approval, publication, image decoding, RSS, JSON-LD, print width, dark contrast, axe scans and hydration errors. The two CMS runs check linked lists through draft, preview and publication. The taxonomy run verifies persistence of emphasis. Existing failure and conflict tests passed on desktop and mobile.
 
 The editor screenshots show the original “Regional research” heading and the public screenshots show “Regional findings” after the reviewer suggestion. Both use a synthetic solid-blue upload with a caption and credit. At 360px the toolbar wraps and the table scrolls independently. At 1280px the compact toolbar fits on one line. The test captures the content regions with sticky page chrome hidden for the screenshot only.
+
+## Administrator media library extension
+
+This extension enables top-level image blocks in the page profile, including FAQ answers and direct guidelines. Only content administrators can manage the shared collection. CMS references carry a distinct opaque prefix and cannot be exchanged with publisher image IDs. The light profile still has no images.
+
+Use the same multipart parser, upload budget, signature and dimension checks, Sharp decoder, metadata stripping and WebP encoder as publisher uploads. Keep only the thumbnail and hero variants in dedicated, quota-limited PostgreSQL columns for durability across hosted filesystem replacements. No original file, filesystem path or external URL is retained. Count actual processed bytes. Use the existing 100 assets and 200 MiB as shared site limits, the existing 30 uploads/hour/user and the six-image limit per CMS copy. Require rights and alt at upload and enforce content-management permission under lock on changes.
+
+Freeze alt text, caption and credit on each saved revision. The library can change without altering live pages. Public delivery is limited to the hero of an image referenced by at least one current published revision passing its legal or pricing gate. Draft and historical references retain the image privately and block deletion. The shared image route rechecks visibility before returning bytes or a conditional response. No purge job, new external storage account or publisher quota changes.
+
+### Working with page images
+
+Open **Content → Media library** at `/admin/media` as an Administrator. Upload a static JPEG, PNG or WebP of at least 600 × 315 pixels. The normal application ceiling is 5 MiB and may be reduced by configuration or the hosting proxy. Provide meaningful alt text (1–250 characters), optional caption (200) and credit (100). Confirm that the website can use the image. The server records the declaration, version, actor and acceptance time. It rejects unknown fields, including organisation selection. Original metadata, names and originals do not enter the library.
+
+Search by alt text, caption or credit. Filter for unused, private or published images. Follow links to current pages and drafts. Editing details changes the defaults for the next page save. Saved copies retain their metadata. Remove an unused image by typing DELETE in the confirmation dialog. An image held by any saved revision counts towards storage and cannot be deleted. There is no automatic expiry. Retention beyond the editorial record and any future pruning policy require owner review.
+
+1. Visit `/admin/pages` and choose How it works, Why us, FAQs, Editorial Guidelines, Terms, Privacy or Pricing. Focus the page body or an FAQ answer. Press **Image** in the formatting toolbar and choose an image or upload one in place.
+2. Save a draft and reopen it. Preview the caption, credit and alternative text. A never-published image has no public response until publication. The existing legal and price gates also apply to public image delivery.
+3. Publish a permitted page. Inspect the public page and its WebP request. Edit the library metadata and compare the current public copy with a fresh preview. Republish to adopt the change. Publishing a copy without the image revokes access once the last live use is gone. The separate `/admin/guidelines` shortcut still publishes immediately.
+4. Run the isolated journeys below from PowerShell after starting the existing local test services. Both use disposable credentials and a generated image.
+
+```powershell
+npm.cmd --prefix backend run build
+npm.cmd --prefix frontend run build
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --grep "CMS media" --debug
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=mobile --grep "CMS media" --debug
+```
+
+### API and storage
+
+Migration `202612170026_cms_media` creates `CmsAsset` and `CmsPlacement` with restrictive foreign keys. Existing text, release assets, page documents and historical revisions need no changes. The image node contains just a `cms_` reference. Each save with images includes the observed `imageRevisions` map beside the document. Missing or outdated revision numbers conflict before commit. The server joins metadata from the library and records placements atomically under the document write lock. A reference may occur once per rich field. Reuse across fields still counts towards the page limit.
+
+| API | Behaviour |
+| --- | --- |
+| GET /admin/media | Administrator collection, current uses, defaults, limits, usage and rights wording |
+| POST /admin/media | One multipart file, rights=true, altText and optional caption and credit |
+| GET /admin/media/:ref/:variant | Private no-store thumbnail or hero for authorised CMS staff |
+| PATCH /admin/media/:ref | Replace metadata with the expected revision |
+| DELETE /admin/media/:ref | Remove an unused asset with the expected revision |
+| GET /public/media/:ref/hero | Existing delivery endpoint with a current-publication check for CMS assets |
+
+The browser uses the existing same-origin `/api` proxy. Mutations use the existing session, CSRF and Origin controls and write audit events. The content permission is checked again in the locked write transaction. Release uploads and CMS uploads share the per-user upload budget. CMS storage has its own site-wide counters. A hosted backing store must allow room for processed bytes, Postgres overhead and retained revisions. Review the site-wide rights text and the inherited media policy defaults with the owner before general launch.
+
+### Media verification on 17 December 2026
+
+Both projects passed lint, typecheck and production build. Backend tests passed 199/199 unit and 181/181 integration. The unfiltered Playwright run passed 154/154 across 114 batches, including both CMS media journeys. The 360px and 1280px journeys upload with the rights checkbox, edit defaults, search and filter, upload from the editor, insert a page image, reload the draft, preview, publish, decode the public image, check the saved caption and delete an unused image. The same journeys check the remaining CMS editors, locked publication controls and the direct guidelines toolbar. The private/public tests cover stale metadata, cross-role access, publisher IDs, hidden guidelines data, 404 before publication, conditional requests and 404 after removal of the last live reference.

@@ -1,3 +1,4 @@
+import {publicFigures} from "../editorial/cms-images.js";
 import {catalog,pageKey,publicCopy} from '../editorial/content.js';
 import {parse} from '../editorial/contracts.js';
 import { Controller, Get, Param, Query } from '@nestjs/common';
@@ -23,7 +24,10 @@ export class DiscoveryController {
     const doc=await this.db.editorialDocument.findUnique({where:{key:'home'}});
     return {sections:doc?JSON.parse(doc.body):null};
   }
-  @Get('guidelines') async guidelines(){return await this.db.editorialDocument.findUnique({where:{key:'guidelines'},select:{body:true,rich:true,revision:true,updatedAt:true}})??{body:null,revision:0,updatedAt:null};}
+  @Get('guidelines') async guidelines(){
+    const doc=await this.db.editorialDocument.findUnique({where:{key:"guidelines"},select:{body:true,rich:true,revision:true,updatedAt:true}});
+    return doc?{...doc,...(doc.rich?await publicFigures(this.db,"guidelines",doc.revision):{})}:{body:null,revision:0,updatedAt:null};
+  }
   @Get('edition') edition() { return {demo:readConfig(process.env).showDemo}; }
   @Get('feed') feed(@Query() query:Record<string,unknown>){return this.service.list(query,undefined,true);}
   @Get('releases') list(@Query() query: Record<string,unknown>) { return this.service.list(query); }

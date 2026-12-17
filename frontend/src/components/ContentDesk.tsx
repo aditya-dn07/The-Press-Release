@@ -1,4 +1,5 @@
 "use client";
+import {useCms} from "@/lib/cms-media";
 import {useState} from 'react';
 import Link from 'next/link';
 import {defaults,pages,type Site,type Copy,type Revision} from '@/lib/content';
@@ -57,12 +58,13 @@ function SiteFields({value,change}:{value:Site;change:(next:Site)=>void}){
   </>;
 }
 export default function ContentDesk({name,initial}:{name:Selection;initial:Revision<Draft>}){
+  const library=useCms();
   const [doc,setDoc]=useState(initial),[value,setValue]=useState<Draft>(initial.value??(name==='settings'?defaults:{title:pages[name],body:'',intro:'',groups:[]}));
   const [preview,setPreview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
   async function save(publish:boolean){
     setBusy(true);setMessage('');setError('');
     try{
-      const result=await request<Revision<Draft>>('admin/pages/'+name,'PATCH',{revision:doc.revision,published:doc.published,value,publish});
+      const result=await request<Revision<Draft>>('admin/pages/'+name,'PATCH',{revision:doc.revision,published:doc.published,value,publish,imageRevisions:library?.revisions});
       setDoc(result);setValue(result.value!);setMessage(publish?'Published revision '+result.published+'.':'Draft saved. Public content is unchanged.');
     }catch(e){setError((e as Error).message+' Check the fields. If another editor published changes, reload before saving.');}finally{setBusy(false);}
   }
@@ -91,10 +93,11 @@ export default function ContentDesk({name,initial}:{name:Selection;initial:Revis
     </form>
     <details className="admin-disclosure"><summary>Published revision history</summary>
       {doc.history.length?doc.history.map(h=><div className="reader-row" key={h.revision}><span>Revision {h.revision} · {h.date.slice(0,10)}</span>
+        {h.images&&!("name" in h.value)&&<details><summary>View saved copy</summary><PublishedCopy value={{...h.value,images:h.images}}/></details>}
         <button type="button" disabled={busy} onClick={()=>{setValue(h.value);setMessage('Revision loaded into the editor. Review before saving.');}}>Load revision {h.revision}</button></div>):<p>No published revisions yet.</p>}
     </details>
     {preview&&<Modal title="Preview" onClose={()=>setPreview(false)}>
-      {'name' in value?<><div className="site-notice">{value.banner||value.name}</div><h3>{value.name}</h3><p>{value.description}</p><p>{value.contact}</p>{[...value.social,...value.footer].map((l,i)=><p key={i}>{l.label} · {l.href}</p>)}</>:<><h2>{value.title}</h2><p>{value.intro}</p><PublishedCopy value={value}/></>}
+      {'name' in value?<><div className="site-notice">{value.banner||value.name}</div><h3>{value.name}</h3><p>{value.description}</p><p>{value.contact}</p>{[...value.social,...value.footer].map((l,i)=><p key={i}>{l.label} · {l.href}</p>)}</>:<><h2>{value.title}</h2><p>{value.intro}</p><PublishedCopy value={{...value,images:library?.images}}/></>}
     </Modal>}
   </section>;
 }

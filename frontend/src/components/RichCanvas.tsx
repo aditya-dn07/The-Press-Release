@@ -8,7 +8,7 @@ import {undo,redo,history} from "prosemirror-history";
 import {keymap} from "prosemirror-keymap";
 import {wrapInList,splitListItem,sinkListItem,liftListItem} from "prosemirror-schema-list";
 import {addRowAfter,addColumnAfter,deleteRow,deleteColumn,deleteTable,toggleHeader,tableEditing,goToNextCell,isInTable} from "prosemirror-tables";
-import {bounds,cleanRich,convert,countText,extract,richHref,type Rich} from "../../../backend/src/releases/format";
+import {bounds,imageRefs,cleanRich,convert,countText,extract,richHref,type Rich} from "../../../backend/src/releases/format";
 import {clipboardHTML,schemaFor} from "@/lib/rich-schema";
 import type {EditorProps} from "./RichTextEditor";
 import "prosemirror-view/style/prosemirror.css";
@@ -60,7 +60,7 @@ export default function RichCanvas(props:EditorProps){
   const [state,sync]=useState<EditorState>(),[note,announce]=useState("");
   const [menu,open]=useState<Menu>(),[href,setHref]=useState(""),[display,setDisplay]=useState("");
   const [rows,setRows]=useState("3"),[columns,setColumns]=useState("2"),[pasted,setPasted]=useState("");
-  const full=profile!=="light",imageKey=images?.map(i=>i.publicId).join(",");
+  const full=profile!=="light",imageKey=profile==="story"?images?.map(i=>i.publicId).join(","):undefined;
   useEffect(()=>{latest.current=props;});
   const tools=()=>toolbar.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
   function editLink(s:EditorState){
@@ -98,7 +98,7 @@ export default function RichCanvas(props:EditorProps){
       attributes:{id,role:"textbox","aria-label":label,"aria-multiline":"true","aria-describedby":uid+"-info",
         class:"rich-copy rich-input",spellcheck:"true"},
       handleDOMEvents:{
-        drop:(_,e)=>{e.preventDefault();announce("Use uploaded release images or paste text.");return true;},
+        drop:(_,e)=>{e.preventDefault();announce("Use the image library or paste text.");return true;},
         paste:(v,e)=>{
           e.preventDefault();
           if(!e.clipboardData||latest.current.disabled)return true;
@@ -111,7 +111,7 @@ export default function RichCanvas(props:EditorProps){
             }else {
               const raw=e.clipboardData.getData("text/plain");
               if(raw)v.pasteText(raw);
-              else announce("Choose an image from the release media library.");
+              else announce("Choose an image from the media library.");
             }
           }catch{announce("Could not paste this selection. Try a smaller section or paste as plain text.");}
           return true;
@@ -245,6 +245,9 @@ export default function RichCanvas(props:EditorProps){
         {button("Horizontal rule","―",()=>insert(n.horizontal_rule.create()))}
         {button("Insert table","Table",()=>open("table"),undefined,!!tableActive)}
       </>}
+      {profile==="page"&&props.pickImage&&button("Image library","Image",()=>props.pickImage?.({
+        used:value?imageRefs(value):[],insert:ref=>insert(n.image.create({ref}))
+      }))}
       {profile==="story"&&button("Insert uploaded image","Image",()=>open("image"))}
       {button("Clear formatting","Clear",clear)}
       {button("Paste plain text","Paste plain text",()=>{setPasted("");open("plain");})}

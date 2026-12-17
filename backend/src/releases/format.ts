@@ -183,6 +183,7 @@ export type Figure = {
   variants: Record<string,{url:string;width:number;height:number}>;
 };
 export const bounds = { rows:20, columns:10, depth:12, nodes:3000, bytes:80000 } as const;
+export const cmsRef = /^cms_[A-Za-z0-9_-]{32}$/;
 export const rel = "noopener noreferrer nofollow ugc";
 
 export function richHref(href:string) {
@@ -226,7 +227,7 @@ export function cleanRich(value:unknown,profile:Profile,max:number):Rich {
   const light=profile==="light";
   const blocks=["paragraph","ordered_list","bullet_list",...(light?[]:["heading","blockquote","horizontal_rule"])];
   const allowed:Record<string,string[]>={
-    doc:[...blocks,...(light?[]:["table"]),...(profile==="story"?["image"]:[])],
+    doc:[...blocks,...(light?[]:["table"]),...(light?[]:["image"])],
     paragraph:["text","hard_break"],heading:["text","hard_break"],
     ordered_list:["list_item"],bullet_list:["list_item"],list_item:["paragraph","ordered_list","bullet_list"],
     blockquote:blocks,table:["table_row"],table_row:["table_cell","table_header"],
@@ -267,7 +268,7 @@ export function cleanRich(value:unknown,profile:Profile,max:number):Rich {
       result.attrs={level};
     }else if(type==="image"){
       const {ref}=record(row.attrs,["ref"]);
-      requireValid(typeof ref==="string"&&/^(?:[\w-]{32}|[a-f0-9]{64})$/.test(ref)&&!refs.has(ref));
+      requireValid(typeof ref==="string"&&(profile==="page"?cmsRef:/^(?:[\w-]{32}|[a-f0-9]{64})$/).test(ref)&&!refs.has(ref));
       refs.add(ref);result.attrs={ref};
     }else if((type==="table_cell"||type==="table_header")&&row.attrs!==undefined){
       const a=record(row.attrs,["colspan","rowspan","colwidth"]);

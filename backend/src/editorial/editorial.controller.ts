@@ -57,6 +57,6 @@ export class EditorialController {
   @Post('taxonomy') @HttpCode(200) @RequirePermission('taxonomy.manage') taxonomyWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.taxonomyWrite(r.subject,body);}
   @Patch('taxonomy') @RequirePermission('taxonomy.manage') taxonomyAction(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.taxonomyAction(r.subject,body);}
   @Delete('taxonomy/:kind/:id') @HttpCode(200) @RequirePermission('taxonomy.manage') taxonomyDelete(@Req()r:AuthRequest,@Param('kind')kind:string,@Param('id')id:string){return this.admin.taxonomyDelete(r.subject,kind,parse(uuid,id));}
-  @Get('guidelines') @RequirePermission('taxonomy.manage') guidelines(@Req()r:AuthRequest){return this.admin.guidelines(r.subject);}
-  @Patch('guidelines') @RequirePermission('taxonomy.manage') guidelinesWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.guidelinesWrite(r.subject,body);}
+  @Get('guidelines') @RequirePermission('content.manage') guidelines(@Req()r:AuthRequest){return this.admin.guidelines(r.subject);}
+  @Patch('guidelines') @RequirePermission('content.manage') guidelinesWrite(@Req()r:AuthRequest,@Body()body:unknown){return this.admin.guidelinesWrite(r.subject,body);}
 }

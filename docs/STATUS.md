@@ -1,5 +1,15 @@
 # Local verification status
 
+## Administrator media library — 17 December 2026
+
+The administrator library at `/admin/media` and the shared editor on all seven CMS pages, FAQ answers and the guidelines shortcut now use the same rights-checked image collection. It supports upload, search, visibility filters, metadata editing, usage links, storage totals and deletion of unused assets. The existing upload pipeline re-encodes images to WebP. The new additive migration `202612170026_cms_media` stores the processed thumbnail and hero and binds alt text, caption and credit to each saved CMS revision. There is no historical rewrite or new dependency. See [media rules, endpoints and walkthrough](RICH_TEXT.md#administrator-media-library-extension).
+
+The page and media writes share a transaction lock. Draft and historical references protect the file from deletion. Public access requires a current published placement and respects legal and pricing gates, including on conditional GET. Administrators can change the defaults used when saving a new revision. The owner should review the website-wide rights wording, shared quota defaults and long-term retention of revision assets.
+
+Backend lint, typecheck, build, 199/199 unit tests in 24 suites and 181/181 integration tests in 22 suites passed. Checks include CSRF and Origin enforcement, publisher and Editor denial, image namespace isolation, EXIF stripping, quotas, metadata injection, stale updates, audit events and loss of public access on removing the last live placement. Frontend lint, typecheck and build passed. The focused desktop and mobile journeys verified private and public image delivery, all seven page editors, the guidelines shortcut, protected deletion and the publishing gates. Tests used synthetic media in disposable local databases.
+
+The unfiltered production-build browser run passed 154/154 checks across 114 batches with retries disabled and no skips. Each viewport project passed 77 checks. Axe checks on the library, upload dialog and editor picker reported no WCAG A or AA violations under the configured rules. Visual inspection of the 360px and 1280px screenshots confirmed readable upload controls and a responsive image, caption and credit in the published FAQ. These are Chromium checks, with no physical-device or native screen-reader testing.
+
 ## Shared rich text — 17 December 2026
 
 The publisher, administrator and CMS forms use the same client-only ProseMirror editor. Nest validates a versioned JSON document and derives text for the existing limits, discovery, metadata and XML. Migration 202612170025_rich_text adds columns only. Legacy stories still render and immutable submissions stay intact. Reviewers can propose a quoted edit for the publisher to accept in a new draft revision. The administrator correction path remains separate. See [design, route inventory, limits, tests and walkthrough](RICH_TEXT.md).

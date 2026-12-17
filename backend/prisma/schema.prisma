@@ -48,6 +48,7 @@ model Industry {
 }
 
 model AuthUser {
+  cmsUploads CmsAsset[]
   assignedReleases Release[] @relation("ReviewAssignee")
   createdShareLinks ReleaseShareLink[] @relation("ShareCreator")
   revokedShareLinks ReleaseShareLink[] @relation("ShareRevoker")
@@ -527,7 +528,43 @@ model EditorialDocument {
   updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
 }
 
+model CmsAsset {
+  id String @id @default(uuid()) @db.Uuid
+  publicId String @unique
+  revision Int @default(1)
+  altText String
+  caption String
+  credit String
+  width Int
+  height Int
+  thumbWidth Int
+  thumbHeight Int
+  sizeBytes Int
+  hero Bytes
+  thumb Bytes
+  rightsVersion String
+  rightsDeclaration String
+  rightsAcceptedAt DateTime @default(now()) @db.Timestamptz(6)
+  uploadedBy String @db.Uuid
+  uploader AuthUser @relation(fields:[uploadedBy],references:[id],onDelete:Restrict)
+  placements CmsPlacement[]
+}
+
+model CmsPlacement {
+  key String
+  revision Int
+  assetId String @db.Uuid
+  altText String
+  caption String
+  credit String
+  asset CmsAsset @relation(fields:[assetId],references:[id],onDelete:Restrict)
+  document EditorialDocumentRevision @relation(fields:[key,revision],references:[key,revision],onDelete:Restrict)
+  @@id([key,revision,assetId])
+  @@index([assetId])
+}
+
 model EditorialDocumentRevision {
+  placements CmsPlacement[]
   rich Json?
   key String
   revision Int

@@ -1,3 +1,4 @@
+import { CmsMediaController } from "./editorial/cms-media.controller.js";
 import { ShareController, PreviewController } from './shares/share.controller.js';
 import { PreviewTickets } from './shares/preview-tickets.js';
 import { PreviewTicketController } from './shares/preview-ticket.controller.js';
@@ -56,7 +57,7 @@ import { PublisherAdminController } from "./editorial/publisher-admin.controller
 
 @Module({
   controllers: [
-    EditorialController, PublisherAdminController, ReportController,
+    EditorialController, CmsMediaController, PublisherAdminController, ReportController,
     ShareController, PreviewController, PreviewTicketController,
     LogoController,
     PublicMediaController,
