@@ -12,6 +12,13 @@ type Store = Prisma.TransactionClient;
 export class PermissionService {
   constructor(private readonly db: PrismaService, private readonly config: AuthSettings) {}
 
+  environmentAdminPasswordOnly(email: string, roles: { role: string; grantedAt: Date }[], signedInAt: Date) {
+    const settings = this.config.values;
+    return settings.ADMIN_ENV_ENABLED === 'true' && settings.ADMIN_REQUIRE_MFA === 'false' &&
+      email === settings.ADMIN_EMAIL?.trim().toLowerCase() &&
+      roles.some(role => role.role === 'administrator' && role.grantedAt <= signedInAt);
+  }
+
   async load(subject: Subject, db: Store = this.db) {
     const session = await db.authSession.findFirst({
       where: { id: subject.sessionId, userId: subject.userId, expiresAt: { gt: new Date() },
@@ -20,7 +27,8 @@ export class PermissionService {
         staffAssignments: { where: { revokedAt: null } } } } },
     });
     if (!session) throw new UnauthorizedException();
-    return session;
+    return { ...session, passwordOnlyAdmin: !session.restricted &&
+      this.environmentAdminPasswordOnly(session.user.email, session.user.staffAssignments, session.createdAt) };
   }
 
   async lockActor(tx: Store, subject: Subject) {
@@ -29,9 +37,9 @@ export class PermissionService {
   }
 
   isAssured(session: Awaited<ReturnType<PermissionService['load']>>) {
-    return !session.restricted && session.assuranceLevel === 'mfa' && session.mfaVerifiedAt !== null &&
+    return !session.restricted && (session.passwordOnlyAdmin || (session.assuranceLevel === 'mfa' && session.mfaVerifiedAt !== null &&
       session.mfaVerifiedAt.getTime() <= Date.now() &&
-      session.user.staffAssignments.every(role => role.grantedAt <= session.mfaVerifiedAt!);
+      session.user.staffAssignments.every(role => role.grantedAt <= session.mfaVerifiedAt!)));
   }
 
   isRestricted(session: Awaited<ReturnType<PermissionService['load']>>) {
@@ -39,6 +47,9 @@ export class PermissionService {
   }
 
   requireFresh(session: Awaited<ReturnType<PermissionService['load']>>) {
+    // The operator explicitly chose password-only access for this one managed owner.
+    // Keep its actual assurance level as password; never manufacture an MFA event.
+    if (session.passwordOnlyAdmin) return;
     if (!this.isAssured(session) || !hasRecentMfa(session.mfaVerifiedAt, new Date(), this.config.values.FRESH_MFA_SECONDS * 1000)) {
       throw new StepUpRequired();
     }
@@ -53,8 +64,9 @@ export class PermissionService {
     if (this.isRestricted(session)) throw new ForbiddenException();
     // Personal capabilities come from the Reader identity, never from staff grants.
     if ((READER_PERMISSIONS as readonly string[]).includes(permission) || permission === 'public.read') return;
-    if (this.isAssured(session) &&
-        session.user.staffAssignments.some(role => role.grantedAt <= session.mfaVerifiedAt! && staffAllows(role.role, permission))) return;
+    const authenticatedAt = session.passwordOnlyAdmin ? session.createdAt : session.mfaVerifiedAt;
+    if (this.isAssured(session) && authenticatedAt &&
+        session.user.staffAssignments.some(role => role.grantedAt <= authenticatedAt && staffAllows(role.role, permission))) return;
     throw new ForbiddenException();
   }
 

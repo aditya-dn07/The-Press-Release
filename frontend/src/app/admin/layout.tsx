@@ -3,6 +3,6 @@ import AdminShell from '@/components/AdminShell';
 import './admin.css';
 export const metadata={title:'Staff workspace',robots:{index:false,follow:false}};
 export default async function Layout({children}:{children:React.ReactNode}){
-  const context=await staffRead<{administrator:boolean}>('context');
-  return <AdminShell administrator={context.administrator}>{children}</AdminShell>;
+  const context=await staffRead<{administrator:boolean;passwordOnlyAdmin:boolean}>('context');
+  return <AdminShell administrator={context.administrator} passwordOnlyAdmin={context.passwordOnlyAdmin}>{children}</AdminShell>;
 }

@@ -21,7 +21,8 @@ export class AdminService {
   }
   async staff(s:Subject){
     await this.permissions.require(s,'staff.invite');
-    return {items:await this.db.authUser.findMany({where:{staffAssignments:{some:{revokedAt:null}}},select:{id:true,name:true,email:true,status:true,staffAssignments:{where:{revokedAt:null},select:{role:true}}},orderBy:{name:'asc'},take:200})};
+    const items=await this.db.authUser.findMany({where:{staffAssignments:{some:{revokedAt:null}}},select:{id:true,name:true,email:true,status:true,staffAssignments:{where:{revokedAt:null},select:{role:true,grantedAt:true}}},orderBy:{name:'asc'},take:200});
+    return {items:items.map(user=>({...user,passwordOnlyAdmin:this.permissions.environmentAdminPasswordOnly(user.email,user.staffAssignments,new Date())}))};
   }
   async readers(s:Subject){
     await this.permissions.require(s,'reader.aggregate');

@@ -7,10 +7,11 @@
 - Public Reader / publisher account: `/login`.
 - Registration: `/register`, followed by the email verification link.
 - Administrator / editor account: `/admin/login`.
-- Staff second factor: `/staff/mfa`, then `/admin`.
+- Environment-managed owner with `ADMIN_REQUIRE_MFA=false`: ID/password directly to `/admin`; no email or authenticator code.
+- Other staff: `/staff/mfa`, then `/admin`.
 - Admin logout returns to `/admin/login`. Staff invitations use this entry too.
 
-The staff form uses a separate backend endpoint. Verified Reader accounts cannot sign in through it. Staff password sessions remain restricted until MFA succeeds. Normal account sign-in remains compatible with existing accounts.
+The staff form uses a separate backend endpoint. Verified Reader accounts cannot sign in through it. At the owner's explicit request, the configured environment-managed Administrator can use password-only access. The serving API must have `ADMIN_ENV_ENABLED=true`, `ADMIN_REQUIRE_MFA=false` and the matching `ADMIN_EMAIL`. An active Administrator grant must already exist when the password session is created. The session remains honestly labelled `assuranceLevel=password`, with no fabricated MFA timestamp. Other staff keep their MFA requirement. Public registration still verifies email.
 
 ## Live verification on 16 December 2026
 
@@ -19,7 +20,7 @@ The staff form uses a separate backend endpoint. Verified Reader accounts cannot
 - The Render backend now uses `MAIL_TRANSPORT=brevo`, `MAIL_FROM=aditya@digitalneighbour.nz` and a private `BREVO_API_KEY`. The key has Restricted access to Transactional email only and expires on 16 December 2027, or after 90 days unused. Other Brevo resource permissions are disabled.
 - The live browser registration test delivered a verification email to an operator-owned QA alias. Its link verified the account. Reader login, the protected Reader dashboard and logout passed. The same verified Reader was denied at `/admin/login`.
 - Delivery limitation: this message arrived in Gmail Spam. Its headers showed SPF/DKIM pass but DMARC fail because the visible From domain remained `digitalneighbour.nz` while DKIM used a Brevo domain. The documented temporary sender replacement was not applied to this test message. Do not claim authenticated custom-domain delivery or guaranteed inbox placement.
-- Render has no `ADMIN_*` settings yet, and existing local environment administrator credentials were rejected by the live staff endpoint. Successful production administrator password/MFA/dashboard/logout verification therefore remains pending the operator's private live credentials or environment setup.
+- Render has no `ADMIN_*` settings yet, and existing local environment administrator credentials were rejected by the live staff endpoint. Positive production owner ID/password/dashboard/logout verification therefore remains pending private administrator environment setup.
 
 No DNS records, existing database credentials, gateway secrets or MFA encryption keys were changed. Production mail secrets are not copied into the repository or the local development outbox configuration.
 
@@ -58,13 +59,16 @@ These settings belong only in `backend/.env` locally or the existing Render API'
 | Variable | Meaning |
 |---|---|
 | `ADMIN_ENV_ENABLED` | Explicit opt-in: `true` enables synchronisation at backend startup. Default `false`. |
+| `ADMIN_REQUIRE_MFA` | Set `false` for the requested owner ID/password-only login. Default `true` preserves the existing staff policy. Applies only to the configured active Administrator. |
 | `ADMIN_EMAIL` | Operator-controlled administrator sign-in email. |
 | `ADMIN_PASSWORD` | Private password, 12-256 characters. |
 | `ADMIN_NAME` | Display name; defaults to Site Administrator. |
 
 On an empty administrator setup, the configured operator account is created with an Argon2id password hash. Its email is trusted as an out-of-band operator identity; this does not verify public registrations. An existing eligible Administrator can be adopted. An existing Reader, suspended account or unrelated existing Administrator cannot be taken over.
 
-After enrolment, the environment-managed account keeps its MFA factor. Changing the configured email or password and restarting updates that same account, revokes its sessions and outstanding challenges, and writes an audit entry containing changed field names only. Passwords, hashes and email values are not copied into audit events. An unchanged configuration does not rewrite its hash or revoke sessions.
+Changing the configured email or password and restarting updates that same account, revokes its sessions and outstanding challenges, and writes an audit entry containing changed field names only. Passwords, hashes and email values are not copied into audit events. An unchanged configuration does not rewrite its hash or revoke sessions. An existing MFA factor is retained but is not required while this owner's password-only policy is enabled.
+
+The owner policy is checked against the current email, active Administrator grant and session creation time on every protected request, including sensitive administration actions. It never promotes a Reader or exempts another Administrator/editor. Secure cookies, CSRF, exact origins, account-status checks, rate limits and role permissions still apply. The owner's Security page explains private environment credential management; `/staff/mfa` redirects this authenticated owner back to the dashboard.
 
 A suspended owner or revoked Administrator grant is not restored automatically. Resolve access through the existing administrator/recovery procedures. Tests disable automatic environment administration and use disposable database credentials.
 
@@ -77,6 +81,6 @@ The existing local credential values were retained in the ignored backend enviro
 3. Confirm the connected Vercel and Render deployments use that commit.
 4. Save the explicit additional origin and private mail/admin settings on the existing Render service.
 5. Redeploy with the saved runtime environment. Do not replace database, gateway or MFA encryption secrets.
-6. Verify public readiness, registration email delivery/verification, Reader login/logout, administrator password login, MFA and admin logout.
+6. Verify public readiness, registration email delivery/verification, Reader login/logout, direct owner password login, admin actions and logout. Test MFA separately for other staff.
 
-References: [Brevo temporary sender domains](https://help.brevo.com/hc/en-us/articles/16045394674066-Troubleshooting-Domain-authentication), [Brevo transactional API](https://developers.brevo.com/reference/send-transac-email), [Render environment settings](https://render.com/docs/configure-environment-variables).
+References: [Brevo sender replacement and alignment](https://help.brevo.com/hc/en-us/articles/14925263522578-Comply-with-Gmail-Yahoo-and-Microsoft-s-requirements-for-email-senders), [Brevo transactional API](https://developers.brevo.com/reference/send-transac-email), [Render environment settings](https://render.com/docs/configure-environment-variables).

@@ -809,7 +809,7 @@ function wrongTotp(otp) {
 it('restricts password-only staff, encrypts enrolment and rotates only after a real factor, rejecting replay and expiry',async()=>{
   const {user,session}=await passwordStaff();
   const me=await (await api('/me',undefined,session)).json();
-  expect(me.session).toEqual({restricted:true,assuranceLevel:'password',mfaVerifiedAt:null});
+  expect(me.session).toEqual({restricted:true,assuranceLevel:'password',mfaVerifiedAt:null,passwordOnlyAdmin:false});
   for(const route of ['/auth/sessions','/me/organisations']) expect((await api(route,undefined,session)).status).toBe(403);
   expect((await createOrg(session)).status).toBe(403);
   const {PermissionService}=await import('../dist/permissions/permission.service.js');

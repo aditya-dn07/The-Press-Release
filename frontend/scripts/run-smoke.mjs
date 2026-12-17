@@ -61,6 +61,7 @@ for (const args of batches) {
   const suite = await fixtures.fixture(origin);
   try {
     await fixtures.seedVisibilityEdges(suite.db);
+    const owner = args.includes('owner-login.spec.ts') ? await suite.passwordOnlyOwner() : null;
     const db = suite.db.connectionParameters;
     const databaseUrl = new URL(
       "postgresql://127.0.0.1:" + db.port + "/" + db.database,
@@ -76,7 +77,9 @@ for (const args of batches) {
         windowsHide: true,
         env: {
           ...process.env,
-          PUBLIC_API_BASE_URL: suite.base,
+          PUBLIC_API_BASE_URL: owner?.base ?? suite.base,
+          OWNER_TEST_EMAIL: owner?.email ?? '',
+          OWNER_TEST_PASSWORD: owner?.password ?? '',
           SITE_URL: origin,
           READER_TEST_OUTBOX: suite.dir,
           CLIENT_TEST_DATABASE_URL: databaseUrl.href,

@@ -16,7 +16,7 @@ import { frontendOrigins } from '../config.js';
 export const PUBLIC = Symbol('public-route');
 export const Public = () => SetMetadata(PUBLIC, true);
 export type AuthRequest = IncomingMessage & { path: string; subject: Subject;
-  access?: { restricted: boolean; assuranceLevel: string; mfaVerifiedAt: Date | null } };
+  access?: { restricted: boolean; assuranceLevel: string; mfaVerifiedAt: Date | null; passwordOnlyAdmin: boolean } };
 
 export function cookieValue(req: IncomingMessage, name: string) {
   const values = (req.headers.cookie ?? '').split(';').map(s => s.trim()).filter(s => s.startsWith(name + '='));

@@ -59,7 +59,7 @@ export default function AuthForm({mode}:{mode:string}){
     <p role="status" aria-live="polite" className="auth-feedback">{message}</p>
     {verificationEmail&&<button type="button" className="auth-resend" disabled={busy} onClick={()=>void resend()}>Resend verification email</button>}
     <div className="auth-links">
-      {staff?<><Link href="/login">Reader sign in</Link><p>For staff account recovery, contact another administrator.</p></>:<>
+      {staff?<><Link href="/login">Reader sign in</Link><p>For account recovery, contact the site owner.</p></>:<>
         {!login&&<Link href="/login">Login</Link>}{mode!=="register"&&<Link href="/register">Create an account</Link>}
         {mode!=="forgot-password"&&<Link href="/forgot-password">Forgot password</Link>}
         {login&&<Link href="/admin/login" className="auth-staff-link">Staff sign in</Link>}

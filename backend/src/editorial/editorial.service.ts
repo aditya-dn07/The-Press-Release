@@ -16,7 +16,7 @@ export class EditorialService {
   async context(s: Subject) {
     await this.permissions.require(s, 'release.review');
     const session = await this.permissions.load(s);
-    return { userId: s.userId, administrator: session.user.staffAssignments.some(a=>a.role==='administrator') };
+    return { userId: s.userId, administrator: session.user.staffAssignments.some(a=>a.role==='administrator'), passwordOnlyAdmin: session.passwordOnlyAdmin };
   }
   async scope(tx: Tx, s: Subject, id: string, permission = 'release.review') {
     const session = await this.permissions.lockActor(tx,s);

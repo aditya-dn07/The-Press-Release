@@ -23,7 +23,7 @@ export class PermissionGuard implements CanActivate {
     const session = await this.permissions.load(req.subject);
     const restricted = this.permissions.isRestricted(session);
     req.access = { restricted, assuranceLevel: restricted ? 'password' : session.assuranceLevel,
-      mfaVerifiedAt: restricted ? null : session.mfaVerifiedAt };
+      mfaVerifiedAt: restricted ? null : session.mfaVerifiedAt, passwordOnlyAdmin: session.passwordOnlyAdmin };
 
     const required = this.reflector.getAllAndOverride<Requirement>(REQUIRED, targets);
     if (restricted && !this.reflector.getAllAndOverride<boolean>(RESTRICTED_ALLOWED, targets)) {

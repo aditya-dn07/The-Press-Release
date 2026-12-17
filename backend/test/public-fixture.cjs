@@ -37,7 +37,7 @@ async function fixture(origin){
     await admin.query('CREATE DATABASE '+name);created=true;url.pathname='/'+name;
     Object.assign(env,{DATABASE_URL:url.href,FRONTEND_URL:origin,NODE_ENV:'test',MAIL_TRANSPORT:'local-outbox',COOKIE_SECURE:'false',
       AUTH_SECRET:randomBytes(48).toString('base64url'),MFA_ENCRYPTION_KEY:randomBytes(32).toString('base64url'),
-      CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,TEST_UPLOAD_DIRECTORY:uploads,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true',ADMIN_ENV_ENABLED:'false'});
+      CONTACT_RECIPIENT:'operator@example.invalid',TEST_OUTBOX_DIRECTORY:dir,TEST_UPLOAD_DIRECTORY:uploads,CHECKPOINT_DISABLE:'1',SHOW_DEMO_CONTENT:'true',ADMIN_ENV_ENABLED:'false',ADMIN_REQUIRE_MFA:'true',ADMIN_EMAIL:'',ADMIN_PASSWORD:''});
     function run(args){execFileSync(process.execPath,args,{env,cwd,stdio:'pipe',timeout:60000});}
     run(['node_modules/prisma/build/index.js','migrate','deploy']);
     function seed(){ for(const script of ['seed','seed-demo','seed-public','seed-launch','seed-media']) run(['dist/'+script+'.js']); }
@@ -45,11 +45,11 @@ async function fixture(origin){
     db=new Client({connectionString:url.href});await db.connect();
     db.on("error",databaseError);
     console.info("Disposable PostgreSQL fixture",name,(await db.query("SELECT pg_postmaster_start_time()::text AS started")).rows[0].started);
-    async function api(demo,capture=false){
+    async function api(demo,capture=false,owner){
       const listener=createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');
       const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
       const base='http://127.0.0.1:'+port;
-      const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo)},cwd,stdio:capture?'pipe':'ignore',windowsHide:true});
+      const child=spawn(process.execPath,['dist/main.js'],{env:{...env,PORT:String(port),SHOW_DEMO_CONTENT:String(demo),...(owner?{ADMIN_ENV_ENABLED:'true',ADMIN_REQUIRE_MFA:'false',ADMIN_EMAIL:owner.email,ADMIN_PASSWORD:owner.password}: {})},cwd,stdio:capture?'pipe':'ignore',windowsHide:true});
       if(capture){apiLogs.set(base,'');for(const stream of [child.stdout,child.stderr])stream.on('data',chunk=>apiLogs.set(base,(apiLogs.get(base)+chunk.toString()).slice(-4000000)));}
       servers.push(child);apiServers.set(base,child);
       for(let n=0;n<100;n++){
@@ -59,7 +59,17 @@ async function fixture(origin){
       }
       throw Error('Local fixture API did not become ready');
     }
-    return {db,dir,uploads,seed,api,logs:base=>apiLogs.get(base)??'',stopApi,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
+    async function passwordOnlyOwner(){
+      const owner={email:randomUUID()+'@example.invalid',password:randomBytes(24).toString('base64url'),name:'Environment Owner'};
+      // Only this helper's generated test_public_* database is affected.
+      await db.query('DELETE FROM staff_assignment');
+      const {PrismaClient}=await import('../dist/generated/prisma/client.js'),{createAdapter}=await import('../dist/prisma.service.js');
+      const {syncEnvironmentAdministrator}=await import('../dist/staff/environment-admin.js');
+      const client=new PrismaClient({adapter:createAdapter(url.href)});
+      try{await syncEnvironmentAdministrator(client,owner);}finally{await client.$disconnect();}
+      return {...owner,base:await api(true,false,owner)};
+    }
+    return {db,dir,uploads,seed,api,passwordOnlyOwner,logs:base=>apiLogs.get(base)??'',stopApi,close,check:()=>{if(connectionFailure)throw connectionFailure;},base:await api(true)};
   }catch(error){await close();throw error;}
 }
 // Additional private records for rendered RSS, sitemap, newsroom and detail checks.

@@ -1,5 +1,9 @@
 import StaffMfa from '@/components/StaffMfa';
 import AdminIcon from '@/components/AdminIcon';
-export default function Page() {
+import Link from 'next/link';
+import {staffRead} from '@/lib/staff-server';
+export default async function Page() {
+  const context=await staffRead<{passwordOnlyAdmin:boolean}>('context');
+  if(context.passwordOnlyAdmin)return <div className="admin-security-layout"><section className="admin-security-card"><header className="admin-section-heading"><span className="admin-section-icon"><AdminIcon name="shield"/></span><div><h2>Administrator sign-in</h2><p>Your administrator ID and password open the dashboard directly.</p></div></header><section><h3>Credentials managed by the site owner</h3><p>No email verification or authenticator code is required for this administrator account.</p><p>To change your ID or password, update <code>ADMIN_EMAIL</code> or <code>ADMIN_PASSWORD</code> in the private backend environment, then restart the API.</p><p>Changing either credential signs out existing sessions.</p><Link href="/admin">Return to dashboard</Link></section></section><aside className="admin-help-card"><AdminIcon name="shield" size={24}/><h3>Keep your credentials private</h3><ul><li>Use a unique password with at least 12 characters.</li><li>Store credentials in the backend .env or Render environment settings.</li><li>Keep real environment files out of GitHub.</li></ul></aside></div>;
   return <div className="admin-security-layout"><section className="admin-security-card"><header className="admin-section-heading"><span className="admin-section-icon"><AdminIcon name="shield"/></span><div><h2>Account security</h2><p>Verify a fresh authenticator or backup code before sensitive account actions.</p></div></header><StaffMfa/></section><aside className="admin-help-card"><AdminIcon name="shield" size={24}/><h3>Protect your workspace</h3><p>Use your authenticator for a fresh verification. Backup codes are single use.</p><ul><li>Keep backup codes in a secure place.</li><li>Never share your verification code.</li><li>Return here when a sensitive action asks for fresh verification.</li></ul></aside></div>;
 }

@@ -1,5 +1,15 @@
 # Local verification status
 
+## Owner ID/password sign-in — 17 December 2026
+
+The owner explicitly requested administrator ID/password login without verification codes. `ADMIN_ENV_ENABLED=true`, `ADMIN_REQUIRE_MFA=false` and the configured `ADMIN_EMAIL` now allow that one active environment-managed Administrator to open `/admin` directly. Sessions retain truthful password assurance and no MFA timestamp. Current grants, account status and login time are checked on every protected request. Other staff retain MFA, and public Reader registration still verifies email. The owner Security page explains private environment credential changes; ID/password changes revoke existing sessions.
+
+Both builds, backend/frontend lint and typecheck passed. All 152 unit tests passed. Eight browser journeys passed: direct owner login, all admin tabs, taxonomy create/edit/reload, logout and no-code Security presentation at desktop/mobile, plus the six Reader/staff authentication regressions. The owner dashboard and Security views also passed tablet overflow checks; the new owner Security presentation had no WCAG AA axe violations. Logs: OS temp `tpr-owner-desktop-20261217.log`, `tpr-owner-mobile-20261217.log`, `tpr-owner-auth-regression-20261217.log`; screenshots: `tpr-owner-password-20261216/`.
+
+Database integration checks covered direct password access, sensitive permissions without owner OTP, retained MFA for another Administrator, CSRF, email/password rotation, session invalidation, logout and role revocation. Three focused suites passed. The authentication suite passed 44 checks; its existing ten-process bootstrap concurrency check hit the adapter's short query timeout while competing checks ran, then passed unchanged on an isolated rerun (`tpr-owner-bootstrap-concurrency-20261217.log`). All 55 distinct checks across these suites have passed; the contention limit is recorded rather than hidden by a changed assertion.
+
+A read-only production preflight found zero Administrator grants and an existing Reader account at the verified sender address. A separate unused owner login ID was checked; no Reader was promoted. Production activation still requires a private owner password in Render. Temporary production connection files used only for those read-only checks were removed immediately.
+
 ## Registration and separate staff access — 16 December 2026
 
 Production inspection found disabled mail on Render, an unverified Resend sender with missing DNS records, and a different frontend hostname from the configured canonical origin. The alternate hostname also requires Vercel Authentication. The owner has no DNS access and requested a temporary sender alternative.

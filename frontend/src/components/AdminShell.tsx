@@ -17,7 +17,7 @@ const pages = [
   ['/admin/audit', 'Audit log', 'history', 'A record of changes and operational actions.'],
 ] as const;
 
-export default function AdminShell({ administrator, children }: { administrator: boolean; children: ReactNode }) {
+export default function AdminShell({ administrator, passwordOnlyAdmin=false, children }: { administrator: boolean; passwordOnlyAdmin?: boolean; children: ReactNode }) {
   const path = usePathname(), { me, refresh } = useReader();
   const [open, setOpen] = useState(false), [collapsed, setCollapsed] = useState(false), [leaving, setLeaving] = useState(false), [error, setError] = useState('');
   const toggle = useRef<HTMLButtonElement>(null);
@@ -61,7 +61,7 @@ export default function AdminShell({ administrator, children }: { administrator:
       <header className="admin-topbar">
         <div className="admin-topbar-left"><button className="admin-mobile-toggle admin-icon-button" ref={toggle} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="admin-sidebar" onClick={() => setOpen(!open)}><AdminIcon name={open ? 'close' : 'menu'}/></button><button className="admin-desktop-toggle admin-icon-button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="admin-sidebar" onClick={() => setCollapsed(!collapsed)}><AdminIcon name="menu"/></button><div className="admin-breadcrumb"><span>Workspace</span><AdminIcon name="chevron" size={13}/><strong>{current[1]}</strong></div></div>
         <form className="admin-topbar-search" action="/admin/review" role="search"><label className="sr-only" htmlFor="admin-search">Search workspace</label><AdminIcon name="search" size={16}/><input id="admin-search" name="q" type="search" maxLength={160} placeholder="Search submissions…"/><button type="submit" aria-label="Search workspace"><AdminIcon name="arrow" size={15}/></button></form>
-        <div className="admin-topbar-right"><span className="admin-secure"><AdminIcon name="shield" size={15}/> MFA protected</span><Link href="/" prefetch={false} className="admin-website-link">View website <AdminIcon name="external" size={15}/></Link><span className="admin-topbar-divider"/><span className="admin-avatar admin-avatar-small" title={name}>{initials}</span><button className="admin-icon-button" onClick={() => void logout()} disabled={leaving} aria-label="Log out" title="Log out"><AdminIcon name="logout" size={19}/></button></div>
+        <div className="admin-topbar-right"><span className="admin-secure"><AdminIcon name="shield" size={15}/> {passwordOnlyAdmin?'Password protected':'MFA protected'}</span><Link href="/" prefetch={false} className="admin-website-link">View website <AdminIcon name="external" size={15}/></Link><span className="admin-topbar-divider"/><span className="admin-avatar admin-avatar-small" title={name}>{initials}</span><button className="admin-icon-button" onClick={() => void logout()} disabled={leaving} aria-label="Log out" title="Log out"><AdminIcon name="logout" size={19}/></button></div>
       </header>
       <main id="main-content" tabIndex={-1} className="admin-main press-main">
         <div className="admin-page-heading"><div><div className="admin-eyebrow">{administrator ? 'ADMINISTRATION' : 'EDITORIAL WORKSPACE'}</div><h1>{current[1] === 'Overview' ? 'Dashboard' : current[1]}</h1><p>{current[3]}</p></div><button className="admin-refresh" onClick={() => window.location.reload()}><AdminIcon name="refresh" size={16}/> Refresh</button></div>

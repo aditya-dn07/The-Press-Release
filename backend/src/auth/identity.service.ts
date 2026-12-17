@@ -134,15 +134,17 @@ export class IdentityService {
         await this.audit(tx, 'login_failure', null, user?.id ?? null);
         return null;
       }
-      const staff = await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null } });
-      if (staffOnly && !await tx.staffAssignment.count({ where: { userId: user.id, revokedAt: null, role: { in: ['administrator', 'editor'] } } })) {
+      const staff = await tx.staffAssignment.findMany({ where: { userId: user.id, revokedAt: null }, select: { role: true, grantedAt: true } });
+      if (staffOnly && !staff.some(grant => grant.role === 'administrator' || grant.role === 'editor')) {
         await this.audit(tx, 'login_failure', null, user.id);
         return null;
       }
       if (previous) await tx.authSession.deleteMany({ where: { userId: user.id, digest: this.digest('session', previous) } });
       const raw = randomToken();
+      const signedInAt = new Date();
       const session = await tx.authSession.create({ data: { userId: user.id, digest: this.digest('session', raw),
-        restricted: staff > 0,
+        createdAt: signedInAt, restricted: staff.length > 0 &&
+          !this.permissions.environmentAdminPasswordOnly(user.email, staff, signedInAt),
         expiresAt: new Date(Date.now() + this.settings.values.COOKIE_LIFETIME_SECONDS * 1000) } });
       await this.audit(tx, 'login_success', user.id, session.id);
       return raw;
