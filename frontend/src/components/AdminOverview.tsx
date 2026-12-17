@@ -6,6 +6,7 @@ import { statusLabel, type Status } from '@/lib/releases';
 type Dashboard = { counts: Partial<Record<Status, number>>; total: number; attention: { id: string; title: string; status: Status; organisation: { name: string } }[] };
 export default async function AdminOverview() {
   const { counts, total, attention } = await staffRead<Dashboard>('dashboard');
+  const {administrator}=await staffRead<{administrator:boolean}>('context');
   const awaiting = (counts.Submitted ?? 0) + (counts.Resubmitted ?? 0);
   const stages = [
     { label: 'Awaiting review', value: awaiting, color: '#4275e7' },
@@ -25,6 +26,10 @@ export default async function AdminOverview() {
     { label: 'Published', value: counts.Published ?? 0, detail: 'Releases with published status', icon: 'check', tone: 'green', status: 'Published' },
   ];
   return <section className="admin-overview" aria-label="Publishing overview">
+    {administrator&&<nav className="publisher-tools" aria-label="Publishing shortcuts">
+      <Link href="/admin/publishers" prefetch={false}>Manage publishers</Link>
+      <Link href="/admin/articles" prefetch={false}>All articles</Link>
+    </nav>}
     <div className="admin-metric-grid">{metrics.map(metric => <Link href={"/admin/review" + (metric.status ? "?status=" + metric.status : "")} prefetch={false} className="admin-stat-card" key={metric.label} data-tone={metric.tone}><div className="admin-stat-top"><span>{metric.label}</span><span className="admin-stat-icon"><AdminIcon name={metric.icon}/></span></div><strong>{metric.value.toLocaleString('en-NZ')}</strong><div className="admin-stat-bottom"><span>{metric.detail}</span><AdminIcon name="arrow" size={15}/></div></Link>)}</div>
     <div className="admin-overview-panels">
       <section className="admin-surface admin-pipeline"><div className="admin-surface-heading"><div><h2>Release pipeline</h2><p>Current status across your visible submissions</p></div><span className="admin-data-label"><span/>Current records</span></div><div className="admin-pipeline-body"><span className="sr-only">{total.toLocaleString("en-NZ")} total visible submissions.</span><div className="admin-donut" style={{ background: total ? `conic-gradient(${segments.join(',')})` : '#e9edf4' }} aria-hidden="true"><div><strong>{total.toLocaleString('en-NZ')}</strong><span>Total submissions</span></div></div><ul className="admin-pipeline-legend">{stages.map(stage => <li key={stage.label}><span className="admin-chart-dot" style={{ background: stage.color }}/><span>{stage.label}</span><strong>{stage.value.toLocaleString('en-NZ')}</strong></li>)}</ul></div></section>

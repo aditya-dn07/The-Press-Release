@@ -9,6 +9,8 @@ import AdminIcon from './AdminIcon';
 const pages = [
   ['/admin', 'Overview', 'grid', 'Your publishing workspace, at a glance.'],
   ['/admin/review', 'Review queue', 'file', 'Review submissions and move stories toward publication.'],
+  ['/admin/publishers', 'Publishers', 'users', 'Find publisher accounts, view their teams and open their articles.'],
+  ['/admin/articles', 'Articles', 'archive', 'Read and edit articles across publisher workspaces.'],
   ['/admin/organisations', 'Organisations', 'building', 'Verify publishers and manage their public newsrooms.'],
   ['/admin/taxonomy', 'Taxonomy', 'layers', 'Keep industries, locations and categories organised.'],
   ['/admin/guidelines', 'Guidelines', 'book', 'Manage the editorial standards your publishers see.'],
@@ -29,7 +31,7 @@ export default function AdminShell({ administrator, passwordOnlyAdmin=false, chi
     desktop.addEventListener('change', leaveMobileMenu);
     return () => desktop.removeEventListener('change', leaveMobileMenu);
   }, []);
-  const current = pages.find(([href]) => path === href) ?? (path === '/admin/security' ? ['/admin/security', 'Security', 'shield', 'Keep your staff account and authentication secure.'] : ['/admin', 'Release review', 'file', 'Review the submitted version and manage its publication.']);
+  const current = pages.find(([href]) => path === href || (href === '/admin/articles' && path.startsWith(href+'/'))) ?? (path === '/admin/security' ? ['/admin/security', 'Security', 'shield', 'Keep your staff account and authentication secure.'] : ['/admin', 'Release review', 'file', 'Review the submitted version and manage its publication.']);
   const name = me?.name ?? 'Staff account', initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase();
   const links = administrator ? pages : pages.slice(0, 2);
   function close() { setOpen(false); requestAnimationFrame(() => toggle.current?.focus()); }
@@ -53,7 +55,7 @@ export default function AdminShell({ administrator, passwordOnlyAdmin=false, chi
       <Link href="/admin" className="admin-brand" prefetch={false} onClick={() => setOpen(false)} title="Administration home" aria-label={collapsed ? 'pr. The Press Release publishing workspace' : undefined}><span className="admin-brand-mark">pr<span>.</span></span><span className="admin-brand-copy">The Press Release<small>Publishing workspace</small></span></Link>
       <div className="admin-space-label">WORKSPACE</div>
       <nav aria-label="Staff navigation" className="admin-side-nav">
-        {links.map(([href, label, icon]) => <Link key={href} href={href} prefetch={false} title={label} aria-current={path === href || (href === '/admin/review' && path.startsWith('/admin/releases/')) ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name={icon}/><span>{label}</span>{label === 'Overview' && <span className="admin-nav-dot"/>}</Link>)}
+        {links.map(([href, label, icon]) => <Link key={href} href={href} prefetch={false} title={label} aria-current={path === href || (href === '/admin/articles' && path.startsWith(href+'/')) || (href === '/admin/review' && path.startsWith('/admin/releases/')) ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name={icon}/><span>{label}</span>{label === 'Overview' && <span className="admin-nav-dot"/>}</Link>)}
       </nav>
       <div className="admin-sidebar-bottom"><div className="admin-space-label">ACCOUNT</div>{!passwordOnlyAdmin&&<Link href="/admin/security" prefetch={false} title="Security" aria-current={path === '/admin/security' ? 'page' : undefined} onClick={() => setOpen(false)}><AdminIcon name="shield"/><span>Security</span></Link>}<Link href="/" prefetch={false} title="View website"><AdminIcon name="external"/><span>View website</span></Link><div className="admin-side-profile"><span className="admin-avatar">{initials}</span><span><strong>{name}</strong><small>{administrator ? 'Administrator' : 'Editor'}</small></span><span className="admin-presence" title="Signed in"/></div></div>
     </aside>

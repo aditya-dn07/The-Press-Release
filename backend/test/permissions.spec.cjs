@@ -1,6 +1,12 @@
 let clientAllows, staffAllows, hasRecentMfa;
 beforeAll(async () => ({ clientAllows, staffAllows, hasRecentMfa } = await import('../dist/permissions/catalogue.js')));
 
+it.each(['publisher.manage', 'article.manage'])('only administrators have cross-publisher permission %s', key => {
+  expect(staffAllows('administrator', key)).toBe(true);
+  for (const role of ['editor', 'support', 'finance']) expect(staffAllows(role, key)).toBe(false);
+  for (const role of ['client_owner', 'client_contributor']) expect(clientAllows(role, key)).toBe(false);
+});
+
 it.each(['administrator', 'editor'])('%s grants no private Reader or global-role capability', role => {
   for (const key of ['bookmark.read', 'bookmark.write', 'history.read', 'history.write', 'reader.profile',
     'staff.grant', 'staff.revoke', 'account.recover', 'unknown.permission']) expect(staffAllows(role, key)).toBe(false);

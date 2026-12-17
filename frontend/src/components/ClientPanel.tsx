@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { request } from "@/lib/reader-client";
 import { statuses, statusLabel } from "@/lib/releases";
+import { ReleaseList } from "./ClientReleases";
 
 type Option = { slug: string; name: string };
 type Item = {
@@ -265,9 +266,11 @@ export default function ClientPanel({ mode }: { mode: string }) {
         <>
           <p>{data.memberCount} {data.memberCount === 1 ? "member" : "members"}</p>
           {status !== "verified" && <p>Save drafts now. Your organisation must be verified before you can submit a release.</p>}
-          <p>
+          <p className="publisher-tools">
             <Link className="editorial-button" href="/publisher/releases/new">New release</Link>
+            <Link href="/publisher/releases">All articles ({Object.values(data.releaseCounts).reduce((total,n)=>total+n,0)})</Link>
           </p>
+          <ReleaseList query="" preview/>
           <h3>Releases by status</h3>
           <div className="publisher-counts">
             {statuses.map((state) => (

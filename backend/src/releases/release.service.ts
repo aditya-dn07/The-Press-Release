@@ -221,6 +221,7 @@ export class ReleaseService {
           status: true,
           revision: true,
           createdAt: true,
+          updatedAt: true,
         },
       });
       const items = rows.slice(0, 12),

@@ -51,9 +51,12 @@ import { TeamService } from "./organisations/team.service.js";
 import { MfaController } from "./auth/mfa.controller.js";
 import { MfaService } from "./auth/mfa.service.js";
 
+import { PublisherAdminService } from "./editorial/publisher-admin.service.js";
+import { PublisherAdminController } from "./editorial/publisher-admin.controller.js";
+
 @Module({
   controllers: [
-    EditorialController, ReportController,
+    EditorialController, PublisherAdminController, ReportController,
     ShareController, PreviewController, PreviewTicketController,
     LogoController,
     PublicMediaController,
@@ -72,7 +75,7 @@ import { MfaService } from "./auth/mfa.service.js";
     MfaController,
   ],
   providers: [
-    EditorialService, AdminService, PublicationService,
+    EditorialService, AdminService, PublisherAdminService, PublicationService,
     ShareService, PreviewTickets,
     LogoService,
     PublicMediaService,

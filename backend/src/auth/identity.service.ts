@@ -12,7 +12,7 @@ type Tx = Prisma.TransactionClient;
 export type Subject = { userId: string; sessionId: string };
 const profile = { id: true, email: true, name: true, emailVerifiedAt: true } as const;
 const passwordOptions = { type: argon2.argon2id, memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
-const hashPassword = (password: string) => argon2.hash(password, passwordOptions);
+export const hashPassword = (password: string) => argon2.hash(password, passwordOptions);
 const randomToken = () => randomBytes(32).toString('base64url');
 
 @Injectable()

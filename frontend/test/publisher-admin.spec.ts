@@ -1,0 +1,153 @@
+import {test,expect,type Page} from '@playwright/test';
+import {randomUUID,randomBytes} from 'node:crypto';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {readdirSync,readFileSync} from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import {mutate,database,actor} from './media-support';
+
+async function login(page:Page,root:string,email:string,password:string) {
+  await page.goto(root+'/login');
+  await page.getByLabel('Email',{exact:true}).fill(email);
+  await page.getByLabel('Password',{exact:true}).fill(password);
+  await page.getByRole('button',{name:'Log in',exact:true}).click();
+  await expect(page).toHaveURL(root);
+}
+async function inspect(page:Page,name:string) {
+  await page.evaluate(()=>document.fonts.ready);
+  await page.screenshot({path:join(tmpdir(),'tpr-'+name+'-'+page.viewportSize()?.width+'.png'),fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(result.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([]);
+}
+test('admin provisions a publisher, manages drafts and publishes a versioned correction',async({page,browser,baseURL},info)=>{
+  test.setTimeout(180000);
+  const origin=new URL(baseURL!).origin;
+  expect(origin).toBe('http://127.0.0.1:32179');
+  const email=randomUUID()+'@example.invalid',password=randomBytes(24).toString('base64url');
+  const org='Harbour Press '+randomUUID().slice(0,6);
+  const owner=process.env.OWNER_TEST_EMAIL!;
+  expect(owner.endsWith('@example.invalid')).toBe(true);
+  await login(page,'/admin',owner,process.env.OWNER_TEST_PASSWORD!);
+  const menu=page.getByRole('button',{name:'Open menu',exact:true});
+  if(await menu.isVisible())await menu.click();
+  await page.getByRole('link',{name:'Publishers',exact:true}).click();
+  await page.getByRole('button',{name:'Add publisher'}).click();
+  await inspect(page,'add-publisher');
+  await page.getByLabel('Organisation name').fill(org);
+  await page.getByLabel('Owner name').fill('Harbour Editor');
+  await page.getByLabel('Owner email').fill(email);
+  await page.getByLabel('Password',{exact:true}).fill(password);
+  await page.getByRole('button',{name:'Create publisher'}).click();
+  await expect(page.getByRole('status').filter({hasText:'is ready'})).toBeVisible();
+  const dir=page.getByRole('article').filter({hasText:org});
+  await expect(dir).toContainText('Verified');
+  await page.getByLabel('Search publishers').fill(email);
+  await page.getByRole('button',{name:'Search',exact:true}).click();
+  await expect(page).toHaveURL(/publishers\?q=/);
+  await expect(page.getByRole('main').getByText('1 publisher matching your filters',{exact:true}).filter({visible:true})).toHaveCount(1);
+  await expect(dir).toContainText(email);
+  await inspect(page,'publisher-directory');
+  const headers={Origin:origin,'X-CSRF-Token':(await(await page.request.get('/api/me')).json()).csrfToken};
+  const createData={email,name:'Another owner',password:randomBytes(24).toString('hex'),organisation:'Second company'};
+  expect((await page.request.post('/api/admin/publishers',{headers,data:createData})).status()).toBe(409);
+  expect((await page.request.post('/api/admin/publishers',{headers:{Origin:origin},data:createData})).status()).toBe(403);
+  const outbox=process.env.READER_TEST_OUTBOX!;
+  expect(readdirSync(outbox).some(f=>JSON.parse(readFileSync(join(outbox,f),'utf8')).to===email)).toBe(false);
+  const other=await browser.newContext({baseURL,viewport:info.project.use.viewport,isMobile:info.project.name==='mobile',hasTouch:info.project.name==='mobile'});
+  const pub=await other.newPage();
+  try{
+    await login(pub,'/publisher',email,password);
+    await expect(pub.getByText('Verification · Verified')).toBeVisible();
+    const ph={Origin:origin,'X-CSRF-Token':(await(await pub.request.get('/api/me')).json()).csrfToken};
+    expect((await pub.request.get('/api/admin/publishers')).status()).toBe(403);
+    expect((await pub.request.post('/api/admin/publishers',{headers:ph,data:createData})).status()).toBe(403);
+    const contact=await mutate(pub,ph,'client/contacts',{name:'Local editor',role:'Press',email:'desk@example.invalid'});
+    const opts=await(await pub.request.get('/api/client/releases/options')).json();
+    const draft=await mutate(pub,ph,'client/releases',{});
+    const release='client/releases/'+draft.id;
+    const body=Array(6).fill('The local community will meet in Auckland for a public discussion.').join(' ');
+    const original=await mutate(pub,ph,release,{revision:draft.revision,title:'Harbour briefing',body,industries:[opts.industries[0].id],region:opts.regions[0].id,contactId:contact.id},'PATCH');
+    await pub.reload();
+    await expect(pub.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
+    await inspect(pub,'publisher-articles');
+    await pub.getByRole('link',{name:'All articles (1)',exact:true}).click();
+    await pub.getByRole('textbox',{name:'Headline search'}).fill('Harbour');
+    for(const status of ['', 'Draft']){
+      if(status)await pub.getByRole('combobox',{name:'Status filter'}).selectOption(status);
+      const response=pub.waitForResponse(r=>{
+        const url=new URL(r.url());
+        return url.pathname==='/api/client/releases'&&url.searchParams.get('q')==='Harbour'&&
+          (url.searchParams.get('status')??'')===status;
+      });
+      await pub.getByRole('button',{name:'Filter releases'}).click();
+      expect((await response).ok()).toBe(true);
+      await expect(pub.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
+    }
+    await pub.getByRole('link',{name:'Read',exact:true}).click();
+    await expect(pub.getByRole('main')).toContainText('local community');
+    await dir.getByRole('link',{name:'View articles'}).click();
+    await expect(page).toHaveURL(/articles\?publisher=/);
+    await page.getByRole('combobox',{name:'Article status'}).selectOption('Draft');
+    await page.getByRole('button',{name:'Search',exact:true}).click();
+    await expect(page).toHaveURL(/status=Draft/);
+    await expect(page.getByRole('link',{name:'Harbour briefing'})).toBeVisible();
+    await inspect(page,'admin-articles');
+    await page.getByRole('link',{name:'Read & edit'}).click();
+    await expect(page.getByRole('article')).toContainText('local community');
+    await page.getByRole('button',{name:'Edit article'}).click();
+    await inspect(page,'article-edit');
+    await page.getByLabel('Headline',{exact:true}).fill('Updated harbour briefing');
+    await page.getByLabel('Change note').fill('Clarify headline for the first draft.');
+    await page.getByRole('button',{name:'Preview changes'}).click();
+    await page.getByRole('button',{name:'Save changes'}).click();
+    await expect(page.getByRole('button',{name:'Edit article'})).toBeEnabled();
+    const read=async()=> (await pub.request.get('/api/'+release)).json();
+    const edited=await read();
+    expect(edited).toMatchObject({status:'Draft',title:'Updated harbour briefing',revision:original.revision+1});
+    expect((await pub.request.patch('/api/'+release,{headers:ph,data:{title:'Outdated',revision:original.revision}})).status()).toBe(409);
+    await mutate(pub,ph,release+'/submit',{revision:edited.revision,declarations:[true,true,true,true]});
+    const review='admin/releases/'+draft.id;
+    const details=async()=>(await page.request.get('/api/'+review)).json();
+    const staff=(await(await page.request.get('/api/admin/context')).json()).userId;
+    await mutate(page,headers,review+'/assign',{revision:(await details()).revision,assigneeId:staff});
+    const approve=async()=>{
+      const current=await details();
+      await mutate(page,headers,review+'/decide',{revision:current.revision,versionId:current.versions[0].id,action:'approve',checklist:{accuracy:true,rights:true,safety:true,classification:true}});
+    };
+    await approve();
+    const article='admin/articles/'+draft.id;
+    const correction={title:edited.title,body,summary:'Updated summary',byline:'',location:'',boilerplate:'',seoTitle:'',seoDescription:'',revision:(await details()).revision,reason:'Edit after approval',publish:false};
+    const reopened=await mutate(page,headers,article,correction,'PATCH');
+    expect(reopened.status).toBe('InReview');
+    expect((await page.request.post('/api/'+review+'/publish',{headers,data:{revision:reopened.revision}})).status()).toBe(409);
+    await approve();
+    await mutate(page,headers,review+'/publish',{revision:(await details()).revision});
+    await page.reload();
+    await page.getByRole('button',{name:'Edit article'}).click();
+    await page.getByLabel('Headline',{exact:true}).fill('Harbour news corrected');
+    await page.getByLabel('Change note').fill('Correct the public headline.');
+    await page.getByRole('button',{name:'Preview changes'}).click();
+    await expect(page.getByRole('button',{name:'Publish changes'})).toBeVisible();
+    expect((await read()).title).toBe(edited.title);
+    await page.getByRole('button',{name:'Publish changes'}).click();
+    await expect(page.getByRole('button',{name:'Edit article'})).toBeEnabled();
+    const final=await read();
+    expect(final.status).toBe('Published');expect(final.versions).toHaveLength(3);
+    expect((await details()).versions[0].snapshot.content.title).toBe('Harbour news corrected');
+    expect((await details()).versions[2].snapshot.content.title).toBe(edited.title);
+    await pub.goto('/press-releases/'+final.slug);
+    await expect(pub.getByRole('heading',{level:1})).toHaveText('Harbour news corrected');
+    await database(async db=>{
+      const events=await db.query('SELECT * FROM audit_event WHERE object=$1 AND action=$2',[draft.id,'article_correction_published']);
+      expect(events.rows.length).toBe(1);
+    });
+    const stranger=await actor(pub,origin);
+    await mutate(pub,stranger.headers,'client/start',{name:'Another company',acceptTerms:true});
+    expect((await pub.request.get('/api/'+release)).status()).toBe(404);
+    expect((await pub.request.get('/api/'+article)).status()).toBe(403);
+    expect((await pub.request.patch('/api/'+article,{headers:stranger.headers,data:correction})).status()).toBe(403);
+    await pub.goto('/publisher/releases');
+    await expect(pub.getByText('No releases match these filters.')).toBeVisible();
+  }finally{await other.close();}
+});

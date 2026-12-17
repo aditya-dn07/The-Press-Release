@@ -61,7 +61,7 @@ for (const args of batches) {
   const suite = await fixtures.fixture(origin);
   try {
     await fixtures.seedVisibilityEdges(suite.db);
-    const owner = args.includes('owner-login.spec.ts') ? await suite.passwordOnlyOwner() : null;
+    const owner = args.some(arg=>['owner-login.spec.ts','publisher-admin.spec.ts'].includes(arg)) ? await suite.passwordOnlyOwner() : null;
     const db = suite.db.connectionParameters;
     const databaseUrl = new URL(
       "postgresql://127.0.0.1:" + db.port + "/" + db.database,

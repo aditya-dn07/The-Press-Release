@@ -1,0 +1,59 @@
+.directory {display:grid;gap:20px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.directory .panel {margin-block:0}
+.directory .panel .heading p,.directory .wide p {font-size:14px;line-height:1.65}
+.directory .panel .heading button[type=button][aria-expanded=false] {background:#0051df;color:white;border-color:#0051df;font-size:14px}
+.directory .panel .heading button[type=button][aria-expanded=false]:is(:hover,:focus-visible) {background:#003eac;border-color:#003eac;color:white}
+.directory .panel .create .wide button,.directory .panel .filters button,.directory .panel .pager button {font-size:14px;min-height:44px}
+.panel {min-width:0;padding:clamp(18px,2.1vw,32px);background:#fff;border:1px solid #dce4f1;border-radius:14px;box-shadow:0 4px 14px #102b5004;overflow-wrap:anywhere}
+.heading,.pager {display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px}
+.heading {justify-content:space-between}
+.directory .panel h2,.directory .panel h3 {margin:0;line-height:1.32}
+.directory .panel h2 {font-size:clamp(20px,2vw,26px)}
+.directory .panel h3 {font-size:17px}
+.directory .heading p {margin:6px 0 0}
+.directory .meta,.directory .email {display:block;font-size:13px;color:#526480;line-height:1.65;margin-top:5px}
+.directory .email {margin-top:1px}
+.directory a {font-size:14px;font-weight:600;text-decoration:none;color:#154eb7}
+.directory a:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:4px;color:#092952}
+.directory .panel .row h3 a {font:inherit;color:inherit}
+.directory .panel .row h3 a:hover {text-decoration:underline}
+.directory .subLink {display:inline-block;font-size:13px;margin-top:8px}
+.directory .action {display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#eff4ff;border:1px solid #d7e4fc;color:#184897;border-radius:8px;min-height:44px;padding:9px 14px;white-space:nowrap}
+.directory .action:is(:hover,:focus-visible) {color:white;background:#153d83;text-decoration:none}
+.directory .filters,.directory .create {display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.65fr) auto auto;gap:16px;align-items:end;margin:22px 0 16px;padding:18px;background:#f5f8fc;border-radius:10px;border:1px solid #e0e8f4}
+.directory .filters>a {padding:13px 0}
+.directory .create {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.directory .create label,.directory .filters label {display:grid;gap:8px;min-width:0;font-size:14px;font-weight:600;color:#2e4363}
+.directory .panel input,.directory .panel select,.directory .panel textarea {font-size:15px;font-weight:400;min-height:46px;line-height:1.6;width:100%;min-width:0;color:#172846;border-radius:8px;background-color:#fff;border:1px solid #91a4c3;padding:10px 14px}
+.directory .panel select {padding-right:38px}
+.directory .panel textarea {resize:vertical}
+.directory .panel textarea[name=body]{min-height:330px}
+.directory .panel :global(.auth-password-control) input {padding-right:55px}
+.directory .panel :global(.auth-password-control) button[type=button] {padding:0;background:#fff;color:#172846}
+.directory .panel :global(.auth-password-control) button[type=button]:is(:hover,:focus-visible) {color:#122c5f;background:#dbe8ff}
+.directory .wide {grid-column:1/-1}
+.directory .wide p {margin:0 0 15px}
+.directory .row {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.72fr) auto;gap:16px;align-items:center;padding:22px 0;border-bottom:1px solid #e0e7f1;font-size:14px}
+.directory .row>* {min-width:0}
+.directory .row:last-child {border-bottom:none;padding-bottom:4px}
+.directory .row :global(.status-chip){white-space:normal;overflow-wrap:anywhere}
+.directory .row details {padding:0;border:0;margin:6px 0 0}
+.directory .row summary {font-size:13px;min-height:26px;color:#154eb7}
+.directory .pager {font-size:14px}
+.results+.pager {padding-top:18px;border-top:1px solid #e0e7f1;margin-top:20px}
+.directory .copy {max-width:78ch;margin:26px 0;font-size:16px}
+.directory .panel .copy h2 {margin:24px 0 12px;font-size:clamp(24px,2.5vw,34px)}
+.directory .copy p {font-size:16px;color:#293d59;line-height:1.8;margin:14px 0}
+.confirm,.feedback {padding:20px;border-radius:10px;background:#eff5ff;margin-top:20px}
+@media(max-width:1150px) {
+  .directory .row {grid-template-columns:1fr 1fr;align-items:start}
+  .directory .action {justify-self:start}
+}
+@media(max-width:760px) {
+  .directory .filters,.directory .create {grid-template-columns:minmax(0,1fr);padding:14px}
+  .directory .filters>a {padding:4px 0}
+  .directory .row {grid-template-columns:minmax(0,1fr);gap:13px}
+  .directory .panel input,.directory .panel select,.directory .panel textarea {font-size:16px}
+  .directory .action {width:100%}
+  .directory .pager {gap:12px}
+}

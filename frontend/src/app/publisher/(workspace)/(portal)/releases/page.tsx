@@ -7,6 +7,6 @@ export default async function Page({
   const input = await searchParams;
   const q = new URLSearchParams();
   for (const key of ["q", "status", "page"])
-    if (typeof input[key] === "string") q.set(key, input[key]);
-  return <ReleaseList query={q.toString()} />;
+    if (typeof input[key] === "string" && input[key]) q.set(key, input[key]);
+  return <ReleaseList key={q.toString()} query={q.toString()} />;
 }

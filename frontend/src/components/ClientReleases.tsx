@@ -36,12 +36,16 @@ export function NewRelease() {
     </section>
   );
 }
-export function ReleaseList({ query }: { query: string }) {
-  const [data, setData] = useState<{ items: Draft[]; next: string | null }>(),
+type ListRow = Pick<Draft,"id"|"title"|"slug"|"status"> & {updatedAt:string};
+export function ReleaseList({ query,preview=false }: { query: string;preview?:boolean }) {
+  const filters=new URLSearchParams(query);
+  const paginated=filters.has("page");
+  filters.delete("page");
+  const [data, setData] = useState<{ items: ListRow[]; next: string | null }>(),
     [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    void request<{ items: Draft[]; next: string | null }>(
+    void request<{ items: ListRow[]; next: string | null }>(
       "client/releases" + (query ? "?" + query : ""),
     )
       .then((d) => {
@@ -55,26 +59,27 @@ export function ReleaseList({ query }: { query: string }) {
     };
   }, [query]);
   return (
-    <section>
+    <section className="publisher-library">
+      {preview?<h3>Latest articles</h3>:<>
       <h2>Organisation releases</h2>
       <p>
         <Link prefetch={false} href="/publisher/releases/new">
           New release
         </Link>
       </p>
-      <form action="/publisher/releases">
+      <form action="/publisher/releases" className="publisher-filters">
         <label>
           Headline search
           <input
-            name="q"
-            defaultValue={new URLSearchParams(query).get("q") ?? ""}
+            name="q" maxLength={150}
+            defaultValue={filters.get("q") ?? ""}
           />
         </label>
         <label>
           Status filter
           <select
             name="status"
-            defaultValue={new URLSearchParams(query).get("status") ?? ""}
+            defaultValue={filters.get("status") ?? ""}
           >
             <option value="">All statuses</option>
             {statuses.map((s) => (
@@ -85,25 +90,36 @@ export function ReleaseList({ query }: { query: string }) {
           </select>
         </label>
         <button>Filter releases</button>
-      </form>
+        <Link href="/publisher/releases">Reset</Link>
+      </form></>}
       {error ? (
         <p role="alert">{error}</p>
       ) : !data ? (
         <p role="status">Loading releases…</p>
       ) : (
         <>
-          {!data.items.length && <p>No releases match these filters.</p>}
-          <ul>
-            {data.items.map((r) => (
+          {!data.items.length && <p>{preview?"Your articles will appear here when you create a draft.":"No releases match these filters."}</p>}
+          <ul className="publisher-list">
+            {(preview?data.items.slice(0,5):data.items).map((r) => (
               <li key={r.id}>
+                <div>
                 <Link prefetch={false} href={"/publisher/releases/" + r.id}>
                   {r.title || "Untitled release"}
-                </Link>{" "}
-                · {statusLabel[r.status]}
+                </Link>
+                <small>Updated <ReleaseDate value={r.updatedAt}/></small>
+                </div>
+                <span className="status-chip">{statusLabel[r.status].replace("/"," / ")}</span>
+                <div className="publisher-tools">
+                  <Link prefetch={false} href={"/publisher/releases/"+r.id+"/preview"}>Read</Link>
+                  {editable(r.status)&&<Link prefetch={false} href={"/publisher/releases/"+r.id+"/edit"}>Edit</Link>}
+                  {r.status==="Published"&&<Link href={"/press-releases/"+r.slug}>View live</Link>}
+                  <Link prefetch={false} href={"/publisher/releases/"+r.id}>Details</Link>
+                </div>
               </li>
             ))}
           </ul>
-          {data.next && (
+          {!preview&&paginated&&<p><Link href={"/publisher/releases?"+filters}>First page</Link></p>}
+          {!preview&&data.next && (
             <Link
               prefetch={false}
               href={

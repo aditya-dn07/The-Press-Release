@@ -13,7 +13,7 @@ export default async function Page({
   const [r, media] = await Promise.all([releaseData(id), releaseMediaData(id)]);
   return (
     <section>
-      <p role="note">Preview - not published</p>
+      <p role="note">{r.status === "Published" ? "Published article" : "Preview - not published"}</p>
       <h2>{r.title || "Untitled release"}</h2>
       <p>{r.company}</p>
       <ArticleContent

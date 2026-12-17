@@ -15,6 +15,14 @@
 
 The staff form uses a separate backend endpoint. Verified Reader accounts cannot sign in through it. At the owner's explicit request, the configured environment-managed Administrator can use password-only access. The serving API must have `ADMIN_ENV_ENABLED=true`, `ADMIN_REQUIRE_MFA=false` and the matching `ADMIN_EMAIL`. An active Administrator grant must already exist when the password session is created. The session remains honestly labelled `assuranceLevel=password`, with no fabricated MFA timestamp. Other staff keep their MFA requirement. Public registration still verifies email.
 
+## Direct publisher access
+
+1. In the administrator sidebar open **Publishers** and choose **Add publisher**.
+2. Enter the organisation, owner name, email address and a unique password of at least 12 characters. Confirm the email with the owner before granting access.
+3. Select **Create publisher**. A new account and verified organisation are created together. No verification message is sent. Share the password privately and direct the owner to `/publisher/login`. Existing accounts cannot be overwritten.
+4. Use **View articles** to see that organisation’s drafts, submissions and published articles. The publisher sees their own organisation’s list at `/publisher/releases`.
+5. To correct a story, choose **Read & edit**, then **Edit article**. Add a change note and preview the result. **Publish changes** updates a published article at its existing URL. Approved or scheduled stories return to review on save.
+
 ## Live verification on 16 December 2026
 
 - Commit `aef101c` is deployed on Vercel and Render. Public sign-in, registration, staff sign-in and API readiness return 200.
