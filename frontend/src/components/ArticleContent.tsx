@@ -53,7 +53,9 @@ export default function ArticleContent({
       )}
       <p className="press-intro">{summary}</p>
       <div dangerouslySetInnerHTML={{ __html: renderBody(body ?? "") }} />
-      {media?.images.filter((i) => !i.hero).map((i) => figure(i))}
+      {media?.images.some(i=>!i.hero)&&<section className="story-gallery" aria-label="Media gallery">
+        {media.images.filter(i=>!i.hero).map(i=>figure(i))}
+      </section>}
       {media?.videoUrl && (
         <p>
           <a href={media.videoUrl} rel="nofollow noopener noreferrer">

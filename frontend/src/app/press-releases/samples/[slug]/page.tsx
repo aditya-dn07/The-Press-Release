@@ -3,20 +3,22 @@ import {notFound} from 'next/navigation';
 import ArticleContent from '@/components/ArticleContent';
 import PublicPage from '@/components/PublicPage';
 import SampleReleases from '@/components/SampleReleases';
-import {sampleRelease, sampleReleases} from '@/lib/sample-releases';
+import {sampleRelease} from '@/lib/sample-releases';
+import {api} from '@/lib/public-api';
 import {meta} from '@/lib/seo';
 
 type Props = {params: Promise<{slug: string}>};
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return sampleReleases.map(article => ({slug: article.slug}));
+async function checkEdition(){
+  if(!(await api<{demo:boolean}>('edition')).demo)notFound();
 }
 export async function generateMetadata({params}: Props) {
+  await checkEdition();
   const article = sampleRelease((await params).slug);
   if (!article) notFound();
   return meta('/press-releases/samples/' + article.slug, 'Sample: ' + article.title, article.summary, true, true);
 }
 export default async function SampleArticle({params}: Props) {
+  await checkEdition();
   const article = sampleRelease((await params).slug);
   if (!article) notFound();
   return <PublicPage title={'Sample: ' + article.title}>

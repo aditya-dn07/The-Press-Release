@@ -74,11 +74,15 @@ it('combines indexed keyword, taxonomy, date and featured filters and validates 
     expect((await get('releases?q='+word)).items.length).toBeGreaterThan(0);
   }
   for(const term of ["trial' ; --","<unknown> & %","$1 OR imaginary"]) expect((await get('releases?q='+encodeURIComponent(term))).items).toEqual([]);
-  for(const query of ['limit=51','limit=0','page=oops','from=2026-02-30','q='+'a'.repeat(161)])expect((await fetch(f.base+'/public/releases?'+query)).status).toBe(400);
+  for(const query of ['sort=random','limit=51','limit=0','page=oops','from=2026-02-30','q='+'a'.repeat(161)])expect((await fetch(f.base+'/public/releases?'+query)).status).toBe(400);
   expect((await get('featured?limit=50')).items).toHaveLength(5);
 });
 it('traverses tied publication times in both directions with no duplicates or gaps',async()=>{
   const all=(await get('releases?limit=50')).items.map(r=>r.slug);
+  const first=await get('releases?sort=oldest&limit=5');
+  expect(first.items.map(row=>row.slug)).toEqual([...all].reverse().slice(0,5));
+  const second=await get('releases?sort=oldest&limit=5&page='+first.next);
+  expect((await get('releases?sort=oldest&limit=5&page='+second.previous)).items).toEqual(first.items);
   const pages=[];let cursor=null;
   do{const page=await get('releases?limit=5'+(cursor?'&page='+cursor:''));pages.push(page);cursor=page.next;}while(cursor);
   expect(pages.flatMap(p=>p.items.map(r=>r.slug))).toEqual(all);expect(new Set(all).size).toBe(36);

@@ -113,3 +113,18 @@ test("axe WCAG A/AA smoke across public templates",async({page})=>{
   }
   expect(findings).toEqual([]);
 });
+
+test("highlights search matches, retains sort and shows sharing and newsroom information",async({page})=>{
+  await page.goto('/press-releases?q=estuaries');
+  await expect(page.locator('.press-card mark').first()).toHaveText(/estuaries/i);
+  await page.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('oldest');
+  await page.getByRole('button',{name:'Apply filters'}).click();
+  await expect(page).toHaveURL(/sort=oldest/);
+  await page.locator('a[data-release]').first().click();
+  await expect(page.getByText('Published by',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Share release'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Print',exact:true})).toBeVisible();
+  await page.emulateMedia({media:'print'});
+  await expect(page.locator('.story-tools')).toBeHidden();
+  await expect(page.locator('article.story')).toBeVisible();
+});

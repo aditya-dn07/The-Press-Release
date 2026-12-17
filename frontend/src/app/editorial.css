@@ -314,3 +314,24 @@ details[open]>summary::after {transform:translateY(-50%) rotate(180deg)}
 .public-trail a{flex-shrink:0;color:#164963;text-decoration:underline;text-underline-offset:3px}
 .public-trail a::after{content:"/";display:inline-block;margin-left:10px;color:#627887}
 .public-trail span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.published-by,.story-tools,.story-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.published-by,.story-tools{justify-content:space-between;padding-block:15px;border-top:1px solid #d3dde5}
+.published-by span{display:block;font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:#465965}
+.published-by a,.published-by strong{font-size:1.1rem;font-weight:700;color:#163954;overflow-wrap:anywhere}
+.published-by time,.story-actions span{font-size:.87rem;color:#455e6a}
+.story-actions :is(button,a){display:inline-flex;align-items:center;font-size:.86rem;font-weight:600;color:#113f54;background:white;border:1px solid #8096a3;min-height:44px;padding:8px 14px;border-radius:7px;text-decoration:none}
+.story-actions :is(button,a):hover{color:white;background:#113f54}
+.story-actions input{min-width:0;max-width:100%}
+.story-gallery{display:grid;gap:1.2rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))}
+.story-gallery figure{margin:0}
+.story-gallery .release-image{object-fit:contain}
+.card-copy mark{background:#ffeaad;color:#162939}
+.press-main .archive-filters label{min-width:0}
+.press-main .archive-filters select{min-width:0}
+@media(max-width:520px){.press-main .archive-filters{padding:1rem}.archive-filters label{flex-basis:100%}.public-trail{font-size:.78rem;gap:6px}.story-actions{gap:7px}}
+@media print{
+  .mast,.mast-utility,.press-footer,.story-tools,.public-trail,.related-releases,.skip-link,.site-notice,.story-art{display:none!important}
+  .press-main,.press-main .story{max-width:100%;width:100%;margin:0;padding:0}
+  .press-main .page-heading h1{font-size:24pt}
+  .story figure,.published-by{break-inside:avoid}
+}

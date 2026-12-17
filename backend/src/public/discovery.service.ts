@@ -52,10 +52,11 @@ export class DiscoveryService {
   async list(input: unknown, scope: Prisma.Sql = sql`true`) {
     const f = parseFilters(input);
     const backwards = f.cursor?.[0] === "prev";
-    const order = backwards ? sql`ASC` : sql`DESC`;
-    const priority=f.featured==="true"?sql`-v."featureRank"`:sql`0::int`;
+    const ascending = backwards !== (f.sort==='oldest');
+    const order = ascending ? sql`ASC` : sql`DESC`;
+    const priority=f.featured==="true"&&!f.sort?sql`-v."featureRank"`:sql`0::int`;
     const bound = f.cursor
-      ? sql`AND (${priority},v."publishedAt",v.id) ${backwards ? sql`>` : sql`<`} (${f.cursor[3]??0}::int,${f.cursor[1]}::timestamptz,${f.cursor[2]}::uuid)`
+      ? sql`AND (${priority},v."publishedAt",v.id) ${ascending ? sql`>` : sql`<`} (${f.cursor[3]??0}::int,${f.cursor[1]}::timestamptz,${f.cursor[2]}::uuid)`
       : Prisma.empty;
     const rows = await this.db.$queryRaw<
       Row[]

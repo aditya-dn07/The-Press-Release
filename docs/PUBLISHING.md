@@ -2,44 +2,46 @@
 
 ## Evidence and scope
 
+The backend and UI columns describe the baseline. The final column identifies the implementation and any remaining limits. “Done” describes the code path. Verification coverage and exceptions are recorded separately.
+
 Baseline f644c91, 17 December 2026. Checked the Nest registration in backend/src/app.module.ts, controllers, services and schema against frontend/src/app route entry points, components, proxy and tests. Earlier inventory tables refer to older revisions. Client URLs redirect to the publisher workspace. Names below are under backend/src and frontend/src/components unless a path is given. Done in the baseline means the operation exists in code. See STATUS.md for checks actually run.
 
-| Feature | Backend exists? | UI exists? | Status before | Plan |
-|---|---|---|---|---|
-| A. Sidebar, responsive navigation, search, identity, breadcrumbs, headers | editorial/context | AdminShell, no account menu | Partial | M1 group links, add user menu, role, real crumbs and primary actions |
-| A. Server table, sorting, pagination, filter/search, visibility, selection | editorial/queue, paged without sort | ReviewQueue, AdminDirectory | Partial | M1 shared controlled table and queue sort |
-| A. Validated fields, modal, typed confirmation, drawer, tabs, toast, badge, empty, skeleton | n/a | scattered labels, status-chip, native confirms, loading.tsx | Partial | M1 shared components, apply as workflows change |
-| A. Error, loading, empty and success, focus, keyboard, 360px, AA | bounded reads and errors | app/admin/error.tsx, admin.css, individual feedback | Partial | M1–7 responsive and axe checks |
-| A. Dashboard counts, activity, SLA and shortcuts | editorial.service dashboard scoped submissions | AdminOverview | Partial | M3 add ageing, pending organisations, registrations and activity |
-| B. Industry, region, city, category (Topic), tag CRUD, parent, unique slug, description, image, SEO, order, visibility, counts | admin.service taxonomy, taxonomyWrite/Delete | AdminPanel forms | Partial | M2 extend existing five models and operations, keep protected deletion |
-| B. Merge, deactivate, reorder and URL redirects | no | no | Missing | M2 transactional merges and aliases, flag URL edits |
-| B. Public directories, filters, feed, sitemap, editor options, immutable references | public/discovery, releases, reader, client | Archive, Directory, feeds, homepage fallback lists | Partial | M2 active data and snapshot policy, remove lists |
-| B. 1–3 industries, region/city, optional tags | releases/contracts and release.service | ReleaseEditor | Done | M2 retain limits, add managed tag choices |
-| C. Search and status, publisher, industry, location, date, reviewer, bulk | editorial.service queue and publisher-admin.service articles | ReviewQueue and AdminDirectory | Partial | M3 add filters and bulk operations with scope checks |
-| C. Full versions, diff and preview | editorial.service detail | admin/releases/[id], adjacent comparison, ArticleContent | Partial | M3 arbitrary versions and marked differences |
-| C. Decisions, notes, assignment, checklist, reasons | editorial.service decide, assign | ReviewActions without templates | Partial | M3 templates and review guidance |
-| C. Publish, schedule, cancel, withdraw with reason, feature | publishing/publication.service, worker, admin.service | ReviewActions | Done | M3 retain eligibility, extend curation and regression |
-| C. Rich formatting, counter, hints and autosave | releases/format allowlist, revision checks | ReleaseEditor plain text, counter, 1.8s save | Partial | M3 toolbar and readability using safe blocks |
-| D. Organisation search/filter, member and release lists, verification queue, suspension and newsroom | publisher-admin, organisations, client/decision | Publishers directory, AdminPanel verification | Partial | M4 linked detail and actionable queue |
-| D. Reader/publisher account search, session summary, suspension, resend, roles | admin.service exact email, status, auth | Readers, Publishers | Partial | M4 reason-gated operations, private reading history excluded |
-| E. Staff invite, acceptance, role, suspension, recovery, MFA | staff, auth/mfa, permissions | AdminPanel, StaffInvite, StaffMfa | Partial | M4 statuses, typed confirmation, step-up modal |
-| E. Role matrix | permissions/catalogue and scoped checks | partial controls | Partial | M4 render role matrix from grants |
-| F. Featured add/remove, order, dates and homepage sections | feature flag on Release only | ReviewActions, static app/page | Partial | M3 curation controls and time windows |
-| G. How it works, Why us, FAQs and categories, Editorial guidelines, Terms, Privacy, Pricing | EditorialDocument for guidelines | static pages plus versioned guidelines | Partial | M5 versioning, preview, publishing and FAQ ordering |
-| H. Packages, prices, member/storage/release limits, organisation overrides | Package, Entitlement, ensureLaunch, fixed policy | static pricing | Partial | M5 configurable limits, prices off by default |
-| I. Enquiry inbox, status and email reply | public/contact mail only | contact form | Missing | M6 document opt-in proposal and retention decision, preserve mail boundary |
-| I. Subscribers, consent date, CSV, unsubscribe | ReaderPreference and ConsentEvent | Reader opt-out, staff totals | Partial | M6 restricted audited operations |
-| J. Branding, social, footer, defaults, robots, sitemap, contact, banner | no settings API | static Header, Footer, seo, robots | Missing | M5 validated site settings |
-| J. SEO overrides, OG, Twitter, canonical, structured data, RSS and news sitemap | stored SEO omitted from public read | seo, feeds, Article schema | Partial | M2 term metadata, M5 release metadata and discovery |
-| K. Safe audit and filters by actor, action, entity and date | admin.service.audit paged | AdminPanel without filters | Partial | M6 filters and safe projection |
-| K. Published volume, top classifications, turnaround, CSV | owned receipt only | PublicationReport only | Missing | M6 separate aggregate report, preserve client report |
-| K. Mutation auditing | transaction events in existing services | audit viewer | Partial | M1–7 cover new writes |
-| L. Latest, Featured, Industry, Location, search, pages, sort, breadcrumbs | public/query cursor, filters, PostgreSQL text | Archive, ReleaseList | Partial | M7 sorting, highlights and empty results |
-| L. Related stories, sharing, print, publisher, gallery | discovery and media | ArticleContent, related, newsroom link | Partial | M7 article tools and attribution |
-| L. Skip links, 404, 500, consent, demo visibility | production demo guard | PublicPage, app/error, not-found, fictional fallback | Partial | M3/M7 remove production samples, check cookies and accessibility |
-| M. Strict validation, permissions, CSRF, Origin, rate limits, IDOR | SessionGuard, PermissionGuard, Zod and domain locks | same-origin proxy | Done | Reuse guards, test new operations on disposable fixtures |
-| M. Additive migrations, local seed and independent lockfiles | Prisma and seed-environment | independent installs | Done | Preserve existing migrations and operator data |
-| M. Unit, HTTP and Playwright coverage | Jest fixture | frontend/test | Partial | Verify each milestone, full regression and hand-test notes |
+| Feature | Backend exists? | UI exists? | Status before | Plan | After and evidence |
+|---|---|---|---|---| --- |
+| A. Sidebar, responsive navigation, search, identity, breadcrumbs, headers | editorial/context | AdminShell, no account menu | Partial | M1 group links, add user menu, role, real crumbs and primary actions | Done · AdminShell (M1) |
+| A. Server table, sorting, pagination, filter/search, visibility, selection | editorial/queue, paged without sort | ReviewQueue, AdminDirectory | Partial | M1 shared controlled table and queue sort | Done · ReviewQueue and DataTable (M1, M3) |
+| A. Validated fields, modal, typed confirmation, drawer, tabs, toast, badge, empty, skeleton | n/a | scattered labels, status-chip, native confirms, loading.tsx | Partial | M1 shared components, apply as workflows change | Done · AdminUI, Taxonomy and Assurance (M1, M4) |
+| A. Error, loading, empty and success, focus, keyboard, 360px, AA | bounded reads and errors | app/admin/error.tsx, admin.css, individual feedback | Partial | M1–7 responsive and axe checks | Partial · automated and manual samples, no conformance certification |
+| A. Dashboard counts, activity, SLA and shortcuts | editorial.service dashboard scoped submissions | AdminOverview | Partial | M3 add ageing, pending organisations, registrations and activity | Done · AdminOverview (M3), provisional age threshold |
+| B. Industry, region, city, category (Topic), tag CRUD, parent, unique slug, description, image, SEO, order, visibility, counts | admin.service taxonomy, taxonomyWrite/Delete | AdminPanel forms | Partial | M2 extend existing five models and operations, keep protected deletion | Done · Taxonomy with icons and region parent on city creation (M2) |
+| B. Merge, deactivate, reorder and URL redirects | no | no | Missing | M2 transactional merges and aliases, flag URL edits | Done · protected slug changes and permanent redirects (M2) |
+| B. Public directories, filters, feed, sitemap, editor options, immutable references | public/discovery, releases, reader, client | Archive, Directory, feeds, homepage fallback lists | Partial | M2 active data and snapshot policy, remove lists | Done · active live references with frozen versions (M2) |
+| B. 1–3 industries, region/city, optional tags | releases/contracts and release.service | ReleaseEditor | Done | M2 retain limits, add managed tag choices | Done · ReleaseEditor (M2) |
+| C. Search and status, publisher, industry, location, date, reviewer, bulk | editorial.service queue and publisher-admin.service articles | ReviewQueue and AdminDirectory | Partial | M3 add filters and bulk operations with scope checks | Done · status and classification filters, bulk featuring (M3) |
+| C. Full versions, diff and preview | editorial.service detail | admin/releases/[id], adjacent comparison, ArticleContent | Partial | M3 arbitrary versions and marked differences | Done · submitted version comparison and shared article renderer (M3) |
+| C. Decisions, notes, assignment, checklist, reasons | editorial.service decide, assign | ReviewActions without templates | Partial | M3 templates and review guidance | Done · ReviewActions and review history (M3) |
+| C. Publish, schedule, cancel, withdraw with reason, feature | publishing/publication.service, worker, admin.service | ReviewActions | Done | M3 retain eligibility, extend curation and regression | Done · editorial and worker integration checks (M3) |
+| C. Rich formatting, counter, hints and autosave | releases/format allowlist, revision checks | ReleaseEditor plain text, counter, 1.8s save | Partial | M3 toolbar and readability using safe blocks | Done · restricted Markdown toolbar with count and hint (M3) |
+| D. Organisation search/filter, member and release lists, verification queue, suspension and newsroom | publisher-admin, organisations, client/decision | Publishers directory, AdminPanel verification | Partial | M4 linked detail and actionable queue | Done · queue and organisation detail (M4) |
+| D. Reader/publisher account search, session summary, suspension, resend, roles | admin.service exact email, status, auth | Readers, Publishers | Partial | M4 reason-gated operations, private reading history excluded | Done · audited lookup and opt-in masked directory (M4) |
+| E. Staff invite, acceptance, role, suspension, recovery, MFA | staff, auth/mfa, permissions | AdminPanel, StaffInvite, StaffMfa | Partial | M4 statuses, typed confirmation, step-up modal | Done · AdminPanel, StaffInvite and Assurance (M4) |
+| E. Role matrix | permissions/catalogue and scoped checks | partial controls | Partial | M4 render role matrix from grants | Done · staff catalogue, server grants and scoped navigation (M4–6) |
+| F. Featured add/remove, order, dates and homepage sections | feature flag on Release only | ReviewActions, static app/page | Partial | M3 curation controls and time windows | Done · Curation and queue (M3) |
+| G. How it works, Why us, FAQs and categories, Editorial guidelines, Terms, Privacy, Pricing | EditorialDocument for guidelines | static pages plus versioned guidelines | Partial | M5 versioning, preview, publishing and FAQ ordering | Done · ContentDesk and public templates, gated legal and pricing copy (M5) |
+| H. Packages, prices, member/storage/release limits, organisation overrides | Package, Entitlement, ensureLaunch, fixed policy | static pricing | Partial | M5 configurable limits, prices off by default | Done · Packages and effectivePlan (M5), prices gated |
+| I. Enquiry inbox, status and email reply | public/contact mail only | contact form | Missing | M6 document opt-in proposal and retention decision, preserve mail boundary | Partial · local contact mail only, external email client (M6) |
+| I. Subscribers, consent date, CSV, unsubscribe | ReaderPreference and ConsentEvent | Reader opt-out, staff totals | Partial | M6 restricted audited operations | Done · verified consent, reasoned export and opt-out (M6) |
+| J. Branding, social, footer, defaults, robots, sitemap, contact, banner | no settings API | static Header, Footer, seo, robots | Missing | M5 validated site settings | Done · settings and public identity, local asset paths (M5) |
+| J. SEO overrides, OG, Twitter, canonical, structured data, RSS and news sitemap | stored SEO omitted from public read | seo, feeds, Article schema | Partial | M2 term metadata, M5 release metadata and discovery | Done · standard sitemap and RSS, separate news sitemap deferred (M5) |
+| K. Safe audit and filters by actor, action, entity and date | admin.service.audit paged | AdminPanel without filters | Partial | M6 filters and safe projection | Done · AdminPanel and filtered audit projection (M6) |
+| K. Published volume, top classifications, turnaround, CSV | owned receipt only | PublicationReport only | Missing | M6 separate aggregate report, preserve client report | Done · Operations, receipt and review aggregates (M6) |
+| K. Mutation auditing | transaction events in existing services | audit viewer | Partial | M1–7 cover new writes | Done · admin write paths record audit events (M1–6) |
+| L. Latest, Featured, Industry, Location, search, pages, sort, breadcrumbs | public/query cursor, filters, PostgreSQL text | Archive, ReleaseList | Partial | M7 sorting, highlights and empty results | Done · archive sort, classification suggestions, highlights and pagination (M7) |
+| L. Related stories, sharing, print, publisher, gallery | discovery and media | ArticleContent, related, newsroom link | Partial | M7 article tools and attribution | Done · ArticleActions, publication block and gallery (M7) |
+| L. Skip links, 404, 500, consent, demo visibility | production demo guard | PublicPage, app/error, not-found, fictional fallback | Partial | M3/M7 remove production samples, check cookies and accessibility | Done · existing notices and fallbacks, explicit sample visibility (M7) |
+| M. Strict validation, permissions, CSRF, Origin, rate limits, IDOR | SessionGuard, PermissionGuard, Zod and domain locks | same-origin proxy | Done | Reuse guards, test new operations on disposable fixtures | Done · guards and strict schemas, HTTP role and tenant tests |
+| M. Additive migrations, local seed and independent lockfiles | Prisma and seed-environment | independent installs | Done | Preserve existing migrations and operator data | Done · three additive migrations and local-only seed, no dependency changes |
+| M. Unit, HTTP and Playwright coverage | Jest fixture | frontend/test | Partial | Verify each milestone, full regression and hand-test notes | See regression evidence below and STATUS.md |
 
 ## Owner boundaries
 
@@ -67,8 +69,8 @@ npm.cmd --prefix frontend run test:smoke
 ### M1 — workspace
 
 ```powershell
-npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --debug
-npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=mobile
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --grep "environment owner" --debug
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=mobile --grep "environment owner"
 ```
 
 Step through the owner login in the disposable Inspector session. Open the account menu using Enter, close with Escape and check focus returns. Open the mobile navigation, select Review queue, search, filter and sort by Release, then hide Reviewer under Columns. Use Previous and Next with a full data set. Check zero results and Clear filters. In Taxonomy create a disposable term, cancel deletion, then verify that Confirm is disabled until its exact slug is entered. The server rejects used categories regardless of confirmation.
@@ -80,7 +82,7 @@ Migration 202612170022_managed_taxonomy extends the five existing tables. Existi
 Existing GET and POST /admin/taxonomy and DELETE /admin/taxonomy/:kind/:id are extended. PATCH /admin/taxonomy accepts up, down and merge. Public reads add GET /public/terms/:group/:slug, /public/categories and /public/tags. Category and tag pages and their feed.xml routes join the existing industry and location routes. Changes to a slug require TAXONOMY_SLUG_EDITS=true on the API, disabled by default. The proxy returns HTTP 301 for previous page and feed addresses, preserving the query. Aliases reserve old addresses. Hidden destinations give a 404 until reactivated.
 
 ```powershell
-npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --debug
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=desktop --grep "managed terms" --debug
 ```
 
 In /admin/taxonomy create two industries, check auto-generated slugs and counts, then use Details & merge for description, icon, visibility and SEO. Change order and compare /industries. Try merging one term into the other. Enter the source slug and check both the public page and its feed. Verify an unused third term can be deleted. Check classification step four on a disposable publisher draft. Inactive terms cannot be submitted.
@@ -130,3 +132,16 @@ npm.cmd --prefix backend run test:e2e -- --testPathPatterns=editorial-publicatio
 - /admin/reports and GET /admin/reports use inclusive Auckland dates and day, month or year grouping. Compare the CSV with receipt totals, publication-time industry and region names, and the first approve, changes or reject decision on each version. Withdrawals remain in historical figures. The publisher report remains separate.
 - In /reader/preferences opt in as a verified reader. In /admin/subscribers give a reason, find that address and export CSV. Type the address to confirm unsubscribe. Check preferences and audit. POST /admin/subscribers and /admin/subscribers/unsubscribe require fresh assurance, record access and omit individual reading interests. CSV generation quotes cells, neutralises formula prefixes and pages results. Simultaneous consent changes can affect multi-page exports. Recheck consent before any send. No marketing mail is sent.
 - Contact is email-only. ADMIN_CONTACT_INBOX=true on both services enables /admin/inbox for new contact-prefixed local outbox messages. POST /admin/inbox works only in development/test with local-outbox transport. The staff member enters a reason and verifies, opens a mail draft in their own email app, then marks the message replied or closed manually. No automatic sending. PostgreSQL stores an opaque audit reference and status, never the message or address. Earlier unprefixed messages, account notifications and credentials are excluded. Leave this off until approved. Proposed policy for owner review is to restrict access to designated administrators, review open items monthly and remove resolved local copies 30 days after closure subject to authorised holds. No purge is scheduled. A production mailbox integration, retention and suppression process need approval.
+
+### M7 — public regression
+
+```powershell
+npm.cmd --prefix frontend run test:smoke -- public-pages.spec.ts public-discovery.spec.ts --project=desktop
+npm.cmd --prefix frontend run test:smoke -- public-pages.spec.ts public-discovery.spec.ts --project=mobile
+npm.cmd --prefix frontend run test:smoke -- owner-login.spec.ts --project=mobile --grep "new administration pages" --debug
+```
+
+- Use /press-releases?q=estuaries in the demo fixture. Check the highlighted title, then sort oldest first and follow a card. Try a one-character typo in an active classification name, check the suggested filter when there are no matches and clear filters. Suggestions cover taxonomy terms only. The PostgreSQL full-text search still requires word matches.
+- Check /featured, location, industry, category and tag pages with filters. Default featured order preserves curation rank. Explicit date sorting uses the publication instant and ID in both cursor directions. Follow a newsroom, check related stories, try sharing and inspect print preview. On unsupported browsers use the clipboard or manual URL field. With demo visibility disabled fictional examples are hidden and sample routes return 404.
+- No new analytics, advertising or optional tracking cookies were introduced. Review any new tracking and the existing privacy copy before launch.
+- Run the complete verification commands above in order. Backend test scripts rebuild dist, which the browser fixture needs throughout its run. The full smoke runner gives each public viewport its own API budget and each private journey a fresh database. Failures keep a nonzero exit code while later independent journeys continue. Run one staff journey per manual invocation.

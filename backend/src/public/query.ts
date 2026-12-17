@@ -5,6 +5,7 @@ import { Prisma } from '../generated/prisma/client.js';
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(160);
 const filters = z.strictObject({
   q: z.string().trim().max(160).optional(), industry: slug.optional(), topic:slug.optional(),tag:slug.optional(), region: slug.optional(), city: slug.optional(),
+  sort:z.enum(['newest','oldest']).optional(),
   from: z.iso.date().optional(), to: z.iso.date().optional(), featured: z.enum(['true','false']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12), page: z.string().max(256).optional(),
 });

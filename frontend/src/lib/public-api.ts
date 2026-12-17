@@ -25,7 +25,7 @@ export class PublicApiError extends Error {
 }
 export function parameters(query: Query) {
   const p = new URLSearchParams();
-  for (const k of ["q","topic","tag","industry","region","city","from","to","featured","page"]) {
+  for (const k of ["sort","q","topic","tag","industry","region","city","from","to","featured","page"]) {
     const value = query[k];
     if (typeof value === "string" && value) p.set(k,value);
   }

@@ -20,11 +20,14 @@ const url = localSeedUrl();
 const db = new PrismaClient({ adapter: createAdapter(url) });
 try {
   await db.$transaction(async (tx) => {
-    await tx.region.createMany({
-      data: regions.map(([slug, name]) => ({ country: 'NZ', slug, name })),
-      skipDuplicates: true,
-    });
-    await tx.industry.createMany({ data: industries, skipDuplicates: true });
+    // Also used before the identity upgrade. Target only migration 1 columns
+    // and let the database apply defaults introduced by later migrations.
+    await tx.$executeRaw`INSERT INTO "Region" (country,slug,name)
+      SELECT 'NZ',item->>0,item->>1 FROM jsonb_array_elements(${JSON.stringify(regions)}::jsonb) item
+      ON CONFLICT (country,slug) DO NOTHING`;
+    await tx.$executeRaw`INSERT INTO "Industry" (slug,name)
+      SELECT item->>'slug',item->>'name' FROM jsonb_array_elements(${JSON.stringify(industries)}::jsonb) item
+      ON CONFLICT (slug) DO NOTHING`;
   });
 } finally {
   await db.$disconnect();

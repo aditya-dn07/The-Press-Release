@@ -95,3 +95,7 @@
 .desk-report h2{font-size:1.08rem;font-weight:700;margin:0 0 16px}
 .desk-report .admin-form-card>div{display:grid;grid-template-columns:1fr auto;gap:4px;margin-block:12px}
 .desk-report meter{width:100%;grid-column:1/-1;height:12px;accent-color:#0a6b57}
+.admin-shell .admin-panel p a{color:#124d67;text-decoration:underline;text-underline-offset:.17em}
+.admin-shell .admin-main .admin-panel .contact-fields.admin-form-card>p:not(.admin-error),
+.admin-shell .admin-main .desk-report .admin-form-card p,
+.admin-shell .admin-main .admin-panel [role=tabpanel]>p{color:#364b60}

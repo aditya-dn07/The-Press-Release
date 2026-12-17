@@ -1,5 +1,6 @@
 import { permanentRedirect } from "next/navigation";
 import Breadcrumbs from '@/components/Breadcrumbs';
+import ArticleActions from "@/components/ArticleActions";
 import ArticleContent from "@/components/ArticleContent";
 import Link from "next/link";
 import { identity,meta, siteUrl } from "@/lib/seo";
@@ -86,17 +87,16 @@ export default async function Release({ params }: SlugProps) {
           }}
         />
         {release.isDemo && <DemoBadge />}
-        <p>
-          {release.newsroom ? (
-            <Link prefetch={false} href={"/newsroom/" + release.newsroom}>
-              {release.company}
-            </Link>
-          ) : (
-            release.company
-          )}{" "}
-          · <ReleaseDate value={release.publishedAt} />
-        </p>
-        <SaveButtons slugs={[release.slug]} />
+        <div className="published-by">
+          <div><span>Published by</span>
+            {release.newsroom?<Link prefetch={false} href={"/newsroom/"+release.newsroom}>{release.company}</Link>:<strong>{release.company}</strong>}
+          </div>
+          <ReleaseDate value={release.publishedAt} includeTime/>
+        </div>
+        <div className="story-tools">
+          <ArticleActions title={release.title} url={siteUrl("/press-releases/"+release.slug)}/>
+          <SaveButtons slugs={[release.slug]} />
+        </div>
         <ArticleContent
           title={release.title}
           summary={release.summary}
@@ -105,7 +105,7 @@ export default async function Release({ params }: SlugProps) {
         />
       </div>
       {related.items.length > 0 && (
-        <section>
+        <section className="related-releases">
           <h2 className="section-title">Related releases</h2>
           <Cards items={related.items} />
         </section>

@@ -69,6 +69,26 @@ test('environment owner signs in without codes, uses every admin tab and edits t
   await page.getByRole('button',{name:'Log out',exact:true}).click();await expect(page).toHaveURL('/admin/login');expect((await page.request.get('/api/me')).status()).toBe(401);
 });
 
+test('new administration pages fit the viewport and pass the accessibility checks',async({page},info)=>{
+  test.setTimeout(120000);
+  await page.goto('/admin/login');
+  await page.getByLabel('Email',{exact:true}).fill(process.env.OWNER_TEST_EMAIL!);
+  await page.getByLabel('Password',{exact:true}).fill(process.env.OWNER_TEST_PASSWORD!);
+  await page.getByRole('button',{name:'Log in',exact:true}).click();
+  await expect(page).toHaveURL('/admin');
+  for(const width of info.project.name==='desktop'?[1280,768]:[360,390]){
+    await page.setViewportSize({width,height:900});
+    for(const path of ['/admin/pages','/admin/packages','/admin/settings','/admin/subscribers','/admin/reports','/admin/curation']){
+      expect((await page.goto(path))?.status()).toBe(200);
+      await expect(page.getByRole('main').getByRole('heading',{level:1})).toBeVisible();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path+' at '+width).toBe(true);
+      const results=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+      expect(results.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),path+' at '+width).toEqual([]);
+      await page.screenshot({path:join(directory,path.slice(1).replaceAll('/','-')+'-'+width+'.png'),fullPage:true});
+    }
+  }
+});
+
 test('managed terms keep permanent page and feed redirects after a merge',async({page})=>{
   await page.goto('/admin/login');
   await page.getByLabel('Email',{exact:true}).fill(process.env.OWNER_TEST_EMAIL!);

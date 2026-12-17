@@ -12,7 +12,12 @@ import { SaveGroup, SaveButton } from "./ReaderButtons";
 export function DemoBadge() {
   return <span className="demo-badge">Demo content</span>;
 }
-export function Cards({ items }: { items: Card[] }) {
+function highlight(text:string,keyword:string){
+  if(!keyword)return text;
+  const words=new Set(keyword.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+  return text.split(/([\p{L}\p{N}]+)/u).map((part,index)=>words.has(part.toLowerCase())?<mark key={index}>{part}</mark>:part);
+}
+export function Cards({ items,keyword="" }: { items: Card[];keyword?:string }) {
   if (!items.length)
     return <p className="archive-empty">No releases match this selection.</p>;
   return (
@@ -36,7 +41,7 @@ export function Cards({ items }: { items: Card[] }) {
             )}
             <div className="card-copy">
               <p className="card-meta">
-                {r.company} · <ReleaseDate value={r.publishedAt} />
+                {highlight(r.company,keyword)} · <ReleaseDate value={r.publishedAt} />
               </p>
               <h2>
                 <Link
@@ -44,12 +49,12 @@ export function Cards({ items }: { items: Card[] }) {
                   href={"/press-releases/" + r.slug}
                   prefetch={false}
                 >
-                  {r.title}
+                  {highlight(r.title,keyword)}
                   <Pending />
                 </Link>
               </h2>
               {r.isDemo && <DemoBadge />}
-              {r.summary && <p>{r.summary}</p>}
+              {r.summary && <p>{highlight(r.summary,keyword)}</p>}
               <SaveButton slug={r.slug} />
             </div>
           </article>

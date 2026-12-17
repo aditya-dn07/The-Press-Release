@@ -25,6 +25,7 @@ function discoverBatches() {
       "public-discovery.spec.ts",
     ]),
     privateCases = [];
+  const publicProjects = new Set();
   let total = 0;
   function walk(node, parents = []) {
     const names =
@@ -34,7 +35,8 @@ function discoverBatches() {
     for (const spec of node.specs ?? [])
       for (const project of spec.tests) {
         total++;
-        if (!publicFiles.has(spec.file))
+        if (publicFiles.has(spec.file)) publicProjects.add(project.projectName);
+        else
           privateCases.push([
             spec.file,
             "--project=" + project.projectName,
@@ -52,7 +54,9 @@ function discoverBatches() {
       " discovered checks; independent private-journey fixtures; retries disabled.",
   );
   return [
-    ["public-pages.spec.ts", "public-discovery.spec.ts"],
+    // Each viewport runs the full public archive walk against its own API.
+    // A shared SSR socket would otherwise exhaust the real per-peer budget.
+    ...[...publicProjects].map(project=>[...publicFiles, "--project="+project]),
     ...privateCases,
   ];
 }
@@ -91,7 +95,7 @@ for (const args of batches) {
     suite.check();
     if (code !== 0) {
       process.exitCode = code ?? 1;
-      break;
+      // Collect all independent failures without retrying or clearing the exit code.
     }
   } finally {
     await suite.close();
