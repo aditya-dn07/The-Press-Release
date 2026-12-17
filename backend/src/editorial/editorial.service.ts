@@ -56,7 +56,7 @@ export class EditorialService {
     if(f.status)where.status=f.status;
     if(f.q)where.OR=[{title:{contains:f.q,mode:'insensitive'}},{organisation:{name:{contains:f.q,mode:'insensitive'}}},{organisation:{memberships:{some:{revokedAt:null,user:{OR:[{name:{contains:f.q,mode:'insensitive'}},{email:{contains:f.q,mode:'insensitive'}}]}}}}}];
     const [items,total]=await this.db.$transaction([
-      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{updatedAt:'desc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true}}}}),
+      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{[f.sort]:f.direction},{id:f.direction}],select:{id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true}}}}),
       this.db.release.count({where}),
     ]);
     return {items,total,page:f.page,pages:Math.ceil(total/20)};

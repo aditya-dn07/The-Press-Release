@@ -206,11 +206,14 @@ test("Administrator creates and edits taxonomy, publishes guidance and suspends 
     await page.reload();
     await expect(category).toHaveValue("QA category updated");
     await page.locator('details').filter({has:category}).locator('summary').click();
-    page.once('dialog',dialog=>void dialog.dismiss());
     await page.getByRole('button',{name:'Delete category QA category updated',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Cancel'}).click();
     await expect(category).toHaveCount(1);
-    page.once('dialog',dialog=>void dialog.accept());
     await page.getByRole('button',{name:'Delete category QA category updated',exact:true}).click();
+    const confirm=page.getByRole('dialog').getByRole('button',{name:'Confirm',exact:true});
+    await expect(confirm).toBeDisabled();
+    await page.getByRole('dialog').getByRole('textbox').fill(slug);
+    await confirm.click();
     await expect(category).toHaveCount(0);
     await page.goto("/admin/guidelines");
     const guidance = "Check facts, attribution, image rights and organisation authority before publication.";

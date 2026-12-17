@@ -1,5 +1,11 @@
 # Local verification status
 
+## M1 — admin shell and shared controls, 17 December 2026
+
+See [publishing register](PUBLISHING.md) for the baseline gap table and local commands. Grouped existing navigation, account menu, page actions and keyboard support. The review queue uses a reusable table with server sorting, filters, search, columns and paging. Added field, badge, overlay, tab, skeleton and feedback components. Category deletion requires the exact slug. Bulk operations follow in M3.
+
+Both apps passed lint, typecheck and build. Backend passed 158 unit and 160 integration tests (22 suites, 416.489s), using disposable fixtures. The sandbox blocked child-process tests on first attempt. After normal child process access, all passed. Frontend owner-login.spec.ts passed desktop and mobile independently, plus the desktop Administrator taxonomy/guidance/account journey in account-admin.spec.ts. Running both owner projects in a single fixture exhausted its shared quota. No limits changed. Axe caught a mismatched account label, fixed and rerun. Inspected OS temp tpr-owner-password-20261216/admin-1280.png and admin-360.png for sidebar, mobile search, dashboard grid and complete filter labels. Full browser regression reserved for M7.
+
 ## Admin operations audit — 17 December 2026
 
 Production follow-up on 8e2c6f3 confirmed owner sign-in without a verification code, all eight owner tabs on desktop and mobile, the Security redirect and logout protection. One approved QA tag was created, renamed and deleted. The taxonomy count returned to zero after reload and all three events appeared in Audit log.

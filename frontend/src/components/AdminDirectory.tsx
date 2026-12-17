@@ -82,7 +82,7 @@ export default async function AdminDirectory({view,filters}:{view:"publishers"|"
   const data=await staffRead<Results>(view+(query.size?"?"+query:""));
   const pageUrl=(n:number)=>{const p=new URLSearchParams(query);p.set("page",String(n));return base+"?"+p;};
   return <div className={styles.directory}>
-    {directory&&<AddPublisher/>}
+    {directory&&<div id="new-publisher"><AddPublisher/></div>}
     <section className={styles.panel}>
       <div className={styles.heading}>
         <div><h2>{directory?"Publisher directory":data.organisation?.name||"All articles"}</h2>

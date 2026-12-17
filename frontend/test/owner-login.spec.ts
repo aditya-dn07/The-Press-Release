@@ -13,7 +13,7 @@ test('environment owner signs in without codes, uses every admin tab and edits t
   await page.goto('/admin/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL('/admin');
   const me=await (await page.request.get('/api/me')).json();expect(me.session).toMatchObject({restricted:false,assuranceLevel:'password',mfaVerifiedAt:null,passwordOnlyAdmin:true});
-  for(const width of info.project.name==='desktop'?[1280,768]:[390]){
+  for(const width of info.project.name==='desktop'?[1280,768]:[360,390]){
     await page.setViewportSize({width,height:900});
     const paths=width===768?['/admin','/admin/staff']:['/admin','/admin/review','/admin/organisations','/admin/taxonomy','/admin/guidelines','/admin/readers','/admin/staff','/admin/audit'];
     for(const path of paths){
@@ -21,6 +21,20 @@ test('environment owner signs in without codes, uses every admin tab and edits t
       await expect(page.getByText('Loading…',{exact:true})).toHaveCount(0);await expect(page.getByText('Loading queue…',{exact:true})).toHaveCount(0);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       await expect(page.getByRole('button',{name:'Set up authenticator',exact:true})).toHaveCount(0);
       await expect(page.getByRole('complementary').getByRole('link',{name:'Security',exact:true})).toHaveCount(0);
+      if(path==='/admin/review'){
+        const menu=page.locator('.desk-account summary');
+        await menu.click();await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+        await menu.press('Escape');await expect(menu).toBeFocused();
+        await page.getByText('Columns',{exact:true}).click();
+        await page.getByRole('checkbox',{name:'Reviewer',exact:true}).uncheck();
+        await expect(page.locator('td[data-label="Reviewer"]')).toHaveCount(0);
+        await page.getByText('Columns',{exact:true}).click();
+        const sorted=page.waitForResponse(r=>r.url().includes('admin/releases?sort=title&direction=asc')&&r.ok());
+        if(width>600)await page.locator('th').getByRole('button',{name:/Release/}).click();
+        else await page.getByLabel('Order by').selectOption('title:asc');
+        await sorted;
+        await expect(page.locator('td[data-label="Release"]').first()).toBeVisible();
+      }
       if(path==='/admin/staff'){
         const owner=page.getByRole('article').filter({hasText:email});
         await expect(owner.getByRole('combobox',{name:'New role',exact:true})).toBeDisabled();
@@ -42,11 +56,14 @@ test('environment owner signs in without codes, uses every admin tab and edits t
   await page.locator('form').filter({has:category}).getByRole('button',{name:'Save category',exact:true}).click();await expect(page.getByRole('main').getByRole('status')).toContainText('server confirmed');
   await page.reload();await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveValue('Updated owner category');
   await page.locator('details').filter({has:page.getByLabel('Name for '+slug,{exact:true})}).locator('summary').click();
-  page.once('dialog',dialog=>void dialog.dismiss());
   await page.getByRole('button',{name:'Delete category Updated owner category',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button',{name:'Cancel'}).click();
   await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveCount(1);
-  page.once('dialog',dialog=>void dialog.accept());
   await page.getByRole('button',{name:'Delete category Updated owner category',exact:true}).click();
+    const confirm=page.getByRole('dialog').getByRole('button',{name:'Confirm',exact:true});
+    await expect(confirm).toBeDisabled();
+    await page.getByRole('dialog').getByRole('textbox').fill(slug);
+    await confirm.click();
   await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveCount(0);
   await page.reload();await expect(page.getByLabel('Name for '+slug,{exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Log out',exact:true}).click();await expect(page).toHaveURL('/admin/login');expect((await page.request.get('/api/me')).status()).toBe(401);

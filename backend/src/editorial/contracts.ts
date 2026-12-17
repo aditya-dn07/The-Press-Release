@@ -15,6 +15,8 @@ export const decisionInput = z.strictObject({
   comment: z.string().trim().max(2000).default(''), checklist: checklist.optional(),
 });
 export const queueInput = z.strictObject({
+  sort: z.enum(['updatedAt','title','status']).default('updatedAt'),
+  direction: z.enum(['asc','desc']).default('desc'),
   q: z.string().trim().max(160).default(''), status: z.enum(['Submitted','InReview','ChangesRequested','Resubmitted','Approved','Scheduled','Published','Rejected','Withdrawn']).optional(),
   page: z.coerce.number().int().min(1).max(10000).default(1),
 });

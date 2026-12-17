@@ -1,0 +1,61 @@
+.admin-shell .admin-main .desk-tools details{margin:0 0 0 auto;padding:0;border:none}
+.admin-shell .admin-main .desk-actions .admin-refresh{margin:0}
+.admin-shell .publisher-tools{margin-bottom:16px}
+.desk-mobile-sort{display:none}
+@media(max-width:600px){
+ .admin-shell .admin-main .admin-queue .archive-filters{grid-template-columns:1fr}
+ .admin-shell .admin-main .admin-queue .archive-filters>*{grid-column:1/-1}
+ .desk-tools .desk-mobile-sort{display:grid;gap:5px;flex-basis:100%;order:3}
+ .admin-shell .admin-main .admin-queue thead{display:none}
+}
+.desk-group{display:grid;gap:2px}
+.admin-shell .desk-group .admin-space-label{padding:18px 13px 6px;text-transform:uppercase}
+.admin-shell .desk-group a{padding-block:10px}
+.desk-account,.desk-tools details{position:relative}
+.desk-account summary,.desk-actions,.desk-tools,.desk-tabs,.desk-dialog>header{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.desk-account summary,.desk-tools summary{cursor:pointer;min-height:40px;list-style:none;color:#24467d;font-size:13px;font-weight:650}
+.desk-account summary{flex-wrap:nowrap;background:#edf3ff;border-radius:24px;padding:4px 11px 4px 4px}
+.desk-account summary svg{transform:rotate(90deg)}
+.desk-account summary .admin-avatar{background:#25467b;color:white;height:32px;width:32px}
+.desk-account>div,.desk-tools details>div{position:absolute;z-index:20;inset:calc(100% + 6px) 0 auto auto;width:230px;border-radius:12px;background:white;padding:16px;color:#182741;font-size:14px;overflow-wrap:anywhere;border:1px solid var(--admin-line);box-shadow:0 10px 32px #16264120}
+.desk-account[open]>div,.desk-tools details[open]>div{display:grid;gap:8px}
+.desk-account a,.desk-account button,.desk-tools label{display:flex;align-items:center;gap:8px;min-height:40px;color:#214c9f;background:white;border:0;padding:0;font:inherit}
+.desk-actions{justify-content:flex-end}
+.admin-shell .desk-primary{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#254fac;color:white;min-height:44px;padding:10px 17px;font-size:14px;font-weight:600}
+.admin-shell .desk-primary:hover{background:#193978}
+.desk-tools{padding:8px 22px;border-top:1px solid var(--admin-line);font-size:14px;color:#41536e}
+.desk-tools details{margin-left:auto}
+.desk-tools summary{line-height:40px;text-decoration:underline;text-underline-offset:3px}
+.admin-shell .admin-main .admin-queue .desk-sort{color:#344766;background:transparent;border:0;box-shadow:none;text-transform:inherit;letter-spacing:inherit;font:inherit;padding:0;min-height:32px}
+.admin-shell .admin-main .admin-queue .desk-sort:hover{background:#dce7fa;color:#15336e}
+.admin-shell .desk-dialog:not([open]){display:none}
+.admin-shell .desk-dialog .contact-fields{display:grid;gap:16px;margin-top:16px}
+.desk-dialog{margin:auto;max-width:calc(100vw - 28px);width:460px;max-height:90dvh;overflow:auto;border:0;border-radius:16px;padding:24px;color:#172338;background:white;box-shadow:0 20px 64px #0d254436;overflow-wrap:anywhere}
+.desk-dialog::backdrop{background:#0c1a32a8}
+.desk-dialog.desk-drawer{margin:0 0 0 auto;border-radius:0;width:600px;max-height:100dvh;height:100dvh}
+.desk-dialog>header{flex-wrap:nowrap;justify-content:space-between;margin-bottom:20px}
+.desk-dialog>header button{flex-shrink:0;min-width:42px}
+.desk-tabs{margin-block:16px;border-bottom:1px solid var(--admin-line)}
+.admin-shell .admin-main .desk-tabs button{color:#364563;background:white;border:0;border-radius:0;border-bottom:3px solid transparent}
+.admin-shell .admin-main .desk-tabs button[aria-selected=true]{color:#214c9f;border-color:currentColor}
+.desk-field{display:grid;gap:6px;color:#344563;font-size:14px}
+.desk-field [role=alert]{color:#97243e}
+.desk-skeleton{padding:22px;color:#465876}
+.desk-skeleton span{display:block;height:14px;background:#e7edf6;margin-block:12px;border-radius:4px}
+.desk-skeleton span:last-child{width:68%}
+.admin-shell :is(a,button,summary,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #215dc0;outline-offset:3px}
+.admin-sidebar :is(a,button):focus-visible{outline-color:#fff}
+@media(max-width:1280px){.admin-topbar .admin-website-link,.admin-topbar-divider{display:none}}
+@media(max-width:1100px){.admin-topbar .admin-secure{display:none}}
+@media(max-width:700px){
+ .admin-shell .admin-topbar{height:auto;padding-block:10px;flex-wrap:wrap}
+ .admin-shell .admin-topbar-search{display:flex;order:3;max-width:none;width:100%;flex-basis:100%}
+ .admin-shell .admin-page-heading{display:grid;gap:16px}
+ .admin-page-heading p{max-width:none}
+ .desk-actions{justify-content:flex-start}
+ .desk-account summary .desk-role{display:none}
+ .desk-tools{padding:8px 16px}
+ .desk-account summary{padding:4px}
+ .desk-account summary svg{display:none}
+ .admin-breadcrumb{overflow-wrap:anywhere}
+}
