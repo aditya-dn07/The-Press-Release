@@ -3,30 +3,35 @@ import {cache} from 'react';
 import {cookies} from 'next/headers';
 import {redirect,notFound} from 'next/navigation';
 import {apiOrigin} from './public-api';
-import {serverApiHeaders,serverApiSignal} from './server-api-headers';
+import {fetchServerRead,serverApiHeaders,serverApiSignal} from './server-api-headers';
+import {retryAfterMs} from './retry-after';
+
+export class StaffReadError extends Error {
+  constructor(readonly status: number, readonly retryAfter?: number) {super('Staff service temporarily unavailable');}
+}
 
 // Only share identical reads within one server render. Never cache staff data across users.
 const readStaff = cache(async (path: string) => {
   const endpoint = '/admin/' + path;
   const cookie = (await cookies()).toString();
-  const hosted = process.env.VERCEL === '1';
-  // One short attempt catches a stalled connection. Keep the second inside the
-  // 60-second function budget even when the API has to wake up.
-  for (const timeout of hosted ? [3500, 49000] : [8000]) {
-    const headers = await serverApiHeaders('GET', endpoint, {cookie});
+  const signal = serverApiSignal();
+  // Let the first request wake the host. Retry only when the transport or host
+  // actually fails, using the same deadline for both attempts.
+  for (let attempt = 0; attempt < 2 && !signal.aborted; attempt++) {
     try {
-      const res = await fetch(apiOrigin() + endpoint, {
-        headers, cache:'no-store', redirect:'error',
-        signal: hosted ? AbortSignal.timeout(timeout) : serverApiSignal(),
+      const res = await fetchServerRead(apiOrigin() + endpoint, {
+        headers: await serverApiHeaders('GET', endpoint, {cookie}), cache:'no-store', redirect:'error', signal,
       });
       if (res.ok) return {status: res.status, data: await res.json() as unknown};
-      if (![502,503,504].includes(res.status)) return {status: res.status, data: null};
-      await res.body?.cancel();
+      const delay = retryAfterMs(res.headers.get('retry-after'));
+      await res.body?.cancel().catch(() => {});
+      if (![502,503,504].includes(res.status) || attempt || delay !== undefined)
+        return {status: res.status, data: null, retryAfter: delay};
     } catch (error) {
       if (!(error instanceof TypeError || error instanceof DOMException)) throw error;
     }
   }
-  throw Error('Staff service unavailable');
+  throw new StaffReadError(503);
 });
 
 // These panels can require a fresh MFA challenge. Only deliver a successful,
@@ -55,6 +60,6 @@ function staffResult<T>(result: Awaited<ReturnType<typeof readStaff>>): T {
   if (result.status === 401) redirect('/admin/login?returnTo=/admin');
   if (result.status === 403) redirect('/staff/mfa');
   if (result.status === 404) notFound();
-  if (result.status >= 400) throw Error('Staff service unavailable');
+  if (result.status >= 400) throw new StaffReadError(result.status, result.retryAfter);
   return result.data as T;
 }

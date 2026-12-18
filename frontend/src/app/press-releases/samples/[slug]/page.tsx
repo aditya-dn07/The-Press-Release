@@ -4,20 +4,22 @@ import ArticleContent from '@/components/ArticleContent';
 import PublicPage from '@/components/PublicPage';
 import SampleReleases from '@/components/SampleReleases';
 import {sampleRelease} from '@/lib/sample-releases';
-import {api} from '@/lib/public-api';
+import {api,PublicApiError} from '@/lib/public-api';
 import {meta} from '@/lib/seo';
+import {withPublicRateLimit} from '@/components/RequestNotice';
 
 type Props = {params: Promise<{slug: string}>};
 async function checkEdition(){
   if(!(await api<{demo:boolean}>('edition')).demo)notFound();
 }
 export async function generateMetadata({params}: Props) {
-  await checkEdition();
   const article = sampleRelease((await params).slug);
   if (!article) notFound();
+  try {await checkEdition();}
+  catch(error){if(!(error instanceof PublicApiError)||error.status!==429)throw error;}
   return meta('/press-releases/samples/' + article.slug, 'Sample: ' + article.title, article.summary, true, true);
 }
-export default async function SampleArticle({params}: Props) {
+export default withPublicRateLimit(async function SampleArticle({params}: Props) {
   await checkEdition();
   const article = sampleRelease((await params).slug);
   if (!article) notFound();
@@ -32,4 +34,4 @@ export default async function SampleArticle({params}: Props) {
     <p><Link prefetch={false} href="/press-releases">Back to press releases</Link></p>
     <SampleReleases exclude={article.slug} />
   </PublicPage>;
-}
+});

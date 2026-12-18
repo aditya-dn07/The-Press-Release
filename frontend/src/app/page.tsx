@@ -9,6 +9,7 @@ import Icon from "@/components/Icon";
 import ReleaseImage from "@/components/ReleaseImage";
 import { sampleReleases } from "@/lib/sample-releases";
 import styles from "./home.module.css";
+import {withPublicRateLimit} from '@/components/RequestNotice';
 
 export async function generateMetadata() {
   return discoveryMeta("/", "New Zealand press releases", "Discover the latest announcements from across Aotearoa New Zealand.");
@@ -78,7 +79,7 @@ const fallbackDirectories = [
   { title: "Browse by Regions", kind: "region", href: "/locations", icon: "location" },
 ] as const;
 
-export default async function Home() {
+export default withPublicRateLimit(async function Home() {
   const [latest, featured, industries, locations, home, edition] = await Promise.all([
     api<Results>("releases", new URLSearchParams({ limit: "12" })),
     api<Results>("featured", new URLSearchParams({ limit: "4" })),
@@ -184,4 +185,4 @@ export default async function Home() {
     </main><Footer/>
     <a href="#home" className={styles.backToTop} aria-label="Back to top">Top</a>
   </div>;
-}
+});

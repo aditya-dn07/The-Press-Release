@@ -137,6 +137,23 @@ async function auditFailure(action,run){
 const loginBody=u=>({email:u.email,password:u.password});
 const statusOf=async response=>(await response).status;
 
+it('keeps session polling separate from sign-in and reports when to retry',async()=>{
+  async function checkSession(session){
+    const response=await api('/me',undefined,session);
+    await response.json();
+    return response;
+  }
+  for(let i=0;i<125;i++)expect((await checkSession()).status).toBe(401);
+  const user=await verified(),session=await login(user);
+  for(let i=0;i<120;i++)expect((await checkSession(session)).status).toBe(200);
+  const limited=await checkSession(session);
+  expect(limited.status).toBe(429);
+  expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
+  expect(Number(limited.headers.get('retry-after'))).toBeLessThanOrEqual(60);
+  expect(limited.headers.get('cache-control')).toBe('no-store');
+  await login(user);
+});
+
 function bootstrap(id, env = process.env) {
   return new Promise((resolve, reject) => {
     execFile(process.execPath, ['dist/staff/bootstrap-first-admin.js', '--user-id', id],

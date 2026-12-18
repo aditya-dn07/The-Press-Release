@@ -6,7 +6,7 @@ export async function identity(){
   return (await api<{value:Site|null}>('pages/settings').catch(()=>null))?.value??defaults;
 }
 import type { Metadata } from "next";
-import {api,parameters,type Query} from "./public-api";
+import {api,parameters,PublicApiError,type Query} from "./public-api";
 
 export function siteUrl(path: string) {
   const site=new URL(process.env.SITE_URL??"http://localhost:3000");
@@ -21,9 +21,12 @@ export function meta(path:string,title:string,description:string,noindex=false,a
 }
 export async function discoveryMeta(path:string,title:string,description:string,query:Query={}) {
   const p=parameters(query);
-  const {demo}=await api<{demo:boolean}>("edition");
+  const edition=await api<{demo:boolean}>("edition").catch(error=>{
+    if(error instanceof PublicApiError&&error.status===429)return null;
+    throw error;
+  });
   const selection=["q","topic","tag","industry","region","city","from","to","featured"].filter(k=>p.has(k))
     .map(k=>k==="q" ? "“"+p.get(k)+"”" : k+" "+p.get(k)).join(", ");
   const pageTitle=[title,selection,p.has("page")?"Continued results":""].filter(Boolean).join(" · ");
-  return meta(path+(p.size?"?"+p:""),pageTitle,selection?description+" Filters: "+selection+".":description,demo,false,await identity());
+  return meta(path+(p.size?"?"+p:""),pageTitle,selection?description+" Filters: "+selection+".":description,edition?.demo??true,false,await identity());
 }

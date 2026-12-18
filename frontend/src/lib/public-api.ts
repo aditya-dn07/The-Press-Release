@@ -3,7 +3,8 @@ import type {ArticleMedia} from "./media-types";
 import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { serverApiHeaders, serverApiSignal } from './server-api-headers';
+import { fetchServerRead, serverApiHeaders, serverApiSignal } from './server-api-headers';
+import { retryAfterMs } from './retry-after';
 
 export type Card = {seoTitle?:string;seoDescription?:string; image?:{publicId:string;altText:string;url:string;width:number;height:number}|null;  slug: string; title: string; summary: string | null; publishedAt: string; company: string; newsroom: string | null; isDemo: boolean };
 export type Results = {items: Card[]; next: string | null; previous: string | null};
@@ -22,7 +23,7 @@ export function apiOrigin() {
   return url.origin;
 }
 export class PublicApiError extends Error {
-  constructor(readonly status: number) { super("Public archive request failed"); }
+  constructor(readonly status: number, readonly retryAfter?: number) { super("Public archive request failed"); }
 }
 export function parameters(query: Query) {
   const p = new URLSearchParams();
@@ -34,11 +35,14 @@ export function parameters(query: Query) {
 }
 // React deduplicates identical reads within a server render; visibility is checked again on the next request.
 const read = cache(async (url: string): Promise<unknown> => {
-  const res = await fetch(url, {
+  const res = await fetchServerRead(url, {
     headers: await serverApiHeaders('GET', new URL(url).pathname + new URL(url).search),
     cache:"no-store", signal:serverApiSignal(), redirect:"error",
   });
-  if (!res.ok) throw new PublicApiError(res.status);
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => {});
+    throw new PublicApiError(res.status, retryAfterMs(res.headers.get('retry-after')));
+  }
   return res.json();
 });
 export async function api<T>(path: string, params?: URLSearchParams): Promise<T> {

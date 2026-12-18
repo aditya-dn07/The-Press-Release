@@ -8,6 +8,36 @@ import {join} from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 const directory=join(tmpdir(),'tpr-owner-password-20261216');mkdirSync(directory,{recursive:true});
 test.beforeEach(async({context,baseURL})=>{const origin=new URL(baseURL!).origin;await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());});
+
+test('a throttled queue refresh keeps the rendered queue and retries after the limit',async({page,baseURL})=>{
+  const origin=new URL(baseURL!);
+  if(origin.hostname!=='127.0.0.1')throw Error('Local test site required');
+  const login=await page.request.post('/api/auth/staff-login',{headers:{Origin:origin.origin},data:{email:process.env.OWNER_TEST_EMAIL,password:process.env.OWNER_TEST_PASSWORD}});
+  expect(login.status()).toBe(200);
+  await page.goto('/admin/review');
+  const search=page.getByRole('searchbox',{name:'Search submissions'});
+  await expect(search).toBeVisible();
+  let throttledAt=0,requests=0;
+  await page.route('**/api/admin/releases?*',route=>{
+    if(route.request().method()!=='GET')return route.continue();
+    if(++requests!==1)return route.fallback();
+    throttledAt=Date.now();
+    return route.fulfill({status:429,headers:{'Retry-After':'3'},json:{code:'rate_limited',message:'Too many requests'}});
+  });
+  await page.getByRole('button',{name:'Refresh queue',exact:true}).click();
+  const retry=page.getByRole('button',{name:'Retry queue',exact:true});
+  await expect(retry).toBeVisible();
+  await expect(page.locator('#review-queue').getByRole('alert')).toContainText('Too many requests. Try again in');
+  await expect(search).toBeVisible();
+  await retry.click();
+  expect(requests).toBe(1);
+  await expect.poll(()=>Date.now()-throttledAt).toBeGreaterThanOrEqual(3000);
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+  await expect(search).toBeVisible();
+  expect(requests).toBe(2);
+});
+
 test('environment owner signs in without codes, uses every admin tab and edits taxonomy, then logs out',async({page},info)=>{
   test.setTimeout(120000);
   const email=process.env.OWNER_TEST_EMAIL!,password=process.env.OWNER_TEST_PASSWORD!;

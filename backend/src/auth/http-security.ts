@@ -13,10 +13,12 @@ import { CategoryInUse } from '../editorial/contracts.js';
 import { AuthSettings } from './settings.js';
 import { trustedClientAddress } from '../gateway.js';
 import { frontendOrigins } from '../config.js';
+import type { PermissionService } from '../permissions/permission.service.js';
 
 export const PUBLIC = Symbol('public-route');
 export const Public = () => SetMetadata(PUBLIC, true);
 export type AuthRequest = IncomingMessage & { path: string; subject: Subject;
+  permissionSession?: Awaited<ReturnType<PermissionService['load']>>;
   access?: { restricted: boolean; assuranceLevel: string; mfaVerifiedAt: Date | null; passwordOnlyAdmin: boolean } };
 
 export function cookieValue(req: IncomingMessage, name: string) {
@@ -38,7 +40,7 @@ export class SessionGuard implements CanActivate {
   constructor(private readonly reflector: Reflector, private readonly identity: IdentityService,
     private readonly config: AuthSettings) {}
 
-  private limit(req: AuthRequest) {
+  private limit(req: AuthRequest, res: ServerResponse, cookie?: string) {
     if(req.path.toLowerCase().startsWith('/preview/')) { previewLimiter.take(clientAddress(req)); return; }
     const now = Date.now();
     if (now >= this.sweepAt) {
@@ -52,15 +54,25 @@ export class SessionGuard implements CanActivate {
     // Navigation and dashboard refreshes must not consume the sign-in budget.
     // Both buckets retain the same per-client limit. Writes stay with identity.
     const staffRead = req.method === 'GET' && req.path.startsWith('/admin/');
-    const group = reader ? 'reader' : read ? 'discovery' : contact ? 'contact' : staffRead ? 'staff-read' : 'identity';
+    const sessionRead = req.method === 'GET' && (req.path === '/me' || req.path === '/auth/sessions');
+    // Anonymous menu probes do not read the database. Budget them like public reads.
+    const anonymousSession = sessionRead && req.path === '/me' && !cookie;
+    const group = reader ? 'reader' : read ? 'discovery' : contact ? 'contact' : staffRead ? 'staff-read'
+      : anonymousSession ? 'anonymous-session' : sessionRead ? 'session-read' : 'identity';
     const key = group + ':' + trustedClientAddress(req);
     let b = this.buckets.get(key);
     if (!b || b.until <= now) {
-      if (!b && this.buckets.size >= 10000) throw new HttpException('Rate limited', 429);
+      if (!b && this.buckets.size >= 10000) {
+        res.setHeader('Retry-After', String(Math.max(1, Math.ceil((this.sweepAt - now) / 1000))));
+        throw new HttpException('Rate limited', 429);
+      }
       b = { until: now + 60000, count: 0 };
       this.buckets.set(key, b);
     }
-    if (++b.count > (reader || read ? 900 : contact ? 5 : 120)) throw new HttpException('Rate limited', 429);
+    if (++b.count > (reader || read || anonymousSession ? 900 : contact ? 5 : 120)) {
+      res.setHeader('Retry-After', String(Math.ceil((b.until - now) / 1000)));
+      throw new HttpException('Rate limited', 429);
+    }
   }
 
   async canActivate(ctx: ExecutionContext) {
@@ -68,14 +80,14 @@ export class SessionGuard implements CanActivate {
     const res = ctx.switchToHttp().getResponse<ServerResponse>();
     const isPublic = this.reflector.getAllAndOverride<boolean>(PUBLIC, [ctx.getHandler(), ctx.getClass()]);
     const write = !['GET','HEAD','OPTIONS'].includes(req.method ?? '');
+    const cookie = isPublic ? undefined : cookieValue(req, this.config.values.COOKIE_NAME);
     if(req.path.startsWith('/reader') && (Object.keys((req as AuthRequest & {query:Record<string,unknown>}).query??{}).some(k=>k!=='page') || req.headers['userid'] || req.headers['user-id'] || req.headers['x-user-id'])) throw new HttpException('Invalid request',400);
     if (!isPublic || !['/health', '/health/ready'].includes(req.path)) {
       res.setHeader('Cache-Control', 'no-store');
-      this.limit(req);
+      this.limit(req, res, cookie);
     }
     if (write && !frontendOrigins(process.env).includes(String(req.headers.origin ?? ''))) throw new ForbiddenException();
     if (isPublic) return true;
-    const cookie = cookieValue(req, this.config.values.COOKIE_NAME);
     req.subject = await this.identity.resolve(cookie);
     if (write) {
       const expected = Buffer.from(csrf(this.config.values.AUTH_SECRET, cookie!));

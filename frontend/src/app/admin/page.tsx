@@ -1,14 +1,13 @@
-import {Suspense} from 'react';
-import ReviewQueue, {type Queue} from '@/components/ReviewQueue';
+import ReviewQueue from '@/components/ReviewQueue';
 import {staffRead} from '@/lib/staff-server';
-import {Skeleton} from '@/components/AdminUI';
-import AdminOverview from '@/components/AdminOverview';
-async function Preview(){
-  return <ReviewQueue preview initial={await staffRead<Queue>('releases')}/>;
-}
-export default function Page(){
+import AdminOverview, {type Dashboard} from '@/components/AdminOverview';
+import {withStaffRead} from '@/components/RequestNotice';
+export default withStaffRead(async function Page(){
+  const [data,context]=await Promise.all([
+    staffRead<Dashboard>('dashboard'),staffRead<{administrator:boolean}>('context'),
+  ]);
   return <>
-    <Suspense fallback={<Skeleton label="Loading dashboard…"/>}><AdminOverview/></Suspense>
-    <Suspense fallback={<Skeleton label="Loading review queue…"/>}><Preview/></Suspense>
+    <AdminOverview data={data} administrator={context.administrator}/>
+    <ReviewQueue preview initial={data.queue}/>
   </>;
-}
+});

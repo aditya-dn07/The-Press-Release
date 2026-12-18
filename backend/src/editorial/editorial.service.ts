@@ -11,12 +11,22 @@ import { StoragePort } from '../media/storage.js';
 import { variants } from '../media/media.service.js';
 import { videoLink } from '../media/policy.js';
 type Tx = Prisma.TransactionClient;
+type ReviewSession = Awaited<ReturnType<PermissionService['load']>>;
+const queueFields = {id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,
+  organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},
+  releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true,submittedAt:true}},
+} satisfies Prisma.ReleaseSelect;
+const previewSize = 6;
+const queueSize = 20;
+const strings = (value: Prisma.JsonValue | undefined) => Array.isArray(value)
+  ? value.filter((item): item is string => typeof item === 'string') : [];
+const isTaxonomyId = (value: string) => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 export const object = (v: Prisma.JsonValue | undefined): Prisma.JsonObject => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 @Injectable()
 export class EditorialService {
   constructor(private readonly db: PrismaService, private readonly permissions: PermissionService, private readonly notifications: ClientNotifications, private readonly storage: StoragePort) {}
-  async context(s: Subject) {
-    const session = await this.permissions.load(s);
+  async context(s: Subject, authorized?: ReviewSession) {
+    const session = authorized ?? await this.permissions.load(s);
     this.permissions.assertAllowed(session, 'release.review');
     return { userId: s.userId, administrator: session.user.staffAssignments.some(a=>a.role==='administrator'), passwordOnlyAdmin: session.passwordOnlyAdmin };
   }
@@ -27,13 +37,16 @@ export class EditorialService {
     if (!ref) throw new NotFoundException();
     await tx.$queryRaw`SELECT id FROM organisation WHERE id=${ref.organisationId}::uuid FOR UPDATE`;
     const r = await tx.release.findUniqueOrThrow({where:{id},include:{organisation:true,releaseVersionRows:{orderBy:{number:'desc'}},reviewAssignee:{select:{id:true,name:true}}}});
+    return {r,admin:this.releaseAccess(s,session,r)};
+  }
+  private releaseAccess(s: Subject, session: ReviewSession, r: {organisationId:string;organisation:{createdBy:string|null};reviewAssigneeId:string|null;status:string}) {
     if (session.user.memberships.some(m=>m.organisationId===r.organisationId) || r.organisation.createdBy===s.userId) throw new ForbiddenException();
     const admin = session.user.staffAssignments.some(a=>a.role==='administrator');
     if (!admin && r.reviewAssigneeId!==s.userId && !(r.reviewAssigneeId===null && ['Submitted','Resubmitted'].includes(r.status))) throw new NotFoundException();
-    return {r,admin};
+    return admin;
   }
-  private async visibleReleases(s: Subject) {
-    const session = await this.permissions.load(s);
+  private async visibleReleases(s: Subject, authorized?: ReviewSession) {
+    const session = authorized ?? await this.permissions.load(s);
     this.permissions.assertAllowed(session, 'release.review');
     const administrator = session.user.staffAssignments.some(a=>a.role==='administrator');
     const own = session.user.memberships;
@@ -44,24 +57,27 @@ export class EditorialService {
     };
     return {where, administrator};
   }
-  async dashboard(s: Subject) {
-    const {where,administrator:admin}=await this.visibleReleases(s);
+  async dashboard(s: Subject, authorized?: ReviewSession) {
+    const {where,administrator:admin}=await this.visibleReleases(s,authorized);
     const grouping={by:['status'],orderBy:{status:'asc'},where,_count:{_all:true}} satisfies Prisma.ReleaseGroupByArgs;
-    const grouped=this.db.release.groupBy(grouping);
-    const [groups,attention]=await this.db.$transaction([
-      grouped,
+    const releaseReads=this.db.$transaction([
+      this.db.release.groupBy(grouping),
       this.db.release.findMany({where:{AND:[where,{status:{in:['Submitted','Resubmitted','InReview']}}]},take:5,
         orderBy:[{updatedAt:'asc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,updatedAt:true,releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{submittedAt:true}},organisation:{select:{name:true}}}}),
-    ]);
-    const overview=admin?await Promise.all([
+      this.db.release.findMany({where,take:previewSize,orderBy:[{updatedAt:'desc'},{id:'desc'}],select:queueFields}),
+    ],{isolationLevel:'RepeatableRead'});
+    const overviewReads=admin?Promise.all([
       this.db.organisation.count({where:{verificationStatus:'pending_verification'}}),
       this.db.authUser.count({where:{createdAt:{gte:new Date(Date.now()-7*86400000)}}}),
       this.db.auditEvent.findMany({orderBy:{createdAt:'desc'},take:5,select:{action:true,createdAt:true}}),
     ]):null;
-    return {overview,counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total:groups.reduce((sum,row)=>sum+row._count._all,0),attention};
+    const [[groups,attention,items],overview]=await Promise.all([releaseReads,overviewReads]);
+    const total=groups.reduce((sum,row)=>sum+row._count._all,0);
+    return {overview,counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total,attention,
+      queue:{items,total,page:1,pages:Math.ceil(total/queueSize)}};
   }
-  async queue(s: Subject, input: unknown) {
-    const f=parse(queueInput,input),{where}=await this.visibleReleases(s);
+  async queue(s: Subject, input: unknown, authorized?: ReviewSession) {
+    const f=parse(queueInput,input),{where}=await this.visibleReleases(s,authorized);
     if(f.status)where.status=f.status;
     const and:Prisma.ReleaseWhereInput[]=[...(Array.isArray(where.AND)?where.AND:[])];
     const contains=(value:string)=>({contains:value,mode:'insensitive' as const});
@@ -73,35 +89,50 @@ export class EditorialService {
     where.AND=and;
     if(f.q)where.OR=[{title:{contains:f.q,mode:'insensitive'}},{organisation:{name:{contains:f.q,mode:'insensitive'}}},{organisation:{memberships:{some:{revokedAt:null,user:{OR:[{name:{contains:f.q,mode:'insensitive'}},{email:{contains:f.q,mode:'insensitive'}}]}}}}}];
     const [items,total]=await this.db.$transaction([
-      this.db.release.findMany({where,skip:(f.page-1)*20,take:20,orderBy:[{[f.sort]:f.direction},{id:f.direction}],select:{id:true,slug:true,title:true,status:true,revision:true,reviewEscalated:true,updatedAt:true,organisation:{select:{name:true,verificationStatus:true}},reviewAssignee:{select:{name:true}},releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{number:true,submittedAt:true}}}}),
+      this.db.release.findMany({where,skip:(f.page-1)*queueSize,take:queueSize,orderBy:[{[f.sort]:f.direction},{id:f.direction}],select:queueFields}),
       this.db.release.count({where}),
     ]);
-    return {items,total,page:f.page,pages:Math.ceil(total/20)};
+    return {items,total,page:f.page,pages:Math.ceil(total/queueSize)};
   }
   detail(s: Subject,key: string) {
     return this.db.$transaction(async tx=>{
+      const session=await this.permissions.load(s,tx);
+      this.permissions.assertAllowed(session,'release.review');
       const id = await releaseId(tx,key);
-      const {r,admin}=await this.scope(tx,s,id);
-      const history=await tx.reviewRecord.findMany({where:{releaseId:id},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true,decision:true,comment:true,suggestion:true,checklist:true,versionId:true,createdAt:true,reviewer:{select:{name:true}}}});
-      const links=await tx.versionMedia.findMany({where:{releaseId:id,organisationId:r.organisationId},include:{asset:true}});
-      const [industries,regions,cities,topics]=await Promise.all([
-        tx.industry.findMany({select:{id:true,name:true}}),tx.region.findMany({select:{id:true,name:true}}),
-        tx.city.findMany({select:{id:true,name:true}}),tx.topic.findMany({select:{id:true,name:true}}),
+      const r=await tx.release.findUnique({where:{id},select:{id:true,slug:true,title:true,status:true,revision:true,featured:true,approvedVersionId:true,
+        organisationId:true,reviewAssigneeId:true,organisation:{select:{name:true,verificationStatus:true,createdBy:true}},
+        releaseVersionRows:{orderBy:{number:'desc'},select:{id:true,number:true,submittedAt:true,snapshot:true}},
+        reviewAssignee:{select:{id:true,name:true}},
+      }});
+      if(!r)throw new NotFoundException();
+      const admin=this.releaseAccess(s,session,r);
+      const snapshots=r.releaseVersionRows.map(version=>object(object(version.snapshot).taxonomy));
+      const ids=(kind:string)=>[...new Set(snapshots.flatMap(t=>typeof t[kind]==='string'?[t[kind]]:strings(t[kind])).filter(isTaxonomyId))];
+      const industryIds=ids('industries'),regionIds=ids('region'),cityIds=ids('city'),topicIds=ids('topics');
+      const [history,links,industries,regions,cities,topics,jobs,schedule]=await Promise.all([
+        tx.reviewRecord.findMany({where:{releaseId:id},orderBy:[{createdAt:'asc'},{id:'asc'}],select:{id:true,decision:true,comment:true,suggestion:true,checklist:true,versionId:true,createdAt:true,reviewer:{select:{name:true}}}}),
+        tx.versionMedia.findMany({where:{releaseId:id,organisationId:r.organisationId},include:{asset:true}}),
+        industryIds.length?tx.industry.findMany({where:{id:{in:industryIds}},select:{id:true,name:true}}):[],
+        regionIds.length?tx.region.findMany({where:{id:{in:regionIds}},select:{id:true,name:true}}):[],
+        cityIds.length?tx.city.findMany({where:{id:{in:cityIds}},select:{id:true,name:true}}):[],
+        topicIds.length?tx.topic.findMany({where:{id:{in:topicIds}},select:{id:true,name:true}}):[],
+        tx.publishJob.findMany({where:{releaseId:id},orderBy:{scheduledAt:'desc'},take:10,select:{id:true,state:true,attempts:true,error:true,scheduledAt:true,timezone:true}}),
+        tx.publishJob.findFirst({where:{releaseId:id,state:'pending'},select:{id:true,scheduledAt:true,timezone:true,state:true}}),
       ]);
       const labels=(rows:{id:string;name:string}[])=>new Map(rows.map(row=>[row.id,row.name]));
       const industryNames=labels(industries),regionNames=labels(regions),cityNames=labels(cities),topicNames=labels(topics);
-      const strings=(value:Prisma.JsonValue|undefined)=>Array.isArray(value)?value.filter((v):v is string=>typeof v==='string'):[];
       const classification=(snapshot:Prisma.JsonValue)=>{
         const t=object(object(snapshot).taxonomy);
         return {industries:strings(t.industries).map(id=>industryNames.get(id)??'Unavailable category'),region:typeof t.region==='string'?regionNames.get(t.region)??null:null,
           city:typeof t.city==='string'?cityNames.get(t.city)??null:null,topics:strings(t.topics).map(id=>topicNames.get(id)??'Unavailable topic'),tags:strings(t.tags)};
       };
+      const linksByVersion=new Map(links.map(link=>[link.versionId+':'+link.assetId,link]));
       const mediaFor=(versionId:string,snapshot:Prisma.JsonValue)=>{
         const media=object(object(snapshot).media),images=Array.isArray(media.images)?media.images:[];
         let videoUrl:string|null=null;
         try{if(typeof media.videoUrl==='string')videoUrl=videoLink(media.videoUrl);}catch{/* Invalid legacy video links are omitted. */}
         return {videoUrl,images:images.flatMap(value=>{
-          const meta=object(value),link=links.find(l=>l.versionId===versionId&&l.assetId===meta.assetId);if(!link)return [];
+          const meta=object(value),link=typeof meta.assetId==='string'?linksByVersion.get(versionId+':'+meta.assetId):undefined;if(!link)return [];
           const stored=variants(link.asset);
           return [{id:link.assetId,publicId:link.asset.publicId,altText:String(meta.altText??''),caption:String(meta.caption??''),credit:String(meta.credit??''),hero:meta.hero===true,position:Number(meta.position??0),variants:Object.fromEntries(['thumb','hero','social'].filter(k=>stored[k]).map(k=>[k,{url:`/api/admin/releases/${id}/versions/${versionId}/media/${link.assetId}/${k}`,width:stored[k].width,height:stored[k].height}]))}];
         })};
@@ -109,9 +140,9 @@ export class EditorialService {
       return {id:r.id,slug:r.slug,title:r.title,status:r.status,revision:r.revision,featured:r.featured,assignee:r.reviewAssignee,approvedVersionId:r.approvedVersionId,
         company:{name:r.organisation.name,verificationStatus:r.organisation.verificationStatus},
         versions:r.releaseVersionRows.map(v=>({id:v.id,number:v.number,submittedAt:v.submittedAt,snapshot:v.snapshot,classification:classification(v.snapshot),media:mediaFor(v.id,v.snapshot)})),history,administrator:admin,
-        jobs:await tx.publishJob.findMany({where:{releaseId:id},orderBy:{scheduledAt:'desc'},take:10,select:{id:true,state:true,attempts:true,error:true,scheduledAt:true,timezone:true}}),
-        schedule:await tx.publishJob.findFirst({where:{releaseId:id,state:'pending'},select:{id:true,scheduledAt:true,timezone:true,state:true}})};
-    });
+        jobs,schedule};
+    // A consistent review snapshot needs no write locks on the actor or organisation.
+    },{isolationLevel:'RepeatableRead'});
   }
   assign(s: Subject,id: string,revision: number,assigneeId: string) {
     return this.db.$transaction(async tx=>{

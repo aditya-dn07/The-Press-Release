@@ -8,6 +8,7 @@ import { Cards, Pages } from "./ReleaseList";
 import PublicPage from "./PublicPage";
 import {FollowButton} from "./ReaderButtons";
 import SampleReleases from './SampleReleases';
+import {withPublicRateLimit} from './RequestNotice';
 
 // Suggestions never change the query or expose unpublished taxonomy.
 function near(a:string,b:string){
@@ -18,7 +19,7 @@ function near(a:string,b:string){
   return a.length>b.length?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i);
 }
 
-export default async function Archive({title,intro,introRich,icon,path,query,fixed={},filterForm=false,feed}:{title:string;intro?:string;introRich?:Rich;icon?:string;path:string;query:Query;fixed?:Record<string,string>;filterForm?:boolean;feed?:string}) {
+export default withPublicRateLimit(async function Archive({title,intro,introRich,icon,path,query,fixed={},filterForm=false,feed}:{title:string;intro?:string;introRich?:Rich;icon?:string;path:string;query:Query;fixed?:Record<string,string>;filterForm?:boolean;feed?:string}) {
   let data: Results;
   const selected=parameters({...query,...fixed});
   try { data=await api<Results>(path==="/featured"?"featured":"releases",selected); }
@@ -55,4 +56,4 @@ export default async function Archive({title,intro,introRich,icon,path,query,fix
     {!data.items.length&&!showSamples&&<p>Try fewer keywords or a wider date range. <Link href="/press-releases">Browse all releases</Link></p>}
     <Pages data={data} path={path} query={query}/>
   </PublicPage>;
-}
+});

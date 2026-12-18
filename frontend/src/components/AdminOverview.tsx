@@ -1,14 +1,11 @@
 import QueueAge from './QueueAge';
 import Link from 'next/link';
 import AdminIcon from './AdminIcon';
-import { staffRead } from '@/lib/staff-server';
 import { statusLabel, type Status } from '@/lib/releases';
+import type { Queue } from './ReviewQueue';
 
-type Dashboard = {overview:[number,number,{action:string;createdAt:string}[]]|null; counts: Partial<Record<Status, number>>; total: number; attention: { id: string; slug: string;releaseVersionRows:{submittedAt:string}[]; title: string; status: Status; organisation: { name: string } }[] };
-export default async function AdminOverview() {
-  const [{counts, total, attention, overview}, {administrator}] = await Promise.all([
-    staffRead<Dashboard>('dashboard'), staffRead<{administrator:boolean}>('context'),
-  ]);
+export type Dashboard = {queue:Queue;overview:[number,number,{action:string;createdAt:string}[]]|null; counts: Partial<Record<Status, number>>; total: number; attention: { id: string; slug: string;releaseVersionRows:{submittedAt:string}[]; title: string; status: Status; organisation: { name: string } }[] };
+export default function AdminOverview({data:{counts,total,attention,overview},administrator}:{data:Dashboard;administrator:boolean}) {
   const awaiting = (counts.Submitted ?? 0) + (counts.Resubmitted ?? 0);
   const stages = [
     { label: 'Awaiting review', value: awaiting, color: '#4275e7' },

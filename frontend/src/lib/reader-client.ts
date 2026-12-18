@@ -1,3 +1,5 @@
+import {rateLimitMessage,retryAfterMs} from './retry-after';
+
 export function returnPath(input: string | null) {
   if (!input) return "/reader";
   let decoded = input;
@@ -26,16 +28,35 @@ export class ApiError extends Error {
     public readonly code?: string,
     public readonly fields?: Record<string, string>,
     public readonly current?: unknown,
+    public readonly retryAfter?: number,
   ) {
     super(message);
   }
 }
 let csrfToken: string | undefined;
-export async function request<T>(
+let pendingSession: Promise<unknown> | undefined;
+let sessionGeneration = 0;
+
+export function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  if (path !== 'me' || method !== 'GET') return send<T>(path, method, body);
+  if (pendingSession) return pendingSession as Promise<T>;
+  const generation = sessionGeneration;
+  const pending = send<T>(path, method).then(
+    result => generation === sessionGeneration ? result : request<T>('me'),
+    error => { if(generation !== sessionGeneration)return request<T>('me'); throw error; },
+  );
+  pendingSession = pending;
+  function clear() { if(pendingSession === pending) pendingSession = undefined; }
+  void pending.then(clear,clear);
+  return pending;
+}
+
+async function send<T>(
   path: string,
   method = "GET",
   body?: unknown,
 ): Promise<T> {
+  const generation = sessionGeneration;
   const headers: Record<string, string> = {};
   if (
     method !== "GET" &&
@@ -50,8 +71,8 @@ export async function request<T>(
     ].includes(path)
   ) {
     if (!csrfToken) {
-      const me = await fetch("/api/me", { cache: "no-store" });
-      if (me.ok) csrfToken = (await me.json()).csrfToken;
+      try { await request('me'); }
+      catch(error) { if(!(error instanceof ApiError)||error.status!==401)throw error; }
     }
     if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
   }
@@ -71,8 +92,10 @@ export async function request<T>(
   });
   if (!res.ok) {
     const details = await res.json().catch(() => ({}));
+    const retryAfter=retryAfterMs(res.headers.get('retry-after'));
     throw new ApiError(
-      path.startsWith("client/releases") || path.startsWith("admin/") || path.startsWith("staff/")
+      res.status === 429 && (!details.message || details.message === 'Too many requests') ? rateLimitMessage(retryAfter)
+        : path.startsWith("client/releases") || path.startsWith("admin/") || path.startsWith("staff/")
         ? (details.code === 'step_up_required' ? 'Verify MFA again before continuing.' : details.code === 'category_in_use' ? details.message : res.status === 409 ? 'This record has changed or the action is unavailable. Reload and check its current status.' : details.message ?? "Request failed. Please retry.")
         : res.status === 401
           ? "Please sign in again."
@@ -85,12 +108,26 @@ export async function request<T>(
       details.code,
       details.fields,
       details.current,
+      retryAfter,
     );
+  }
+  if(path==='auth/logout'||path==='reader/delete'){
+    sessionGeneration++;
+    pendingSession=undefined;
+    csrfToken=undefined;
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   if (!text) return undefined as T;
   const data = JSON.parse(text);
-  if (data?.csrfToken) csrfToken = data.csrfToken;
+  if (data?.csrfToken) {
+    if(path==='me'){
+      if (generation===sessionGeneration) csrfToken=data.csrfToken;
+    }else{
+      sessionGeneration++;
+      pendingSession=undefined;
+      csrfToken=data.csrfToken;
+    }
+  }
   return data;
 }

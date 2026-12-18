@@ -21,6 +21,7 @@ export class PermissionGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthRequest & { params: Record<string, string> }>();
     // Reload even for authenticated routes without an action annotation.
     const session = await this.permissions.load(req.subject);
+    req.permissionSession = session;
     const restricted = this.permissions.isRestricted(session);
     req.access = { restricted, assuranceLevel: restricted ? 'password' : session.assuranceLevel,
       mfaVerifiedAt: restricted ? null : session.mfaVerifiedAt, passwordOnlyAdmin: session.passwordOnlyAdmin };

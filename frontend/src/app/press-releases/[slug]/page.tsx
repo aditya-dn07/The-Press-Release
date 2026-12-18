@@ -7,12 +7,19 @@ import ArticleActions from "@/components/ArticleActions";
 import ArticleContent from "@/components/ArticleContent";
 import Link from "next/link";
 import { identity,meta, siteUrl } from "@/lib/seo";
+import {withPublicRateLimit} from '@/components/RequestNotice';
 export async function generateMetadata({ params }: SlugProps) {
-  const path = "releases/" + encodeURIComponent((await params).slug);
-  const [r, related] = await Promise.all([
+  const slug = encodeURIComponent((await params).slug);
+  const path = "releases/" + slug;
+  const data = await Promise.all([
     resource<Detail>(path),
     resource<Results>(path + "/related"),
-  ]);
+  ]).catch(error=>{
+    if(error instanceof PublicApiError&&error.status===429)return null;
+    throw error;
+  });
+  if(!data)return meta('/press-releases/'+slug,'Press release','Read the published press release.',true);
+  const [r,related]=data;
   const result = meta(
     "/press-releases/" + r.slug,
     r.seoTitle||r.title,
@@ -49,11 +56,12 @@ import { ReleaseDate } from "@/components/ReleaseNavigation";
 import { SaveButtons } from "@/components/ReaderButtons";
 import {
   resource,
+  PublicApiError,
   type Detail,
   type Results,
   type SlugProps,
 } from "@/lib/public-api";
-export default async function Release({ params }: SlugProps) {
+export default withPublicRateLimit(async function Release({ params }: SlugProps) {
   const path = "releases/" + encodeURIComponent((await params).slug);
   const [release, related] = await Promise.all([
     resource<Detail>(path),
@@ -117,4 +125,4 @@ export default async function Release({ params }: SlugProps) {
       )}
     </PublicPage>
   );
-}
+});
