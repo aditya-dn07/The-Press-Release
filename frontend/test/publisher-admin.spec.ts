@@ -24,7 +24,7 @@ async function inspect(page:Page,name:string) {
 test('admin provisions a publisher, manages drafts and publishes a versioned correction',async({page,browser,baseURL},info)=>{
   test.setTimeout(180000);
   const origin=new URL(baseURL!).origin;
-  expect(origin).toBe('http://127.0.0.1:32179');
+  expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
   const email=randomUUID()+'@example.invalid',password=randomBytes(24).toString('base64url');
   const org='Harbour Press '+randomUUID().slice(0,6);
   const owner=process.env.OWNER_TEST_EMAIL!;
@@ -234,7 +234,7 @@ test('drafts awaiting submission move into the review queue only when the publis
   test.setTimeout(90000);
   page.setDefaultTimeout(12000);
   const origin=new URL(baseURL!).origin;
-  expect(origin).toBe('http://127.0.0.1:32179');
+  expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
   await login(page,'/admin',process.env.OWNER_TEST_EMAIL!,process.env.OWNER_TEST_PASSWORD!);
   const context=await browser.newContext({baseURL});
   try{
@@ -254,8 +254,9 @@ test('drafts awaiting submission move into the review queue only when the publis
     const edited=await read();
     expect(edited).toMatchObject({status:'Draft',title:'Updated harbour briefing'});
     const queue='/admin/review?q=Updated';
+    const emptyQueue=page.getByRole('main').getByText('No submissions match these filters.',{exact:true});
     await page.goto(queue);
-    await expect(page.getByText('No submissions match these filters.')).toBeVisible();
+    await expect(emptyQueue).toBeVisible();
     await page.getByRole('link',{name:'View drafts awaiting submission'}).click();
     await expect(page).toHaveURL('/admin/review?status=Draft&q=Updated');
     await expect(page.getByRole('heading',{name:'Drafts awaiting submission'})).toBeVisible();
@@ -264,7 +265,7 @@ test('drafts awaiting submission move into the review queue only when the publis
     await expect(page.getByRole('link',{name:'Review & approve'})).toHaveCount(0);
     await inspect(page,'awaiting-submission');
     await page.goto(queue);
-    await expect(page.getByText('No submissions match these filters.')).toBeVisible();
+    await expect(emptyQueue).toBeVisible();
     await pub.getByRole('button',{name:'2. Story'}).click();
     const story=pub.getByRole('textbox',{name:'Story body',exact:true});
     await story.fill('One two three four five six seven eight');

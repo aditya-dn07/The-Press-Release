@@ -18,7 +18,7 @@ export function useAssurance(){
   },[]);
   function close(ok:boolean){prompt?.finish(ok);setPrompt(null);}
   const modal=prompt&&<Modal title="Verify your identity" onClose={()=>{if(!checking)close(false);}}>
-    <form className="contact-fields" onSubmit={async e=>{
+    <form method="post" className="contact-fields" onSubmit={async e=>{
       e.preventDefault();setChecking(true);setError("");
       const form=new FormData(e.currentTarget), code=String(form.get("code")).trim();
       try{await request("auth/mfa/verify","POST",form.has("backup")?{backupCode:code}:{code});close(true);}

@@ -17,6 +17,7 @@ export default function SharePreview({
     [url, setUrl] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
+    [loadFailed, setLoadFailed] = useState(false),
     [status, setStatus] = useState("");
   const pathname = usePathname();
   useEffect(() => {
@@ -34,18 +35,23 @@ export default function SharePreview({
       window.removeEventListener("popstate", clear);
     };
   }, []);
-  const input = useRef<HTMLInputElement>(null),
+  const input = useRef<HTMLInputElement>(null), loading = useRef(false),
     path = "client/releases/" + id + "/shares",
     Title = heading === 4 ? "h4" : "h3";
-  const load = useCallback(
-    () =>
-      request<ShareList>("client/releases/" + id + "/shares")
-        .then(setData)
-        .catch(() => setError("Share links unavailable. Please retry.")),
-    [id],
-  );
+  const load = useCallback(async () => {
+    if (loading.current) return;
+    loading.current = true;
+    try {
+      setData(await request<ShareList>("client/releases/" + id + "/shares"));
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      loading.current = false;
+    }
+  }, [id]);
   useEffect(() => {
-    void load();
+    void Promise.resolve().then(load);
   }, [load]);
   async function create() {
     if (busy) return;
@@ -93,13 +99,17 @@ export default function SharePreview({
       <Title>Share preview link</Title>
       <p aria-live="polite">{status}</p>
       {error && <p role="alert">{error}</p>}
+      {loadFailed && <>
+        <p role="alert">Share links unavailable. Please retry.</p>
+        <button type="button" disabled={busy} onClick={() => {
+          setLoadFailed(false);
+          void load();
+        }}>
+          Retry share links
+        </button>
+      </>}
       {!data ? (
-        <>
-          <p>Loading share links…</p>
-          <button type="button" onClick={() => void load()}>
-            Retry share links
-          </button>
-        </>
+        !loadFailed && <p role="status">Loading share links…</p>
       ) : (
         <>
           {!data.eligible ? (

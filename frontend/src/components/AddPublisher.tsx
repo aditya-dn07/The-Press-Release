@@ -19,7 +19,7 @@ export default function AddPublisher() {
       <button type="button" aria-expanded={open} disabled={busy} onClick={toggle}>{open?"Cancel":"Add publisher"}</button>
     </div>
     {created&&<p role="status">{created.name} is ready. The owner can sign in at <Link href="/publisher/login">Publisher sign in</Link>. <Link href={"/admin/articles?publisher="+created.id}>View articles</Link></p>}
-    {open&&<form className={styles.create} onSubmit={async e=>{
+    {open&&<form method="post" className={styles.create} onSubmit={async e=>{
       e.preventDefault();if(busy)return;
       const form=e.currentTarget;
       setVisible(false);setBusy(true);setError("");

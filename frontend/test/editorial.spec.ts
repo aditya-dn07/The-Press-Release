@@ -69,7 +69,10 @@ async function ui(page:Page,path:string|null,label:string,width:number){
     expect(typography.headingWeights.every(weight=>weight===typography.headingWeight),'All admin headings match the homepage heading weight').toBe(true);
     expect(typography.controls.every(font=>font===typography.body),'All admin form controls match the public body font').toBe(true);
     // Audit the expanded forms and disclosures, not just the collapsed initial page.
-    if(path==='/admin/taxonomy')for(const summary of await page.locator('.admin-category-list summary').all())await summary.click();
+    if(path==='/admin/taxonomy'){
+      const summaries = page.getByRole('main').locator('.admin-category-list > details > summary:visible');
+      for(const summary of await summaries.all()) await summary.click();
+    }
     if(path==='/admin/audit'&&await page.locator('.admin-audit-list summary').count())await page.locator('.admin-audit-list summary').first().click();
     if(path==='/admin/organisations'&&await page.locator('.admin-record summary').count())await page.locator('.admin-record summary').first().click();
     if(path==='/admin/organisations'&&await page.locator('.admin-org-management>summary').count())await page.locator('.admin-org-management>summary').first().click();
@@ -82,6 +85,7 @@ async function ui(page:Page,path:string|null,label:string,width:number){
   await expect(page.locator('a[href="#"]')).toHaveCount(0);
   await page.screenshot({path:join(auditDir,label+'-'+width+'.png'),fullPage:true});
 }
+test.use({actionTimeout: 12000, navigationTimeout: 20000});
 test.beforeEach(async({context,baseURL})=>{const origin=new URL(baseURL!).origin;await context.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());});
 for(const viewport of [390,768,1280]) {
 test('every public and authentication page is usable at '+viewport+' pixels',async({page},info)=>{

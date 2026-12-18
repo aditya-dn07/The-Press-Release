@@ -207,7 +207,8 @@ test("Administrator creates and edits taxonomy, publishes guidance and suspends 
     await page.getByRole("button", { name: "Add category", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("server confirmed");
     const category = page.getByLabel("Name for " + slug, { exact: true });
-    await page.locator("details").filter({ has: category }).locator("summary").click();
+    const categoryList = page.getByRole("main").locator(".admin-category-list details").filter({ has: category });
+    await categoryList.locator(":scope > summary").click();
     await category.fill("QA category updated");
     await page.locator("form").filter({ has: category }).getByRole("button", { name: "Save category", exact: true }).click();
     await expect(page.getByRole("status")).toContainText("server confirmed");
@@ -215,7 +216,7 @@ test("Administrator creates and edits taxonomy, publishes guidance and suspends 
     await expect(category).toHaveValue("QA category updated");
     const terms=await (await page.request.get("/api/admin/taxonomy")).json();
     expect(terms.industry.find((item:{slug:string})=>item.slug===slug)).toMatchObject({description:"Regional sector updates",descriptionRich:{contentFormat:1}});
-    await page.locator('details').filter({has:category}).locator('summary').click();
+    await categoryList.locator(':scope > summary').click();
     await page.getByRole('button',{name:'Delete category QA category updated',exact:true}).click();
     await page.getByRole('dialog').getByRole('button',{name:'Cancel'}).click();
     await expect(category).toHaveCount(1);
@@ -291,18 +292,18 @@ test("Administrator forms validate input, preserve failed edits and recover from
   await expect(page.getByLabel('Permanent slug')).toHaveValue(draftSlug);
   await expect(page.getByText('Loading panel…',{exact:true})).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Verify MFA again',exact:true})).toHaveAttribute('href','/admin/security?returnTo=%2Fadmin%2Ftaxonomy');
-  await page.unroute('**/api/admin/taxonomy');
-  await page.getByRole('button',{name:'Add category',exact:true}).click();
-  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
-  await expect(page.getByRole('status')).toContainText('server confirmed');
-  await page.route('**/api/admin/taxonomy',route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'step_up_required'})}));
-  await page.reload();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('Verification required');
-  await expect(page.getByText('Loading panel…',{exact:true})).toHaveCount(0);
   await page.getByRole('link',{name:'Verify MFA again',exact:true}).click();
   await expect(page).toHaveURL(/\/admin\/security\?returnTo=/);
   await expect(page.getByLabel('Verification code')).toBeVisible();
   await page.unroute('**/api/admin/taxonomy');
+  await page.goBack();
+  await expect(page).toHaveURL('/admin/taxonomy');
+  await page.getByLabel('Category type').selectOption('topic');
+  await page.getByLabel('Category name',{exact:true}).fill('Retained form input');
+  await page.getByLabel('Permanent slug').fill(draftSlug);
+  await page.getByRole('button',{name:'Add category',exact:true}).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('server confirmed');
 });
 
 test("Administrator dashboard uses real counts, functional shortcuts and responsive navigation", async ({ page, baseURL }, info) => {

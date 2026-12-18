@@ -35,13 +35,21 @@ test("Owner sees and copies a one-time share URL; reload retains only link metad
   baseURL,
 }) => {
   const a = await owner(page, baseURL!, false);
+  let sharesAvailable = false;
+  await page.route(`**/api/client/releases/${a.id}/shares`, route =>
+    sharesAvailable ? route.fallback() : route.fulfill({ status: 503 }));
   await page.goto("/publisher/releases/" + a.id);
   const current = await (await page.request.get("/api/client/releases/"+a.id)).json();
   const panel = page.getByRole("region", {
     name: "Share preview link",
     exact: true,
   });
+  await expect(panel.getByRole("alert")).toHaveText("Share links unavailable. Please retry.");
+  await expect(panel.getByText("Loading share links…")).toHaveCount(0);
+  sharesAvailable = true;
+  await panel.getByRole("button", { name: "Retry share links" }).click();
   await expect(panel.getByText("No share preview links.")).toBeVisible();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
   await axe(page);
   await expect(panel.getByLabel("Share link expiry")).toHaveValue("72");
   await panel
