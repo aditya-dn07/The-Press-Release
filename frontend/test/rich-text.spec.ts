@@ -225,11 +225,18 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   await expect(copy.locator("h2")).toHaveText("Regional findings");
   expect(await copy.locator("img").evaluate(async (image:HTMLImageElement)=>{await image.decode();return image.naturalWidth;})).toBeGreaterThan(0);
   await audit(page,".story .rich-copy","public",width);
-  await page.emulateMedia({media:"print"});
-  expect(await copy.locator(".rich-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  const palette=()=>copy.locator(":scope, p, a, th, td, blockquote, code, figcaption").evaluateAll(nodes=>
+    nodes.map(node=>{const style=getComputedStyle(node);return [style.color,style.backgroundColor,style.borderColor];}));
+  const light=await palette();
   await page.emulateMedia({media:"screen",colorScheme:"dark"});
+  await page.waitForFunction(()=>matchMedia("(prefers-color-scheme: dark)").matches);
+  await expect.poll(palette,{message:"The article keeps its light palette with dark OS preferences"}).toEqual(light);
   const contrast=await new AxeBuilder({page}).include(".story .rich-copy").withRules(["color-contrast"]).analyze();
   expect(contrast.violations.map(v=>v.nodes.map(n=>n.target))).toEqual([]);
+  await page.emulateMedia({media:"print"});
+  await expect(copy).toHaveCSS("color","rgb(0, 0, 0)");
+  expect(await copy.locator(".rich-scroll").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await page.emulateMedia({media:"screen"});
   const rss=await (await page.request.get("/feed.xml")).text();
   expect(rss).toContain("&lt;h2&gt;Regional findings");
   expect(rss).toContain("&lt;table&gt;");

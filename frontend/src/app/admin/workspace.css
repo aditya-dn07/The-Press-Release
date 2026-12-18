@@ -21,6 +21,11 @@
 .desk-account[open]>div,.desk-tools details[open]>div{display:grid;gap:8px}
 .desk-account a,.desk-account button,.desk-tools label{display:flex;align-items:center;gap:8px;min-height:40px;color:#214c9f;background:white;border:0;padding:0;font:inherit}
 .desk-actions{justify-content:flex-end}
+.admin-shell .admin-main .admin-page-heading .admin-refresh,
+.admin-shell .admin-queue>.archive-filters>button,
+.admin-shell .admin-queue>.reader-row button {min-height:44px;font-size:14px}
+.admin-topbar .admin-topbar-search input {min-height:44px;font-size:14px}
+.admin-topbar .admin-breadcrumb {font-size:13px}
 .admin-shell .desk-primary{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;background:#254fac;color:white;min-height:44px;padding:10px 17px;font-size:14px;font-weight:600}
 .admin-shell .desk-primary:hover{background:#193978}
 .desk-tools{padding:8px 22px;border-top:1px solid var(--admin-line);font-size:14px;color:#41536e}
@@ -48,6 +53,7 @@
 @media(max-width:1280px){.admin-topbar .admin-website-link,.admin-topbar-divider{display:none}}
 @media(max-width:1100px){.admin-topbar .admin-secure{display:none}}
 @media(max-width:700px){
+ .admin-topbar .admin-topbar-search input {font-size:16px}
  .admin-shell .admin-topbar{height:auto;padding-block:10px;flex-wrap:wrap}
  .admin-shell .admin-topbar-search{display:flex;order:3;max-width:none;width:100%;flex-basis:100%}
  .admin-shell .admin-page-heading{display:grid;gap:16px}

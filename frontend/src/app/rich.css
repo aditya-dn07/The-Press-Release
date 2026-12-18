@@ -25,7 +25,7 @@
 .rich-copy tr,.press-main .rich-copy tr{display:table-row}
 .rich-copy tbody,.press-main .rich-copy tbody{display:table-row-group}
 .rich-copy th,.press-main .rich-copy th{background:var(--tint);font-weight:700}
-.rich-copy :is(td,th)>p{margin:0;font-size:inherit}
+.rich-copy :is(td,th)>p{margin:0;font-size:inherit;font-weight:inherit}
 .rich-copy .selectedCell:after{background:#255ad222;content:"";position:absolute;inset:0;pointer-events:none}
 .rich-diff{display:block;padding:8px 12px;border-inline-start:3px solid}
 del.rich-diff{background:#fff2ed;color:#85250e}ins.rich-diff{background:#ebfaf3;color:#115233}
@@ -52,6 +52,10 @@ body .rich-editor :is(button,input,select,textarea):focus-visible,.rich-scroll:f
   outline:3px solid #2057bd;outline-offset:2px;z-index:1
 }
 .rich-editor .rich-surface{display:block;border:1px solid #acbfd2;border-top:0;border-radius:0 0 9px 9px}
+.release-editor .rich-toolbar{top:92px}
+@media(max-width:1100px){.release-editor .rich-toolbar{top:86px}}
+@media(max-width:640px){.release-editor .rich-toolbar{top:77px}}
+@media(max-height:560px){.release-editor .rich-toolbar{position:static}}
 .rich-editor .rich-input{width:100%;--default-cell-min-width:7rem;min-height:12rem;padding:clamp(12px,3cqi,28px);border-radius:0 0 9px 9px;white-space:pre-wrap;cursor:text}
 .rich-editor.rich-light .rich-input{min-height:7rem}
 .rich-editor.rich-story .rich-input{min-height:20rem}
@@ -67,9 +71,6 @@ body .rich-editor .rich-panel button{margin:8px 6px 0 0;background:#eef4fa;overf
 body .rich-editor .rich-panel button[data-apply]{background:#164a9c;color:white}
 @media(max-width:700px){.rich-toolbar{top:60px}body .rich-editor .rich-toolbar :is(button,select){min-height:40px;min-width:38px}}
 @media(prefers-reduced-motion:reduce){.rich-editor *,.rich-copy *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media(prefers-color-scheme:dark){
-  .rich-copy:not(.rich-input):not(.admin-shell *):not(.release-editor *){--ink:#e8f1fc;--muted:#c4d5ea;--rule:#637893;--tint:#213750;--accent:#aacfff;background:#122338;border-radius:8px;padding:1rem}
-}
 @media print{
   .rich-editor .rich-toolbar,.rich-editor .rich-label,.rich-editor .rich-info{display:none!important}
   .rich-copy,.rich-copy:not(.rich-input){--ink:black;--accent:black;--muted:#333;--tint:white;--rule:#888;background:white;color:black;padding:0}
@@ -81,6 +82,12 @@ body .rich-editor .rich-panel button[data-apply]{background:#164a9c;color:white}
 .rich-diff a::after{content:" (" attr(href) ")";font-size:.88em;overflow-wrap:anywhere}
 
 /* The admin workspace and publisher form stay on white surfaces in both OS themes. */
+.release-editor>nav,.release-editor>form>p:last-child{display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1.25rem}
+.press-main .release-editor>nav button,.press-main .release-editor>form>p:last-child button{margin:0;padding:.55rem .875rem;font-size:.9rem}
+.press-main .release-editor>nav button:not([aria-current]){background:white;color:var(--ui-ink);border-color:#8191a9}
+.press-main .release-editor>nav button[aria-current=step]{background:var(--ui-blue);color:white;border-color:var(--ui-blue)}
+.press-main .release-editor>nav button:is(:hover,:focus-visible){background:var(--ui-blue-soft);color:var(--ui-blue-hover);border-color:var(--ui-blue)}
+.release-editor>h3{font-size:1.375rem;margin-block:1.5rem 1rem;scroll-margin-top:6rem}
 .admin-shell .private-boilerplate{border-top:1px solid #cad6e0;margin-top:1.75rem;padding-top:1rem}
 .admin-shell .queue-submission-note{font-size:.93rem;line-height:1.6;margin:0 0 1rem;color:#415570}
 .admin-shell .queue-submission-note a{text-decoration:underline;color:#124f9c}

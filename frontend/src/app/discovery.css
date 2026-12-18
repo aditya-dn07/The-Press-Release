@@ -26,8 +26,8 @@
 .press-main a,.press-footer a {color:#124da0;text-decoration:underline;text-underline-offset:3px}
 .press-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.25rem;margin-block:1.25rem}
 .press-card {border:1px solid var(--border-color);border-radius:12px;overflow:hidden;background:white}
-.press-placeholder {height:4.5rem;background:linear-gradient(110deg,#e5eaf0,#f3f5f8);border-bottom:3px solid #214372}
-.story-art {height:clamp(5rem,11vw,9rem)}
+.press-placeholder {height:4px;background:var(--ui-blue)}
+.story-art {height:1px;background:var(--editorial-rule);margin-bottom:1.5rem}
 .card-copy {padding:1rem}
 .card-meta {font-size:.88rem;color:#45556b}
 .press-card h2 {font-size:1.35rem;margin-block:.5rem}

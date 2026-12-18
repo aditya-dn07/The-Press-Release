@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import ReleaseImage from "./ReleaseImage";
 import {
   parameters,
   type Card,
@@ -20,13 +20,15 @@ function highlight(text:string,keyword:string){
 export function Cards({ items,keyword="" }: { items: Card[];keyword?:string }) {
   if (!items.length)
     return <p className="archive-empty">No releases match this selection.</p>;
+  const placeholder = <div aria-hidden="true" className="press-placeholder" />;
   return (
     <SaveGroup slugs={items.map((r) => r.slug)}>
       <div className="press-grid">
         {items.map((r) => (
           <article key={r.slug} className="press-card">
             {r.image ? (
-              <Image
+              <ReleaseImage
+                fallback={placeholder}
                 unoptimized
                 src={r.image.url}
                 width={r.image.width}
@@ -36,9 +38,7 @@ export function Cards({ items,keyword="" }: { items: Card[];keyword?:string }) {
                 decoding="async"
                 className="card-image"
               />
-            ) : (
-              <div aria-hidden="true" className="press-placeholder" />
-            )}
+            ) : placeholder}
             <div className="card-copy">
               <p className="card-meta">
                 {highlight(r.company,keyword)} · <ReleaseDate value={r.publishedAt} />

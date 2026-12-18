@@ -15,12 +15,15 @@ const design=process.argv.includes('--design');
 const api=createServer((req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   let data=null, status=200;
-  if(path==='/public/edition')data={demo:false};
+  if(path==='/public/edition')data={demo:true};
+  else if(path==='/public/home')data={sections:null};
+  else if(path==='/public/industries')data=[{kind:'industry',slug:'technology',name:'Technology',count:0}];
+  else if(path==='/public/locations')data=[{kind:'region',slug:'auckland',name:'Auckland',count:0}];
   else if(['/public/releases','/public/featured'].includes(path))data={items:published?[{
     slug:'published-test-announcement',title:'Published test announcement',summary:'An isolated fixture announcement.',
     company:'Test fixture',publishedAt:'2026-12-12T00:00:00Z',newsroom:null,isDemo:false,
   }]:[],next:null,previous:null};
-  else if(['/public/industries','/public/locations'].includes(path))data=[];
+  else if(['/public/categories','/public/tags','/public/packages'].includes(path))data=[];
   else {status=401;data={code:'unauthorized'};}
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
   res.end(JSON.stringify(data));
@@ -44,7 +47,7 @@ try{
   browser=await chromium.launch({headless:true});
   let audited=0, colourStates=0;
   for(const width of [390,768,1280]){
-    const context=await browser.newContext({viewport:{width,height:900},extraHTTPHeaders:{'x-vercel-forwarded-for':'127.0.0.2'}});
+    const context=await browser.newContext({viewport:{width,height:900},colorScheme:'dark',extraHTTPHeaders:{'x-vercel-forwarded-for':'127.0.0.2'}});
     const page=await context.newPage(),errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     // Static axe checks do not cover SVG icon contrast or colours introduced by hover.
@@ -67,6 +70,11 @@ try{
     };
     const audit=async()=>{
       await page.evaluate(async()=>{await document.fonts.ready;});
+      await expect(page.locator('html')).toHaveCSS('color-scheme',/light/);
+      for(const copy of await page.locator('.rich-copy:visible').all()){
+        await expect(copy).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+        expect(await contrast(copy)).toBeGreaterThanOrEqual(4.5);
+      }
       await expect(page.getByRole('main')).toHaveCount(1);
       expect(await page.locator('body').innerText()).not.toMatch(/\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/gu);
       const inconsistentFonts=await page.evaluate(()=>Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,a,button,input,select,textarea,summary')).filter(el=>el.getClientRects().length&&!getComputedStyle(el).fontFamily.includes(el.closest('h1,h2,h3,h4,h5,h6')?'Georgia':'Public Sans Variable')).map(el=>({tag:el.tagName,family:getComputedStyle(el).fontFamily})));
@@ -128,7 +136,7 @@ try{
       await page.screenshot({path:join(tmpdir(),'tpr-editorial-home-'+width+'.png'),fullPage:true});
       await page.screenshot({path:join(tmpdir(),'tpr-public-sans-home-'+width+'.png'),fullPage:false});
       await page.locator('#process-redesign').screenshot({path:join(tmpdir(),'tpr-navy-process-cards-'+width+'.png')});
-      for(const selector of ['.mast .submit-link','#home a[href="/publisher/start"]','#home a[href="#featured"]','#recent h3 a','#sectors li a','#submit a[href="/contact"]','#submit a[href="/publisher/start"]','a[aria-label="Back to top"]']){
+      for(const selector of ['.mast .submit-link','#home a[href="/publisher/start"]','#home a[href="/press-releases"]','#recent h3 a','#sectors li a','#submit a[href="/contact"]','#submit a[href="/publisher/start"]','a[aria-label="Back to top"]']){
         await hoverContrast(page.locator(selector).first());
       }
       const menu=page.getByRole('button',{name:'Open menu',exact:true});
@@ -172,7 +180,7 @@ try{
   await page.goto(origin+'/press-releases');
   await expect(page.locator('[data-sample-release]')).toHaveCount(0);
   await expect(page.locator('[data-release]')).toHaveCount(1);
-  assert.equal((await fetch(origin+'/press-releases/samples/not-a-sample')).status,404);
+  assert.equal((await page.request.get(origin+'/press-releases/samples/not-a-sample')).status(),404);
   console.info('PASS: 3 sample articles; '+audited+' page/width WCAG and overflow audits; working images, labels, noindex/canonical, filtered empty state, real-release precedence and unknown-slug 404.'+(design?' '+colourStates+' hover/focus text and SVG icon contrast checks; responsive menu, Escape focus and header search passed; 21 additional public/auth/anonymous workspace entry routes checked at each width. Local screenshots in OS temp.':''));
 }finally{
   await browser?.close();

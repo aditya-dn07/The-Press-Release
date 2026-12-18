@@ -499,7 +499,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
               const copy=draft.bodyRich?draft.body:extract(convert(draft.body,true));
               update("summary",copy.replace(/\s+/g," ").trim().slice(0,limits.summary));
             }}>Use story opening as summary</button>}
-            <ReleaseMedia id={draft.id} mode="featured" headline={draft.title}
+            <ReleaseMedia id={draft.id} mode="featured" headline={draft.title} onMedia={setMedia}
               locked={locked||busy||conflict} before={beforeMedia} after={afterMedia}
               manage={locked?undefined:()=>{changeStep(2);heading.current?.focus();}}/>
             {field("byline", "Byline", limits.byline)}
@@ -540,6 +540,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
             before={beforeMedia}
             after={afterMedia}
             onDirty={setMediaDirty}
+              onMedia={setMedia}
             onValidated={mediaValidated}
           />
         )}
@@ -629,6 +630,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
             <ReleaseMedia
               id={draft.id}
               mode="social"
+                onMedia={setMedia}
               locked={locked || busy || conflict}
               before={beforeMedia}
               after={afterMedia}

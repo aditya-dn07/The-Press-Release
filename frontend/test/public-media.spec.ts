@@ -82,6 +82,7 @@ test("Published demo article exposes local image metadata and resolves its socia
 test("Published article without images emits a summary card and no image metadata", async ({
   page,
 }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/press-releases/demo-bulletin-36");
   await expect(page.locator('meta[property="og:image"]')).toHaveCount(0);
   await expect(page.locator('meta[name="twitter:image"]')).toHaveCount(0);
@@ -95,16 +96,40 @@ test("Published article without images emits a summary card and no image metadat
     ).image,
   ).toBeUndefined();
   await expect(page.locator("article.story .press-placeholder")).toBeVisible();
+  await expect(page.locator("article.story .rich-copy")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const tools = page.locator(".story-tools");
+  await expect(tools.locator("[data-save]")).toBeVisible();
+  await expect(tools.locator("p[role=status]")).toBeHidden();
+  const actions = tools.locator(".story-actions :is(a, button)");
+  await expect(actions).toHaveCount(3);
+  for (const action of await actions.all()) {
+    await expect(action).toHaveCSS("border-top-style", "solid");
+    await expect(action).toHaveCSS("min-height", "44px");
+  }
+});
+test("A missing release image leaves the article and its links readable", async ({page}) => {
+  await page.route("**/api/public/media/**", route => route.fulfill({ status: 404 }));
+  await page.goto("/press-releases/demo-bulletin-01");
+  await expect(page.locator("article.story .release-image-alt").first()).toContainText(/placeholder/i);
+  await page.goto("/press-releases?q=Workshop");
+  const card = page.locator(".press-card").filter({has:page.locator('[data-release="demo-bulletin-01"]')});
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.locator(".press-placeholder")).toBeVisible();
+  await expect(card.getByRole("link")).toBeVisible();
 });
 test("Archive cards use local hero thumbs and retain the neutral fallback for image-free releases", async ({
   page,
 }) => {
   await page.goto("/press-releases?q=Workshop");
   const cards = page.locator(".press-grid").first();
-  await expect(cards.locator("img.card-image").first()).toHaveAttribute(
-    "src",
-    /^\/api\/public\/media\//,
-  );
+  // Next reassigns img.src after hydration when an error handler is present.
+  // Check the resolved URL and the decoded image, including lazy thumbnails.
+  const thumbnail = cards.locator("img.card-image").first();
+  await thumbnail.scrollIntoViewIfNeeded();
+  const url = new URL(await thumbnail.evaluate((img: HTMLImageElement) => img.src));
+  expect(url.origin).toBe(new URL(page.url()).origin);
+  expect(url.pathname).toMatch(/^\/api\/public\/media\/[\w-]+\/thumb$/);
+  await thumbnail.evaluate((img: HTMLImageElement) => img.decode());
   await expect(cards.locator("img.card-image").first()).toHaveAttribute(
     "loading",
     "lazy",

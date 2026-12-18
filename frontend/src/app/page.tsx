@@ -6,6 +6,7 @@ import { api, type Card, type Category, type Results } from "@/lib/public-api";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Icon from "@/components/Icon";
+import ReleaseImage from "@/components/ReleaseImage";
 import { sampleReleases } from "@/lib/sample-releases";
 import styles from "./home.module.css";
 
@@ -43,10 +44,11 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 }
 
 function StoryImage({ story, hero = false }: { story: Story; hero?: boolean }) {
-  return story.image ? <Image src={story.image.url} width={story.image.width} height={story.image.height}
+  const placeholder = <div className={styles.imagePlaceholder}><Icon size={32} name="document"/></div>;
+  return story.image ? <ReleaseImage fallback={placeholder} src={story.image.url} width={story.image.width} height={story.image.height}
     alt={story.image.altText} unoptimized={!story.sample} loading={hero ? "eager" : "lazy"}
     sizes={hero ? "(max-width: 900px) 100vw, 45vw" : "(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"} />
-    : <div className={styles.imagePlaceholder}><Icon size={32} name="document"/></div>;
+    : placeholder;
 }
 
 function Publisher({ story }: { story: Story }) {

@@ -1,6 +1,6 @@
 import RichCopy from "./RichCopy";
 import {imageRefs,type Rich} from "../../../backend/src/releases/format";
-import Image from "next/image";
+import ReleaseImage from "./ReleaseImage";
 import type { PublicImage } from "@/lib/media-types";
 export default function ArticleContent({
   title,
@@ -32,7 +32,7 @@ export default function ArticleContent({
     if (!v) return null;
     return (
       <figure key={"publicId" in image ? image.publicId : image.id}>
-        <Image
+        <ReleaseImage
           unoptimized
           src={v.url}
           width={v.width}
@@ -56,7 +56,7 @@ export default function ArticleContent({
       {hero ? (
         figure(hero, true)
       ) : !embedded&&!used.size&&<div className="press-placeholder story-art" aria-hidden="true" />}
-      <p className="press-intro">{summary}</p>
+      {summary && <p className="press-intro">{summary}</p>}
       <RichCopy text={body??""} rich={bodyRich} profile="story" images={media?.images}/>
       {remaining?.some(i=>!i.hero)&&<section className="story-gallery" aria-label="Media gallery">
         {remaining.filter(i=>!i.hero).map(i=>figure(i))}
