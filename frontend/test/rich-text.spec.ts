@@ -35,6 +35,8 @@ async function audit(page:Page,selector:string,label:string,width:number){
 }
 async function article(copy:Locator){
   await expect(copy.locator("th").first()).toHaveText("District");
+  await expect(copy.locator(":scope > p").filter({hasText:"More survey results will follow."})).toHaveCount(1);
+  await expect(copy.locator("table")).not.toContainText("More survey results");
   await expect(copy.locator("th").first()).toHaveAttribute("scope","col");
   await expect(copy.locator("figure img")).toHaveAttribute("alt","Harbour survey team");
   await expect(copy.locator("figcaption")).toContainText("Saved caption · Local fixture");
@@ -45,6 +47,7 @@ async function article(copy:Locator){
 }
 test("rich story from keyboard and Word paste through autosave, review and publication",async({page,baseURL,browser},info)=>{
   test.setTimeout(180000);
+  page.setDefaultTimeout(12000);
   const width=info.project.name==="mobile"?360:1280,origin=new URL(baseURL!).origin;
   await page.setViewportSize({width,height:860});
   await page.emulateMedia({reducedMotion:"reduce"});
@@ -58,11 +61,31 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   });
   const a=await owner(page,origin);
   await addImage(page,a,"Harbour survey team");
+  const withCover=await addImage(page,a,"Regional survey cover");
   const path="/publisher/releases/"+a.id,api="client/releases/"+a.id;
   await page.goto(path+"/edit");
+  const feature=page.getByRole("region",{name:"Featured image",exact:true});
+  await feature.getByRole("combobox",{name:"Card image",exact:true}).selectOption(withCover.images[1].id);
+  await expect(feature.getByText("Media saved.")).toBeVisible();
+  await expect(feature.getByRole("img",{name:"Regional survey cover"})).toBeVisible();
+  await feature.screenshot({path:join(tmpdir(),"tpr-feature-"+width+".png")});
   await step(page,1);
   const story=page.getByRole("textbox",{name:"Story body",exact:true});
   const tools=page.locator(".rich-story"),button=(name:string)=>tools.getByRole("button",{name,exact:true});
+  await story.press("Control+a");
+  await page.keyboard.insertText("Opening paragraph");
+  await button("Insert table").click();
+  await page.getByRole("button",{name:"Add table"}).click();
+  await expect(story.locator(":scope > p").last()).toBeEmpty();
+  await button("Paragraph after table").click();
+  await page.keyboard.insertText("After the table");
+  await story.locator("th").first().click();
+  await page.keyboard.press("Control+Enter");
+  await page.keyboard.insertText("Second paragraph");
+  await story.locator("td").last().click();
+  await page.keyboard.press("Enter");
+  await page.keyboard.insertText("First paragraph");
+  await expect(story.locator(":scope > p")).toHaveText(["Opening paragraph","First paragraph","Second paragraph","After the table"]);
   await story.press("Control+a");
   await page.keyboard.insertText("Keyboard editing");
   await story.press("Control+a");
@@ -78,6 +101,9 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   await expect(story.locator("a")).toHaveCount(0);
   await story.press("Control+Shift+z");
   await expect(story.locator("a")).toHaveCount(1);
+  await page.getByRole("button",{name:"Preview and submit",exact:true}).click();
+  await page.getByRole("button",{name:"Edit Story to contain 50–800 words"}).click();
+  await expect(story).toContainText("Keyboard editing");
   await story.press("Alt+F10");
   await expect(tools.locator('[role="toolbar"] :focus')).toHaveCount(1);
   await page.keyboard.press("ArrowRight");
@@ -117,6 +143,10 @@ test("rich story from keyboard and Word paste through autosave, review and publi
     await page.keyboard.insertText(value);
     if(value!=="Growing")await page.keyboard.press("Tab");
   }
+  await page.keyboard.press("Tab");
+  await page.keyboard.insertText("More survey results will follow.");
+  await expect(story.locator("table")).not.toContainText("More survey results");
+  await expect(story.locator(":scope > p").last()).toHaveText("Survey locations");
   await story.press("Control+End");
   await button("Insert uploaded image").click();
   await button("Harbour survey team").click();
@@ -129,7 +159,7 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   expect(draft.body).toContain("Regional research");
   expect(draft.body).not.toContain("https:");
   expect(JSON.stringify(draft.bodyRich)).not.toMatch(/MsoNormal|onerror|onmouseover|hidden|font-weight|blocked|script>/);
-  await step(page,6);
+  await page.getByRole("button",{name:"Preview and submit",exact:true}).click();
   await page.getByText("Preview current story",{exact:true}).click();
   await article(page.locator(".rich-preview .rich-copy"));
   const share=await mutate(page,a.headers,api+"/shares",{hours:24});
@@ -148,6 +178,16 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   const context=await browser.newContext({baseURL});
   try{
     const staff=await context.newPage(),id=await signInStaff(staff,origin);
+    staff.setDefaultTimeout(12000);
+    await staff.setViewportSize({width,height:860});
+    await staff.emulateMedia({colorScheme:"dark"});
+    await staff.goto("/admin/articles/"+draft.slug);
+    const preview=staff.getByRole("article");
+    const hero=preview.getByRole("img",{name:"Regional survey cover"});
+    await expect(hero).toBeVisible();
+    await hero.evaluate((image:HTMLImageElement)=>image.decode());
+    await article(preview.locator(".story .rich-copy"));
+    await audit(staff,"article .story","admin",width);
     await staff.goto("/admin/releases/"+a.id);
     await article(staff.locator(".story .rich-copy:visible").first());
     await staff.getByRole("main").getByLabel("Assigned reviewer").selectOption(id);
@@ -195,5 +235,11 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   expect(rss).toContain("Harbour survey team");
   expect(rss).not.toContain("/api/client/");
   expect(await page.locator('script[type="application/ld+json"]').allTextContents()).toEqual(expect.arrayContaining([expect.stringContaining("Regional findings")]));
+  await page.goto("/press-releases");
+  const cover=page.locator("article.press-card").filter({has:page.locator('a[data-release="'+draft.slug+'"]')})
+    .getByRole("img",{name:"Regional survey cover"});
+  await cover.scrollIntoViewIfNeeded();
+  await cover.evaluate((image:HTMLImageElement)=>image.decode());
+  await expect(cover).toBeVisible();
   expect(problems).toEqual([]);
 });

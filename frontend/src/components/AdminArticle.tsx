@@ -6,7 +6,9 @@ import { ApiError, request } from "@/lib/reader-client";
 import { editable, limits, statusLabel, wordCount, type Status } from "@/lib/releases";
 import RichTextEditor from "./RichTextEditor";
 import RichCopy from "./RichCopy";
-import {countText,type Rich,type Figure} from "../../../backend/src/releases/format";
+import ArticleContent from "./ArticleContent";
+import type {PublicImage} from "@/lib/media-types";
+import {countText,type Rich} from "../../../backend/src/releases/format";
 import { contentError } from "../../../backend/src/releases/format";
 import { ReleaseDate } from "./ReleaseNavigation";
 import { ArticleReviewLink, SubmissionHint } from "./ArticleReviewLink";
@@ -25,7 +27,7 @@ const fields = {
 type Key = keyof typeof fields;
 type Copy = Record<Key,string>;
 export type Article = Record<Key,string|null> & {
-  bodyRich?:Rich;boilerplateRich?:Rich;images:Figure[];
+  bodyRich?:Rich;boilerplateRich?:Rich;images:PublicImage[];videoUrl:string|null;
   id:string;slug:string;revision:number;updatedAt:string;status:Status;
   organisation:{id:string;name:string;status:string};
   versions:{number:number;submittedAt:string;title:string}[];
@@ -106,9 +108,11 @@ export default function AdminArticle({article:a}:{article:Article}) {
         <article className={styles.copy}>
           <h2>{text.title||"Untitled release"}</h2>
           <p className={styles.meta}>{[text.byline,text.location].filter(Boolean).join(" · ")}</p>
-          {text.summary&&<p><strong>{text.summary}</strong></p>}
-          {text.body?<RichCopy profile="story" text={text.body} rich={rich.bodyRich} images={a.images}/>:<p>No article body yet.</p>}
-          {text.boilerplate&&<RichCopy profile="light" text={text.boilerplate} rich={rich.boilerplateRich}/>}
+          <ArticleContent embedded title={text.title} summary={text.summary} body={text.body} bodyRich={rich.bodyRich}
+            media={{images:a.images,videoUrl:a.videoUrl}}/>
+          {!text.body&&!rich.bodyRich&&<p>No article body yet.</p>}
+          {text.boilerplate&&<aside className="private-boilerplate"><strong>Company boilerplate · Private</strong>
+            <RichCopy profile="light" text={text.boilerplate} rich={rich.boilerplateRich}/></aside>}
           {(text.seoTitle||text.seoDescription)&&<details open={stage==="preview"}><summary>Search preview</summary><strong>{text.seoTitle||text.title}</strong><p>{text.seoDescription||text.summary}</p></details>}
         </article>
         {stage==="preview"&&<div className={styles.confirm}>

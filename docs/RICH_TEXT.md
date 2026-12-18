@@ -171,3 +171,32 @@ The browser uses the existing same-origin `/api` proxy. Mutations use the existi
 ### Media verification on 17 December 2026
 
 Both projects passed lint, typecheck and production build. Backend tests passed 199/199 unit and 181/181 integration. The unfiltered Playwright run passed 154/154 across 114 batches, including both CMS media journeys. The 360px and 1280px journeys upload with the rights checkbox, edit defaults, search and filter, upload from the editor, insert a page image, reload the draft, preview, publish, decode the public image, check the saved caption and delete an unused image. The same journeys check the remaining CMS editors, locked publication controls and the direct guidelines toolbar. The private/public tests cover stale metadata, cross-role access, publisher IDs, hidden guidelines data, 404 before publication, conditional requests and 404 after removal of the last live reference.
+
+### Closing nested dialogs and restoring a built-in page
+
+In the CMS picker, Escape closes the upload form first and returns keyboard focus to **Upload image**. The next Escape closes the picker. React stops the nested cancel event and closes the native dialog while it is still mounted.
+
+How it works, Why us and FAQs can revert to the built-in public layout with **Restore original site copy**. Type RESTORE in the confirmation dialog. This republishes immediately. Only a content administrator can use this action. It is unavailable for settings, guidelines, legal pages and pricing. A separate saved draft blocks restoration. Reload or resolve unsaved edits before proceeding.
+
+The existing PATCH endpoint at `/admin/pages/:key` accepts a separate strict restore request containing `revision`, `published`, `publish: true` and `restoreOriginal: true`. The server compares both revision numbers and verifies that the current draft matches the published body under the document lock. It writes a new draft and a new published revision containing JSON null, with no image placements. The existing public renderer then selects the built-in layout. The audit action is `content_original_restored`. Earlier revisions, editorial attribution and image details are preserved, and their public image access is re-evaluated. There is no new migration.
+
+To verify locally, run both focused media journeys above. The tests dismiss the inner dialog by keyboard, publish an illustrated FAQ, restore the built-in version and verify the original FAQ, historic image and public 404. The editorial integration suite also covers stale versions, mismatched drafts, protected page types, role enforcement and audit attribution.
+
+### Writing after tables and choosing an article card image
+
+The shared full editor inserts a trailing paragraph after a table at the end of a document. Inside a table, choose **Paragraph after table** or press Ctrl+Enter (Command+Enter on Mac). Tab leaves the last cell and Enter at its end does the same. An existing paragraph with text stays intact. An empty trailing paragraph is for editing only. The existing server normalisation trims it, and the same controls work on a reopened table.
+
+On a publisher draft, open **Basics → Featured image**. **Add featured image** opens Media, where the release upload still requires rights and a saved alt description for submission. Pick an uploaded image from **Card image** or use its featured radio button in Media. The first upload is the default. The existing revision-checked hero selection supplies the thumbnail to public cards and the full image to the article. An inline reference to the same image avoids repeating it in the article. This choice is independent of homepage curation.
+
+The publisher sees a submission shortcut and missing fields in **Preview and submit**. Saving and autosaving leave the draft with the publisher. Only a verified organisation’s Owner can confirm all four declarations and submit or resubmit. Administrators can follow **Review queue → View drafts awaiting submission** to find unsubmitted drafts, using the existing administrator article permission. The shortcut preserves the search term. It gives no review or approval rights on drafts. The submission list reloads on focus and has a manual refresh.
+
+Admin article previews use the same story, hero, gallery and video link components as public releases. Unpublished images still use permission-checked staff URLs. The editor and administration surfaces use light backgrounds even when the OS prefers dark colours. Private boilerplate is marked separately.
+
+For a focused local check after building both apps, run each of these commands in PowerShell from the repository root. Each journey uses an isolated disposable database.
+
+```powershell
+foreach ($viewport in 'desktop','mobile') {
+    npm.cmd --prefix frontend run test:smoke -- rich-text.spec.ts --project=$viewport
+    npm.cmd --prefix frontend run test:smoke -- publisher-admin.spec.ts --project=$viewport --grep "drafts awaiting submission"
+}
+```

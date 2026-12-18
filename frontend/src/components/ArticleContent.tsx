@@ -7,17 +7,20 @@ export default function ArticleContent({
   summary,
   body,
   bodyRich,
+  embedded=false,
   media,
 }: {
   title: string;
   summary: string | null;
   body: string | null;
   bodyRich?:Rich;
+  embedded?:boolean;
   media?: {
     images: (PublicImage | (Omit<PublicImage, "publicId"> & { id: string }))[];
     videoUrl: string | null;
   };
 }) {
+  const Container=embedded?"div":"article";
   const used=new Set(bodyRich?imageRefs(bodyRich):[]);
   const remaining=media?.images.filter(i=>!("publicId" in i&&used.has(i.publicId)));
   const hero = remaining?.find((i) => i.hero);
@@ -49,10 +52,10 @@ export default function ArticleContent({
     );
   };
   return (
-    <article aria-label={title} className="story">
+    <Container aria-label={embedded?undefined:title} className="story">
       {hero ? (
         figure(hero, true)
-      ) : !used.size&&<div className="press-placeholder story-art" aria-hidden="true" />}
+      ) : !embedded&&!used.size&&<div className="press-placeholder story-art" aria-hidden="true" />}
       <p className="press-intro">{summary}</p>
       <RichCopy text={body??""} rich={bodyRich} profile="story" images={media?.images}/>
       {remaining?.some(i=>!i.hero)&&<section className="story-gallery" aria-label="Media gallery">
@@ -65,6 +68,6 @@ export default function ArticleContent({
           </a>
         </p>
       )}
-    </article>
+    </Container>
   );
 }

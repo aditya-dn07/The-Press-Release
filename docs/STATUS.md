@@ -1,5 +1,17 @@
 # Local verification status
 
+## Submission, article previews and card images — 17 December 2026
+
+A saved publisher draft stays out of review until the verified organisation’s Owner submits a version. The editor links directly to the submission step, lists missing fields and counts the required declarations. Administrators can search drafts separately from review submissions at `/admin/review?status=Draft`. Returning to the review queue refreshes it. No permission, rate limit, database schema or submission policy changed.
+
+The admin article view uses the shared article renderer with ordered private media and a visibly separate private boilerplate. White workspaces retain readable text in OS dark mode. The shared editor supports writing below a table from its toolbar or keyboard. In Basics the publisher can preview and choose a card image, or open Media to upload with rights and alt text. The existing hero flag controls the card and the main article image.
+
+Escape closes the inner CMS upload dialog and returns focus to the media picker. Administrators can restore the built-in How it works, Why us or FAQs page when the saved and published copies match. Restoration requires confirmation and writes new audited revisions. See [restoration safeguards](RICH_TEXT.md#closing-nested-dialogs-and-restoring-a-built-in-page) and [editor hand-test instructions](RICH_TEXT.md#writing-after-tables-and-choosing-an-article-card-image).
+
+Backend lint, typecheck, build, 199 unit tests in 24 suites and 182 integration tests in 22 suites passed. Focused Playwright checks passed for a publisher save, verified Owner submission, draft and queue visibility, selection of a second image, image rights and alt text, table exits, dark admin preview, version review, public card and RSS output. Visual checks covered 360px and 1280px article previews and 390px and 1440px draft directories. Browser data came from disposable local fixtures.
+
+On 18 December 2026 the final frontend lint, typecheck and production build passed. The complete unfiltered browser run passed 156/156 in 116 batches, with 78 desktop and 78 mobile checks, zero skips and retries disabled. The account test waits for the loaded dashboard before interacting with its responsive navigation. The new submission test uses the verification UI and a separate local fixture to stay within the normal request budget. Mobile viewport tests use Chromium emulation.
+
 ## Administrator media library — 17 December 2026
 
 The administrator library at `/admin/media` and the shared editor on all seven CMS pages, FAQ answers and the guidelines shortcut now use the same rights-checked image collection. It supports upload, search, visibility filters, metadata editing, usage links, storage totals and deletion of unused assets. The existing upload pipeline re-encodes images to WebP. The new additive migration `202612170026_cms_media` stores the processed thumbnail and hero and binds alt text, caption and credit to each saved CMS revision. There is no historical rewrite or new dependency. See [media rules, endpoints and walkthrough](RICH_TEXT.md#administrator-media-library-extension).

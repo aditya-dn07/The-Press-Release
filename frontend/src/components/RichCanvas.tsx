@@ -50,7 +50,29 @@ function ListIcon({ordered=false}:{ordered?:boolean}){
     {ordered?<path strokeWidth="1.25" d="M1 4l2-1v5M1 12a1.6 1.6 0 1 1 3 1l-3 3h4"/>:<path strokeWidth="2.5" d="M1 5h2M1 10h2M1 15h2"/>}
   </svg>;
 }
-const tables={"+ Row":addRowAfter,"− Row":deleteRow,"+ Column":addColumnAfter,"− Column":deleteColumn,"Header row":toggleHeader("row"),"Delete table":deleteTable};
+// Tables are top-level blocks. Leave the cell without replacing its contents
+// or an existing paragraph that follows the table.
+const paragraphAfterTable:Command=(state,dispatch)=>{
+  const {$from}=state.selection;
+  if($from.depth<1||$from.node(1).type!==state.schema.nodes.table)return false;
+  const pos=$from.after(1),next=state.doc.nodeAt(pos);
+  if(dispatch){
+    const tr=state.tr;
+    if(next?.type!==state.schema.nodes.paragraph||next.content.size)
+      tr.insert(pos,state.schema.nodes.paragraph.create());
+    dispatch(tr.setSelection(TextSelection.create(tr.doc,pos+1)).scrollIntoView());
+  }
+  return true;
+};
+const leaveLastCell:Command=(state,dispatch)=>{
+  const {$from,empty}=state.selection;
+  if(!empty||!isInTable(state)||$from.parentOffset!==$from.parent.content.size)return false;
+  // Each ancestor inside the table must also be its parent's last child.
+  for(let depth=1;depth<$from.depth;depth++)
+    if($from.index(depth)!==$from.node(depth).childCount-1)return false;
+  return paragraphAfterTable(state,dispatch);
+};
+const tables={"Paragraph after table":paragraphAfterTable,"+ Row":addRowAfter,"− Row":deleteRow,"+ Column":addColumnAfter,"− Column":deleteColumn,"Header row":toggleHeader("row"),"Delete table":deleteTable};
 
 export default function RichCanvas(props:EditorProps){
   const {label,limit,profile,text,value,images,disabled,error}=props;
@@ -77,12 +99,13 @@ export default function RichCanvas(props:EditorProps){
       "Mod-k":s=>{editLink(s);return true;},
       "Alt-F10":()=>{tools();return true;},
       "Shift-Mod-8":wrapInList(nodes.bullet_list),"Shift-Mod-7":wrapInList(nodes.ordered_list),
-      "Enter":splitListItem(nodes.list_item),
-      "Tab":chainCommands(goToNextCell(1),sinkListItem(nodes.list_item)),
+      "Enter":chainCommands(leaveLastCell,splitListItem(nodes.list_item)),
+      "Tab":chainCommands(goToNextCell(1),paragraphAfterTable,sinkListItem(nodes.list_item)),
       "Shift-Tab":chainCommands(goToNextCell(-1),liftListItem(nodes.list_item)),
       "Shift-Enter":(s,d)=>{d?.(s.tr.replaceSelectionWith(nodes.hard_break.create()));return true;},
     };
     if(full)Object.assign(shortcuts,{
+      "Mod-Enter":paragraphAfterTable,
       "Mod-u":toggleMark(marks.underline),"Shift-Mod-x":toggleMark(marks.strike),"Mod-e":toggleMark(marks.code),
       "Mod-Alt-0":setBlockType(nodes.paragraph),"Mod-Alt-2":setBlockType(nodes.heading,{level:2}),
       "Mod-Alt-3":setBlockType(nodes.heading,{level:3}),"Mod-Alt-4":setBlockType(nodes.heading,{level:4}),
@@ -202,7 +225,11 @@ export default function RichCanvas(props:EditorProps){
   function insert(node:DocNode){
     const v=view.current!,tr=v.state.tr.replaceSelectionWith(node);
     tr.doc.descendants((child,pos)=>{
-      if(child===node&&node.type.name==="table")tr.setSelection(TextSelection.create(tr.doc,pos+4));
+      if(child===node&&node.type.name==="table"){
+        const end=pos+node.nodeSize;
+        if(end===tr.doc.content.size)tr.insert(end,v.state.schema.nodes.paragraph.create());
+        tr.setSelection(TextSelection.create(tr.doc,pos+4));
+      }
     });
     v.dispatch(tr.scrollIntoView());close();
   }
@@ -272,7 +299,7 @@ export default function RichCanvas(props:EditorProps){
     {menu==="table"&&<Panel title="Insert table" close={close}>
       <label>Rows<input type="number" min="1" max={bounds.rows} value={rows} onChange={e=>setRows(e.target.value)}/></label>
       <label>Columns<input type="number" min="1" max={bounds.columns} value={columns} onChange={e=>setColumns(e.target.value)}/></label>
-      <p>First row contains column headings. Use Tab and Shift+Tab to move between cells.</p>
+      <p>First row contains column headings. Use Tab and Shift+Tab to move between cells. Press Tab in the last cell or choose Paragraph after table to continue writing.</p>
       <button type="button" data-apply disabled={!/^(?:[1-9]|1\d|20)$/.test(rows)||!/^(?:[1-9]|10)$/.test(columns)} onClick={table}>Add table</button>
     </Panel>}
     {menu==="image"&&n&&<Panel title="Release images" close={close}>
@@ -288,7 +315,7 @@ export default function RichCanvas(props:EditorProps){
       <p>Use Ctrl on Windows or Command on Mac.</p>
       <p>B bold · I italic · U underline · Shift X strike · E code · K link · Z undo · Shift Z redo</p>
       <p>Alt 2–4 headings · Alt 0 paragraph · Shift 7 numbered list · Shift 8 bullet list · Shift 9 quote</p>
-      <p>Alt+F10 focuses the toolbar. Use the arrow keys or Tab to move and Escape to return. Tab and Shift+Tab navigate tables or indent lists.</p>
+      <p>Alt+F10 focuses the toolbar. Use the arrow keys or Tab to move and Escape to return. Tab and Shift+Tab navigate tables or indent lists. Ctrl/⌘+Enter starts a paragraph after the current table.</p>
     </Panel>}
   </div>;
 }

@@ -65,12 +65,12 @@ function ArticleRow({row}:{row:Row}) {
   </article>;
 }
 
-export default async function AdminDirectory({view,filters}:{view:"publishers"|"articles";filters:Filters}) {
+export default async function AdminDirectory({view,filters,awaitingSubmission=false}:{view:"publishers"|"articles";filters:Filters;awaitingSubmission?:boolean}) {
   if(!(await staffRead<{administrator:boolean}>("context")).administrator)notFound();
-  const directory=view==="publishers",base="/admin/"+view;
+  const directory=view==="publishers",base=awaitingSubmission?"/admin/review":"/admin/"+view;
   const options:Record<string,string>=directory?labels:statusLabel;
   const q=typeof filters.q==="string"?filters.q.trim().slice(0,160):"";
-  const status=typeof filters.status==="string"&&Object.hasOwn(options,filters.status)?filters.status:"";
+  const status=awaitingSubmission?"Draft":typeof filters.status==="string"&&Object.hasOwn(options,filters.status)?filters.status:"";
   const publisher=!directory&&typeof filters.publisher==="string"?filters.publisher:"";
   if(publisher&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(publisher))notFound();
   const query=new URLSearchParams();
@@ -83,25 +83,27 @@ export default async function AdminDirectory({view,filters}:{view:"publishers"|"
   const pageUrl=(n:number)=>{const p=new URLSearchParams(query);p.set("page",String(n));return base+"?"+p;};
   return <div className={styles.directory}>
     {directory&&<div id="new-publisher"><AddPublisher/></div>}
-    <section className={styles.panel}>
+    <section id={awaitingSubmission?"review-queue":undefined} className={styles.panel}>
       <div className={styles.heading}>
-        <div><h2>{directory?"Publisher directory":data.organisation?.name||"All articles"}</h2>
+        <div><h2>{awaitingSubmission?"Drafts awaiting submission":directory?"Publisher directory":data.organisation?.name||"All articles"}</h2>
           <span className={styles.meta}>{count(data.total,directory?"publisher":"article")}{q||status?" matching your filters":""}</span>
         </div>
-        <Link href={directory?"/admin/organisations":"/admin/publishers"}>{directory?"Manage verification":"Publisher directory"}</Link>
+        {awaitingSubmission?<Link href="/admin/review">Review submissions</Link>:
+          <Link href={directory?"/admin/organisations":"/admin/publishers"}>{directory?"Manage verification":"Publisher directory"}</Link>}
       </div>
+      {awaitingSubmission&&<p className={styles.notice}>These drafts are still with their publishers. Once the owner submits a version, it moves to the review queue.</p>}
       <form className={styles.filters} action={base} key={query.toString()}>
         {publisher&&<input type="hidden" name="publisher" value={publisher}/>}
         <label>{directory?"Search publishers":"Search articles"}
           <input type="search" name="q" defaultValue={q} maxLength={160} placeholder={directory?"Organisation, member or email":"Headline or publisher"}/>
         </label>
-        <label>{directory?"Verification":"Article status"}
+        {awaitingSubmission?<input type="hidden" name="status" value="Draft"/>:<label>{directory?"Verification":"Article status"}
           <select name="status" defaultValue={status}><option value="">All statuses</option>
             {(directory?Object.keys(labels):statuses).map(key=><option key={key} value={key}>{options[key]}</option>)}
           </select>
-        </label>
+        </label>}
         <button type="submit">Search</button>
-        <Link href={publisher?publisherLink(publisher):base}>Reset</Link>
+        <Link href={awaitingSubmission?base+"?status=Draft":publisher?publisherLink(publisher):base}>Reset</Link>
       </form>
       {!directory&&publisher&&<Link href="/admin/articles">Show all publishers</Link>}
       <div className={styles.results}>

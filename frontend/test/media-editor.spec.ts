@@ -38,7 +38,7 @@ test("Image upload requires rights and saved alt text before submission", async 
 }) => {
   const a = await owner(page, baseURL!);
   await page.goto("/publisher/releases/" + a.id + "/edit");
-  await step(page, 2);
+  await page.getByRole("button", { name: "Add featured image" }).click();
   const region = page.getByRole("region", {
     name: "Release media",
     exact: true,
@@ -102,9 +102,9 @@ test("Keyboard gallery order and hero choice persist with the selected social im
     name: "Release media",
     exact: true,
   });
-  await region.getByLabel("Use image 2 as hero").focus();
-  await region.getByLabel("Use image 2 as hero").press("Space");
-  await expect(region.getByLabel("Use image 2 as hero")).toBeChecked();
+  await region.getByLabel("Use image 2 as featured image for release cards").focus();
+  await region.getByLabel("Use image 2 as featured image for release cards").press("Space");
+  await expect(region.getByLabel("Use image 2 as featured image for release cards")).toBeChecked();
   await region.getByRole("button", { name: "Move image 2 up" }).focus();
   await region.getByRole("button", { name: "Move image 2 up" }).press("Enter");
   await expect(

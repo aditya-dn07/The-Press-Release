@@ -44,8 +44,14 @@ export async function publicCopy(tx:Tx,key:string){
   const live=await tx.editorialDocument.findUnique({where:{key},select:{body:true,rich:true,revision:true}});
   if(!live)return null;
   const copy=decode(key,live.body,live.rich);
-  if(!copy.bodyRich&&!copy.groups?.length)return copy;
+  if(!copy||(!copy.bodyRich&&!copy.groups?.length))return copy;
   return {...copy,...await publicFigures(tx,key,live.revision)};
+}
+// These public pages already render their built-in layout for a null CMS value.
+// A restore is a new revision, with no placements. Never replace a separate draft.
+const originalPages=new Set(["how-it-works","why-us","faqs"]);
+function canRestoreOriginal(key:string,live?:{body:string},draft?:{body:string}){
+  return originalPages.has(key)&&!!live&&live.body!=="null"&&draft?.body===live.body;
 }
 export async function editCopy(tx:Tx,key:string){
   const draftKey='draft-'+key;
@@ -53,26 +59,36 @@ export async function editCopy(tx:Tx,key:string){
   const live=docs.find(d=>d.key===key),draft=docs.find(d=>d.key===draftKey);
   const history=await tx.editorialDocumentRevision.findMany({where:{key},take:20,orderBy:{revision:'desc'},include:{placements:{select:placementSelection}}});
   return {revision:draft?.revision??0,published:live?.revision??0,canPublish:canPublish(key),
+    canRestoreOriginal:canRestoreOriginal(key,live,draft),usingOriginal:!live||live.body==="null",
     value:draft?decode(draftKey,draft.body):live?decode(key,live.body,live.rich):null,
     history:history.map(r=>({revision:r.revision,date:r.updatedAt,value:decode(key,r.body,r.rich),...figures(r.placements,true)}))};
 }
 export async function writeCopy(tx:Tx,actor:string,key:string,input:unknown){
-  const d=parse(z.strictObject({revision,published:revision,publish:z.boolean(),value:z.unknown(),imageRevisions}),input);
+  const d=parse(z.union([
+    z.strictObject({revision,published:revision,publish:z.boolean(),value:z.unknown(),imageRevisions}),
+    z.strictObject({revision,published:revision,publish:z.literal(true),restoreOriginal:z.literal(true)}),
+  ]),input);
   if(d.publish&&!canPublish(key))throw new ForbiddenException();
-  const value=key==='settings'?parse(settings,d.value):parse(key==='guidelines'?pageCopy.refine(v=>v.body.length>=20&&v.body.length<=20000&&!v.groups.length):pageCopy,d.value);
+  const restore="restoreOriginal" in d;
+  if(restore&&!originalPages.has(key))throw new ForbiddenException();
+  const value=restore?null:key==='settings'?parse(settings,d.value):parse(key==='guidelines'?pageCopy.refine(v=>v.body.length>=20&&v.body.length<=20000&&!v.groups.length):pageCopy,d.value);
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(58201320)::text`;
+  if(restore){
+    const docs=await tx.editorialDocument.findMany({where:{key:{in:[key,'draft-'+key]}}});
+    if(!canRestoreOriginal(key,docs.find(row=>row.key===key),docs.find(row=>row.key==='draft-'+key)))throw new ConflictException();
+  }
   async function record(k:string,expected:number,body:string){
     const old=await tx.editorialDocument.findUnique({where:{key:k}});
     if((old?.revision??0)!==expected)throw new ConflictException();
-    const rich=k==='guidelines'&&'bodyRich' in value?value.bodyRich:undefined;
+    const rich=k==='guidelines'&&value&&'bodyRich' in value?value.bodyRich:undefined;
     const data={key:k,body,rich:rich??Prisma.DbNull,revision:expected+1,updatedBy:actor};
     await tx.editorialDocument.upsert({where:{key:k},create:data,update:data});
     await tx.editorialDocumentRevision.create({data});
-    if("groups" in value)await snapshotImages(tx,k,data.revision,value,d.imageRevisions);
+    if(!restore&&value&&"groups" in value)await snapshotImages(tx,k,data.revision,value,d.imageRevisions);
   }
   await record('draft-'+key,d.revision,JSON.stringify(value));
-  if(d.publish)await record(key,d.published,key==='guidelines'&&'body' in value?value.body:JSON.stringify(value));
-  await tx.auditEvent.create({data:{actor,action:d.publish?'content_published':'content_drafted',newValues:{key,revision:d.publish?d.published+1:d.revision+1}}});
+  if(d.publish)await record(key,d.published,key==='guidelines'&&value&&'body' in value?value.body:JSON.stringify(value));
+  await tx.auditEvent.create({data:{actor,action:restore?'content_original_restored':d.publish?'content_published':'content_drafted',newValues:{key,revision:d.publish?d.published+1:d.revision+1}}});
   return editCopy(tx,key);
 }
 

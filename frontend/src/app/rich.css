@@ -21,6 +21,7 @@
 .rich-scroll{max-width:100%;scroll-margin-top:12rem;overflow:auto;margin:1.4em 0;overscroll-behavior-inline:contain}
 .rich-copy table,.press-main .rich-copy table{border-collapse:collapse;width:100%;min-width:0;table-layout:auto;margin:0;font-size:.95rem;line-height:1.5;color:inherit}
 .rich-copy :is(td,th),.press-main .rich-copy :is(td,th){display:table-cell;position:relative;background:transparent;vertical-align:top;min-width:7rem;text-align:left;border:1px solid var(--rule);padding:.65em .85em;color:inherit}
+.rich-copy table tr:last-child :is(th,td){border-bottom:1px solid var(--rule)}
 .rich-copy tr,.press-main .rich-copy tr{display:table-row}
 .rich-copy tbody,.press-main .rich-copy tbody{display:table-row-group}
 .rich-copy th,.press-main .rich-copy th{background:var(--tint);font-weight:700}
@@ -67,7 +68,7 @@ body .rich-editor .rich-panel button[data-apply]{background:#164a9c;color:white}
 @media(max-width:700px){.rich-toolbar{top:60px}body .rich-editor .rich-toolbar :is(button,select){min-height:40px;min-width:38px}}
 @media(prefers-reduced-motion:reduce){.rich-editor *,.rich-copy *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-color-scheme:dark){
-  .rich-copy:not(.rich-input){--ink:#e8f1fc;--muted:#c4d5ea;--rule:#637893;--tint:#213750;--accent:#aacfff;background:#122338;border-radius:8px;padding:1rem}
+  .rich-copy:not(.rich-input):not(.admin-shell *):not(.release-editor *){--ink:#e8f1fc;--muted:#c4d5ea;--rule:#637893;--tint:#213750;--accent:#aacfff;background:#122338;border-radius:8px;padding:1rem}
 }
 @media print{
   .rich-editor .rich-toolbar,.rich-editor .rich-label,.rich-editor .rich-info{display:none!important}
@@ -78,3 +79,23 @@ body .rich-editor .rich-panel button[data-apply]{background:#164a9c;color:white}
   .rich-copy tr,.rich-copy figure{break-inside:avoid}
 }
 .rich-diff a::after{content:" (" attr(href) ")";font-size:.88em;overflow-wrap:anywhere}
+
+/* The admin workspace and publisher form stay on white surfaces in both OS themes. */
+.admin-shell .private-boilerplate{border-top:1px solid #cad6e0;margin-top:1.75rem;padding-top:1rem}
+.admin-shell .queue-submission-note{font-size:.93rem;line-height:1.6;margin:0 0 1rem;color:#415570}
+.admin-shell .queue-submission-note a{text-decoration:underline;color:#124f9c}
+.release-editor .release-next,.release-editor .release-cover{padding:1rem;border:1px solid #c9d8ed;border-radius:12px;background:#f3f7fe;color:#17334a;margin:1rem 0;gap:1rem}
+.release-next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.release-next>div{flex:1 1 28rem}
+.release-editor .release-next p,.release-editor .release-cover p{margin:.35rem 0;font-size:.94rem;line-height:1.55;color:#39516a}
+.release-editor .release-cover{display:grid;grid-template-columns:minmax(150px,30%) minmax(0,1fr);background:white;align-items:center}
+.release-cover-preview{border-radius:10px;overflow:hidden;background:#fff;border:1px solid #d2deed;align-self:start}
+.release-cover-preview img,.release-cover-preview span{display:grid;place-items:center;margin:0;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#eaf0f7;font-size:.87rem;color:#445a74}
+.release-cover-preview strong{display:block;overflow-wrap:anywhere;line-height:1.35;padding:.8rem}
+.release-editor .release-cover [aria-live]{display:inline-block;margin:.4rem .3rem}
+.release-editor .release-cover [aria-live]:empty{display:none}
+.release-editor .release-cover h4{margin:0;font-size:1.15rem}
+.release-editor .release-cover label,.release-editor .release-cover select{min-width:0;max-width:100%}
+.release-editor .release-media input[type=radio]{width:1.15rem;height:1.15rem;display:inline-block}
+.release-editor .release-media label:has(input[type=radio]){display:flex;align-items:center;gap:.5rem;font-weight:600}
+@media(max-width:660px){.release-editor .release-cover{grid-template-columns:minmax(0,1fr)}}

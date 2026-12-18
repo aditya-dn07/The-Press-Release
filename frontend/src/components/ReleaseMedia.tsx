@@ -18,9 +18,15 @@ export default function ReleaseMedia({
   after,
   onDirty,
   onValidated,
+  onMedia,
+  headline,
+  manage,
 }: {
   id: string;
-  mode?: "edit" | "social" | "summary";
+  mode?: "edit" | "social" | "summary" | "featured";
+  onMedia?: (media:MediaState)=>void;
+  headline?:string;
+  manage?:()=>void;
   locked?: boolean;
   before?: () => Promise<number | null>;
   after?: (revision?: number, error?: ApiError) => void;
@@ -42,6 +48,7 @@ export default function ReleaseMedia({
       request<MediaState>("client/releases/" + id + "/media")
         .then((r) => {
           setData(r);
+          onMedia?.(r);
           setValues(Object.fromEntries(r.images.map((i) => [i.id, fields(i)])));
           setVideo(r.videoUrl ?? "");
           setError("");
@@ -51,7 +58,7 @@ export default function ReleaseMedia({
           onValidated?.(null);
           setError("Media unavailable. Reload to retry.");
         }),
-    [id, onValidated],
+    [id, onValidated, onMedia],
   );
   useEffect(() => {
     void load();
@@ -91,6 +98,7 @@ export default function ReleaseMedia({
         payload.set("revision", String(revision));
       const r = await request<MediaState>(path + suffix, method, payload);
       setData(r);
+      onMedia?.(r);
       setValues((prev) =>
         Object.fromEntries(
           r.images.map((i) => [
@@ -137,6 +145,30 @@ export default function ReleaseMedia({
     form.append("rights", "true");
     void action("", "POST", form);
   }
+  if(mode==="featured"){
+    const hero=data?.images.find(i=>i.hero),thumb=hero?.variants.thumb;
+    return <section className="release-cover" aria-label="Featured image">
+      <div className="release-cover-preview">
+        {thumb?<Image unoptimized src={thumb.url} width={thumb.width} height={thumb.height} alt={hero?.altText||"Featured image awaiting alt text"}/>:
+          <span>{error?"Image unavailable":data?"No image selected":"Loading image…"}</span>}
+        <strong>{headline?.trim()||"Your release headline"}</strong>
+      </div>
+      <div>
+        <h4>Featured image</h4>
+        <p>Shown on release cards across the homepage, archive and search. The first upload is selected automatically.</p>
+        {data&&data.images.length>0&&<label>Card image
+          <select value={hero?.id??""} disabled={locked||busy}
+            onChange={e=>void action("/hero","PATCH",{hero:e.target.value})}>
+            {!hero&&<option value="" disabled>Choose an image</option>}
+            {data.images.map((image,index)=><option key={image.id} value={image.id}>Image {index+1} · {image.altText||"Needs alt text"}</option>)}
+          </select></label>}
+        {hero&&!hero.altText.trim()&&<p>Add alt text in Media before submitting.</p>}
+        {manage&&<button type="button" onClick={manage} disabled={busy}>{hero?"Manage release images":"Add featured image"}</button>}
+        <span aria-live="polite">{busy?"Saving selection…":status}</span>
+        {error&&<p role="alert">{error} <button type="button" onClick={()=>void load()}>Reload images</button></p>}
+      </div>
+    </section>;
+  }
   const Title = mode === "summary" ? "h3" : "h4";
   const ItemTitle = mode === "summary" ? "h4" : "h5";
   const label =
@@ -172,6 +204,7 @@ export default function ReleaseMedia({
           {mode === "edit" && (
             <fieldset disabled={busy || locked}>
               <legend>Upload a release image</legend>
+              <p>The first image becomes the featured image. Select a different image below to change the article card.</p>
               <p>
                 JPEG, PNG or static WebP. Maximum {mib(data.limits.fileBytes)}{" "}
                 MiB; at least {data.limits.releaseWidth} × {data.limits.releaseHeight} pixels. Maximum {data.limits.dimension} × {data.limits.dimension}, {data.limits.pixels/1000000} megapixels. Up to{" "}
@@ -212,7 +245,7 @@ export default function ReleaseMedia({
                   })
                 }
               >
-                <option value="">Use hero image (default)</option>
+                <option value="">Use featured image (default)</option>
                 {data.images.map((i, n) => (
                   <option key={i.id} value={i.id}>
                     Image {n + 1}: {i.altText || "alt text needed"}
@@ -233,7 +266,7 @@ export default function ReleaseMedia({
                 >
                   <ItemTitle>
                     Image {n + 1}
-                    {i.hero ? " · Hero" : ""}
+                    {i.hero ? " · Featured image" : ""}
                   </ItemTitle>
                   {i.variants.thumb && (
                     <Image
@@ -292,7 +325,7 @@ export default function ReleaseMedia({
                             void action("/hero", "PATCH", { hero: i.id })
                           }
                         />
-                        Use image {n + 1} as hero
+                        Use image {n + 1} as featured image for release cards
                       </label>
                       <button
                         type="button"

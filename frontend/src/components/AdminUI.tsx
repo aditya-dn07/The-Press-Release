@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
 import AdminIcon from "./AdminIcon";
 
 type Content = {children: ReactNode};
@@ -26,13 +26,14 @@ export function FormField({label,error,hint,children}:{label:string;error?:strin
 type Overlay={title:string;onClose:()=>void} & Content;
 export function Modal({title,onClose,children,drawer=false}:Overlay & {drawer?:boolean}) {
   const ref=useRef<HTMLDialogElement>(null),id=useId();
-  useEffect(()=>{
+  // Close while the element is still mounted so native focus returns to its opener.
+  useLayoutEffect(()=>{
     const dialog=ref.current!;
     dialog.showModal();
     return ()=>dialog.close();
   },[]);
   return <dialog ref={ref} className={"desk-dialog"+(drawer?" desk-drawer":"")} aria-labelledby={id}
-    onCancel={e=>{e.preventDefault();onClose();}}>
+    onCancel={e=>{e.preventDefault();e.stopPropagation();onClose();}}>
     <header><h2 id={id}>{title}</h2><button type="button" aria-label="Close" onClick={onClose}><AdminIcon name="close"/></button></header>
     {children}
   </dialog>;

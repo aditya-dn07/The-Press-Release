@@ -52,6 +52,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     [conflict, setConflict] = useState(false),
     [consent, setConsent] = useState([false, false, false, false]);
   const heading = useRef<HTMLHeadingElement>(null),
+    feedback = useRef<HTMLParagraphElement>(null),
     current = useRef(draft),
     saving = useRef(false),
     revision = useRef(initial.revision),
@@ -59,6 +60,14 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     failed = useRef(false);
   const locked = !editable(draft.status),
     owner = initial.role === "client_owner";
+  const words=draft.bodyRich?countText(draft.body):wordCount(draft.body);
+  const incomplete:{step:number;label:string}[]=[];
+  if(!draft.title.trim())incomplete.push({step:0,label:"Add a headline"});
+  if(words<limits.bodyMin||words>limits.bodyMax)incomplete.push({step:1,label:`Edit Story to contain ${limits.bodyMin}–${limits.bodyMax} words`});
+  if(!draft.contactId)incomplete.push({step:1,label:"Select a company contact"});
+  if(!draft.industries.length||draft.industries.length>limits.industries)incomplete.push({step:3,label:"Choose one to three industries"});
+  if(!draft.region)incomplete.push({step:3,label:"Choose a New Zealand region"});
+  if(mediaReady&&missingAlt)incomplete.push({step:2,label:"Save alt text for each image"});
   current.current = draft;
   useEffect(() => {
     void Promise.all([
@@ -98,7 +107,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     return () => document.removeEventListener("click", warn, true);
   }, [dirty, mediaDirty]);
   useEffect(()=>{
-    if(step!==1&&step!==6)return;
+    if(step!==1)return;
     let active=true;
     void request<MediaState>("client/releases/"+initial.id+"/media")
       .then(data=>{if(active)setMedia(data);})
@@ -276,6 +285,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
       setFields(error.fields ?? {});
       if (error.code === "stale_revision") setConflict(true);
       setMessage(error.message);
+      feedback.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -361,10 +371,18 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         {limits.drafts} drafts · {limits.submissions} submissions per rolling 24
         hours.
       </p>
-      <p role="status" aria-live="polite">
+      <p role="status" aria-live="polite" tabIndex={-1} ref={feedback}>
         {message}
       </p>
       {locked && <p>This release is {draft.status} and editing is locked.</p>}
+      {!locked&&step!==6&&<div className="release-next">
+        <div><strong>{draft.status==="ChangesRequested"?"Changes requested":"Draft"} · Awaiting submission</strong>
+          <p>{owner?"Saving keeps your edits private. Check your preview and confirm the declarations to send this version to the review queue.":"You can edit this draft. The organisation owner must send it for review."}</p>
+        </div>
+        {owner&&<button type="button" disabled={mediaBusy} onClick={()=>{changeStep(6);heading.current?.focus();}}>
+          {draft.status==="ChangesRequested"?"Preview and resubmit":"Preview and submit"}
+        </button>}
+      </div>}
       {Object.keys(fields).length > 0 && (
         <div role="alert" aria-label="Release validation errors">
           <p>Check these fields:</p>
@@ -460,6 +478,9 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
               const copy=draft.bodyRich?draft.body:extract(convert(draft.body,true));
               update("summary",copy.replace(/\s+/g," ").trim().slice(0,limits.summary));
             }}>Use story opening as summary</button>}
+            <ReleaseMedia id={draft.id} mode="featured" headline={draft.title}
+              locked={locked||busy||conflict} before={beforeMedia} after={afterMedia}
+              manage={locked?undefined:()=>{changeStep(2);heading.current?.focus();}}/>
             {field("byline", "Byline", limits.byline)}
             {field("location", "Location line", limits.location)}
             {field(
@@ -597,10 +618,17 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         {step === 6 && (
           <>
             <h4>{draft.title || "Untitled release"}</h4>
-            <p>{draft.bodyRich?countText(draft.body):wordCount(draft.body)} words · {draft.company}</p>
-            <details className="rich-preview"><summary>Preview current story</summary>
+            <p>{words} words · {draft.company}</p>
+            {!locked&&incomplete.length>0&&<div className="release-next">
+              <div><strong>Complete before submission</strong>
+                <ul>{incomplete.map(item=><li key={item.label}>
+                  <button type="button" onClick={()=>changeStep(item.step)}>{item.label}</button>
+                </li>)}</ul>
+              </div>
+            </div>}
+            {mediaReady&&media&&<details className="rich-preview"><summary>Preview current story</summary>
               <ArticleContent title={draft.title||"Untitled release"} summary={draft.summary} body={draft.body} bodyRich={draft.bodyRich} media={media}/>
-            </details>
+            </details>}
             {editable(draft.status) && (owner
               ? <p>Review the saved article and confirm all four declarations. Saving a draft alone does not send it to the review queue.</p>
               : <p>Only the publisher owner can submit this article for review.</p>)}
@@ -615,6 +643,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
             <ReleaseMedia
               id={draft.id}
               mode="summary"
+              onMedia={setMedia}
               onValidated={mediaValidated}
             />
             <SharePreview key={draft.id} id={draft.id} heading={4}/>
@@ -641,6 +670,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                 </label>
               ))}
             </fieldset>
+            {owner&&!locked&&<p>{consent.filter(Boolean).length} of {declarations.length} declarations confirmed.</p>}
             <p>{fields.declarations}</p>
             {owner && !locked && (
               <button

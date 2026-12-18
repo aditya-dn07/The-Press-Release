@@ -254,6 +254,12 @@ test("CMS media uploads, checks rights, protects drafts and publishes an illustr
   await page.locator(".rich-editor").filter({has:answer}).getByRole("button",{name:"Image library"}).click();
   const picker=page.getByRole("dialog",{name:"Choose a page image"});
   await expect(picker).toBeVisible();
+  await picker.getByRole("button",{name:"Upload image"}).click();
+  const nested=page.getByRole("dialog",{name:"Upload image"});
+  await nested.getByLabel("Alternative text").press("Escape");
+  await expect(nested).toHaveCount(0);
+  await expect(picker).toBeVisible();
+  await expect(picker.getByRole("button",{name:"Upload image"})).toBeFocused();
   await upload(second);
   await picker.getByRole("searchbox").fill("navy");
   await scan();
@@ -291,6 +297,22 @@ test("CMS media uploads, checks rights, protects drafts and publishes an illustr
   await confirm.getByRole("button",{name:"Confirm",exact:true}).click();
   await expect(page.getByText("Image deleted.",{exact:true})).toBeVisible();
   await expect(page.getByText(second)).toHaveCount(0);
+  await page.goto("/admin/pages?page=faqs");
+  await button("Restore original site copy").click();
+  const restore=page.getByRole("dialog",{name:"Restore original site copy"});
+  await expect(restore.getByRole("button",{name:"Confirm",exact:true})).toBeDisabled();
+  await restore.getByRole("textbox").fill("RESTORE");
+  await restore.getByRole("button",{name:"Confirm",exact:true}).click();
+  await expect(page.getByRole("status")).toContainText("Original site copy restored.");
+  await expect(button("Restore original site copy")).toHaveCount(0);
+  await expect(page.getByRole("textbox",{name:"Page content",exact:true})).toHaveText("");
+  await page.getByText("Published revision history",{exact:true}).filter({visible:true}).click();
+  await page.getByText("View saved copy",{exact:true}).filter({visible:true}).click();
+  await page.getByText(question,{exact:true}).filter({visible:true}).click();
+  await expect(page.getByRole("img",{name:alt})).toBeVisible();
+  await page.goto("/faqs");
+  await expect(page.getByText("Do I need an account to read?",{exact:true}).filter({visible:true})).toBeVisible();
+  expect((await page.request.get(url)).status()).toBe(404);
   for(const key of ["how-it-works","why-us","guidelines","terms","privacy","pricing"]){
     await page.goto("/admin/pages?page="+key);
     const body=page.getByRole("textbox",{name:"Page content",exact:true});

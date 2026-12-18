@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {readdirSync,readFileSync} from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import {mutate,database,actor} from './media-support';
+import {mutate,database,actor,owner as createOwner} from './media-support';
 
 async function login(page:Page,root:string,email:string,password:string) {
   await page.goto(root+'/login');
@@ -227,4 +227,52 @@ test('admin provisions a publisher, manages drafts and publishes a versioned cor
     await pub.goto('/publisher/releases');
     await expect(pub.getByText('No releases match these filters.')).toBeVisible();
   }finally{await other.close();}
+});
+
+test('drafts awaiting submission move into the review queue only when the publisher owner submits',async({page,browser,baseURL})=>{
+  test.setTimeout(90000);
+  page.setDefaultTimeout(12000);
+  const origin=new URL(baseURL!).origin;
+  expect(origin).toBe('http://127.0.0.1:32179');
+  await login(page,'/admin',process.env.OWNER_TEST_EMAIL!,process.env.OWNER_TEST_PASSWORD!);
+  const context=await browser.newContext({baseURL});
+  try{
+    const pub=await context.newPage(),draft=await createOwner(pub,origin,false);
+    await mutate(pub,draft.headers,'client/verification',{statement:'Local publisher authority confirmed.',website:null});
+    await page.goto('/admin/organisations');
+    const card=page.getByRole('article').filter({has:page.getByRole('heading',{name:/^Media company /})});
+    await card.getByText('Manage verification and newsroom',{exact:true}).click();
+    await card.getByLabel('Evidence and decision reason').fill('Company ownership verified in the local submission journey.');
+    await card.getByRole('button',{name:'Record verification decision'}).click();
+    await expect(card.getByText('verified',{exact:true}).first()).toBeVisible();
+    const read=async()=>(await pub.request.get('/api/client/releases/'+draft.id)).json();
+    await pub.goto('/publisher/releases/'+draft.id+'/edit');
+    await pub.getByLabel('Headline',{exact:true}).fill('Updated harbour briefing');
+    await pub.getByRole('button',{name:'Save draft',exact:true}).click();
+    await expect(pub.getByRole('status').filter({hasText:/^Saved$/})).toBeVisible();
+    const edited=await read();
+    expect(edited).toMatchObject({status:'Draft',title:'Updated harbour briefing'});
+    const queue='/admin/review?q=Updated';
+    await page.goto(queue);
+    await expect(page.getByText('No submissions match these filters.')).toBeVisible();
+    await page.getByRole('link',{name:'View drafts awaiting submission'}).click();
+    await expect(page).toHaveURL('/admin/review?status=Draft&q=Updated');
+    await expect(page.getByRole('heading',{name:'Drafts awaiting submission'})).toBeVisible();
+    const updated=page.getByRole('link',{name:'Updated harbour briefing'});
+    await expect(updated).toHaveAttribute('href','/admin/articles/'+edited.slug);
+    await expect(page.getByRole('link',{name:'Review & approve'})).toHaveCount(0);
+    await inspect(page,'awaiting-submission');
+    await pub.getByRole('button',{name:'Preview and submit',exact:true}).click();
+    const submit=pub.getByRole('button',{name:'Submit for review',exact:true});
+    await expect(submit).toBeDisabled();
+    for(const box of await pub.getByRole('group',{name:'Required declarations'}).getByRole('checkbox').all())await box.check();
+    await submit.click();
+    await expect(pub.getByRole('status').filter({hasText:'Server confirmed Submitted'})).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('main').getByText('No results match your filters.').filter({visible:true})).toBeVisible();
+    await page.goto(queue);
+    await expect(updated).toHaveAttribute('href','/admin/releases/'+(await read()).slug);
+    await page.getByRole('button',{name:'Refresh queue'}).click();
+    await expect(updated).toBeVisible();
+  }finally{await context.close();}
 });

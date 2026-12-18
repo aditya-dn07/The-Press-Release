@@ -26,7 +26,7 @@ export function SubmissionHint({ status, detail = false }: { status: Status; det
   return (
     <span className={detail ? styles.notice : styles.meta}>
       {draft ? "Awaiting publisher submission" : "Awaiting publisher resubmission"}
-      {detail && <>. The publisher owner must open the article, confirm the declarations and
+      {detail && <>. The publisher owner must open <strong>Preview and submit</strong>, confirm the four declarations and
         select <strong>{draft ? "Submit for review" : "Resubmit"}</strong> before you can approve it.</>}
     </span>
   );

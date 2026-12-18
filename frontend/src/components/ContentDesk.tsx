@@ -4,7 +4,7 @@ import {useState} from 'react';
 import Link from 'next/link';
 import {defaults,pages,type Site,type Copy,type Revision} from '@/lib/content';
 import {request} from '@/lib/reader-client';
-import {Modal,Toast} from './AdminUI';
+import {ConfirmDialog,Modal,Toast} from './AdminUI';
 import RichTextEditor from "./RichTextEditor";
 import PublishedCopy from './PublishedCopy';
 
@@ -59,20 +59,23 @@ function SiteFields({value,change}:{value:Site;change:(next:Site)=>void}){
 }
 export default function ContentDesk({name,initial}:{name:Selection;initial:Revision<Draft>}){
   const library=useCms();
-  const [doc,setDoc]=useState(initial),[value,setValue]=useState<Draft>(initial.value??(name==='settings'?defaults:{title:pages[name],body:'',intro:'',groups:[]}));
+  const empty:Draft=name==='settings'?defaults:{title:pages[name],body:'',intro:'',groups:[]};
+  const [doc,setDoc]=useState(initial),[value,setValue]=useState<Draft>(initial.value??empty);
+  const [restoring,setRestoring]=useState(false);
   const [preview,setPreview]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
-  async function save(publish:boolean){
+  async function save(publish:boolean,restoreOriginal=false){
     setBusy(true);setMessage('');setError('');
     try{
-      const result=await request<Revision<Draft>>('admin/pages/'+name,'PATCH',{revision:doc.revision,published:doc.published,value,publish,imageRevisions:library?.revisions});
-      setDoc(result);setValue(result.value!);setMessage(publish?'Published revision '+result.published+'.':'Draft saved. Public content is unchanged.');
+      const change=restoreOriginal?{restoreOriginal:true}:{value,imageRevisions:library?.revisions};
+      const result=await request<Revision<Draft>>('admin/pages/'+name,'PATCH',{revision:doc.revision,published:doc.published,publish,...change});
+      setDoc(result);setValue(result.value??empty);setMessage(restoreOriginal?'Original site copy restored.':publish?'Published revision '+result.published+'.':'Draft saved. Public content is unchanged.');
     }catch(e){setError((e as Error).message+' Check the fields. If another editor published changes, reload before saving.');}finally{setBusy(false);}
   }
   return <section id="content-editor" className="admin-panel admin-section-panel">
     {name!=='settings'&&<nav aria-label="Editable pages" className="desk-pills">{Object.entries(pages).map(([key,label])=>
       <Link key={key} href={'/admin/pages?page='+key} aria-current={key===name?'page':undefined}>{label}</Link>)}</nav>}
     <header className="admin-section-heading"><div><h2>{name==='settings'?'Site identity':pages[name]}</h2>
-      <p>Draft {doc.revision} · {doc.published?'Published revision '+doc.published:'Using the original site copy'}</p></div>
+      <p>Draft {doc.revision} · {doc.usingOriginal?'Using the original site copy':'Published revision '+doc.published}</p></div>
       <Link target="_blank" rel="noopener" href={name==='settings'?'/':name==='guidelines'?'/editorial-guidelines':'/'+name}>View live page</Link>
     </header>
     {!doc.canPublish&&<p className="admin-inline-note">Publishing is locked pending owner approval. You can still prepare and preview a draft.</p>}
@@ -91,10 +94,17 @@ export default function ContentDesk({name,initial}:{name:Selection;initial:Revis
       </fieldset>
       <Toast error={!!error}>{error||(busy?'Saving…':message)}</Toast>
     </form>
+    {doc.canRestoreOriginal&&<div className="reader-row">
+      <button type="button" disabled={busy||value!==doc.value} onClick={()=>setRestoring(true)}>Restore original site copy</button>
+      {value!==doc.value&&<span>Reload without unsaved edits before restoring the original.</span>}
+    </div>}
+    {restoring&&<ConfirmDialog title="Restore original site copy" phrase="RESTORE" onClose={()=>setRestoring(false)} onConfirm={()=>void save(true,true)}>
+      <p>This publishes the built-in page immediately and clears the matching draft. Your published revisions and their images will stay in history.</p>
+    </ConfirmDialog>}
     <details className="admin-disclosure"><summary>Published revision history</summary>
       {doc.history.length?doc.history.map(h=><div className="reader-row" key={h.revision}><span>Revision {h.revision} · {h.date.slice(0,10)}</span>
-        {h.images&&!("name" in h.value)&&<details><summary>View saved copy</summary><PublishedCopy value={{...h.value,images:h.images}}/></details>}
-        <button type="button" disabled={busy} onClick={()=>{setValue(h.value);setMessage('Revision loaded into the editor. Review before saving.');}}>Load revision {h.revision}</button></div>):<p>No published revisions yet.</p>}
+        {h.images&&h.value&&!("name" in h.value)&&<details><summary>View saved copy</summary><PublishedCopy value={{...h.value,images:h.images}}/></details>}
+        {h.value?<button type="button" disabled={busy} onClick={()=>{if(h.value)setValue(h.value);setMessage('Revision loaded into the editor. Review before saving.');}}>Load revision {h.revision}</button>:<span>Original site copy</span>}</div>):<p>No published revisions yet.</p>}
     </details>
     {preview&&<Modal title="Preview" onClose={()=>setPreview(false)}>
       {'name' in value?<><div className="site-notice">{value.banner||value.name}</div><h3>{value.name}</h3><p>{value.description}</p><p>{value.contact}</p>{[...value.social,...value.footer].map((l,i)=><p key={i}>{l.label} · {l.href}</p>)}</>:<><h2>{value.title}</h2><p>{value.intro}</p><PublishedCopy value={{...value,images:library?.images}}/></>}

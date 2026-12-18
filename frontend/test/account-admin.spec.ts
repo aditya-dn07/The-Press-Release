@@ -100,6 +100,8 @@ test("Registration, invalid login, password reset, logout and confirmed account 
   await expect(page.getByRole("main").getByRole("status")).toContainText("Unable to sign in");
   await login(page, email, password);
   await expect(page).toHaveURL("/reader");
+  // The URL can change before the new document and navigation have hydrated.
+  await expect(page.getByRole("main").getByText(/\d+ saved · \d+ followed/)).toBeVisible();
   const menu = page.getByRole("button", { name: "Open menu", exact: true });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("button", { name: "Log out", exact: true }).click();

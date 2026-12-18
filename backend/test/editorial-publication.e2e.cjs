@@ -172,6 +172,31 @@ it('isolates drafts and rejects stale, unauthorised and malformed publication',a
   expect((await json('public/pages/why-us')).value).toEqual(value);
   expect((await call('public/pages/draft-why-us')).status).toBe(400);
 });
+it("restores built-in pages as new revisions without overwriting separate drafts",async()=>{
+  const path="admin/pages/why-us",before=await json(path);
+  const value={title:"Aotearoa",intro:"",body:"Company news and events",groups:[]};
+  const live=await json(path,"PATCH",{revision:before.revision,published:before.published,publish:true,value});
+  expect(live.canRestoreOriginal).toBe(true);
+  const restore={revision:live.revision,published:live.published,publish:true,restoreOriginal:true};
+  for(const actor of [editor,owner])expect((await call(path,"PATCH",restore,actor)).status).toBe(403);
+  for(const page of ["guidelines","terms","privacy","pricing","settings"])
+    expect((await call("admin/pages/"+page,"PATCH",restore)).status).toBe(403);
+  expect((await call(path,"PATCH",{...restore,publish:false})).status).toBe(400);
+  expect((await call(path,"PATCH",{...restore,published:0})).status).toBe(409);
+  const restored=await json(path,"PATCH",restore);
+  expect(restored).toMatchObject({usingOriginal:true,canRestoreOriginal:false,value:null,published:live.published+1,revision:live.revision+1});
+  expect(restored.history[1]).toEqual(live.history[0]);
+  expect((await json("public/pages/why-us")).value).toBeNull();
+  expect((await call(path,"PATCH",restore)).status).toBe(409);
+  const next=await json(path,"PATCH",{revision:restored.revision,published:restored.published,publish:true,value});
+  const draft=await json(path,"PATCH",{revision:next.revision,published:next.published,publish:false,value:{...value,body:"Work in progress"}});
+  expect(draft.canRestoreOriginal).toBe(false);
+  expect((await call(path,"PATCH",{...restore,revision:draft.revision,published:draft.published})).status).toBe(409);
+  expect((await json(path)).value.body).toBe("Work in progress");
+  expect((await json("public/pages/why-us")).value).toEqual(value);
+  const audit=await f.db.query("SELECT actor FROM audit_event WHERE action='content_original_restored'");
+  expect(audit.rows).toEqual([{actor:admin.id}]);
+});
 it('scopes package assignment and applies overrides only to the selected organisation',async()=>{
   const path='admin/packages',plan={name:'Local QA',members:3,storageMb:1,submissions:2,priceCents:null};
   const d={action:'save',plan,active:true,code:'qa-package'};

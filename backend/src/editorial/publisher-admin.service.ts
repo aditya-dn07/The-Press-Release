@@ -92,12 +92,12 @@ export class PublisherAdminService {
       const id = await releaseId(tx,key);
       const {r}=await this.editorial.scope(tx,s,id,'article.manage');
       const {title,summary,body,byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt}=r;
-      const images=await tx.releaseMedia.findMany({where:{releaseId:r.id,organisationId:r.organisationId},select:{altText:true,caption:true,credit:true,asset:true}});
+      const images=await tx.releaseMedia.findMany({where:{releaseId:r.id,organisationId:r.organisationId},orderBy:{position:"asc"},select:{position:true,hero:true,altText:true,caption:true,credit:true,asset:true}});
       return {id,title,summary,body,bodyRich:r.bodyRich,boilerplateRich:r.boilerplateRich,images:images.flatMap(i=>{
         const v=i.asset.processed&&variants(i.asset).hero;
-        return v?[{publicId:i.asset.publicId,caption:i.caption,credit:i.credit,altText:i.altText,
+        return v?[{publicId:i.asset.publicId,hero:i.hero,position:i.position,caption:i.caption,credit:i.credit,altText:i.altText,
           variants:{hero:{url:'/api/admin/articles/'+id+'/media/'+i.asset.id+'/hero',width:v.width,height:v.height}}}]:[];
-      }),byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt,
+      }),videoUrl:r.videoUrl,byline,location,boilerplate,seoTitle,seoDescription,slug,status,revision,updatedAt,
         organisation:{id:r.organisationId,name:r.organisation.name,status:r.organisation.verificationStatus},
         versions:r.releaseVersionRows.map(v=>({number:v.number,submittedAt:v.submittedAt,
           title:object(object(v.snapshot).content).title}))};
