@@ -69,6 +69,25 @@ test("combines shareable filters and header search, follows a visible card and h
   await page.goto("/press-releases?q=unmatchableword");
   await expect(page.getByText("No releases match this selection.")).toBeVisible();
 });
+test("Clear filters resets applied selections and unsaved edits along with the results",async({page})=>{
+  await page.goto("/press-releases?industry=agriculture&sort=oldest");
+  const industry=page.getByRole("combobox",{name:"Industry",exact:true});
+  const sort=page.getByRole("combobox",{name:"Sort by",exact:true});
+  const keywords=page.getByRole("searchbox",{name:"Keywords"});
+  const clear=page.getByRole("link",{name:"Clear filters"});
+  await expect(industry).toHaveValue("agriculture");
+  await expect(sort).toHaveValue("oldest");
+  await keywords.fill("unsent");
+  await clear.click();
+  await expect(page).toHaveURL(/\/press-releases$/);
+  await expect(industry).toHaveValue("");
+  await expect(sort).toHaveValue("");
+  await expect(keywords).toHaveValue("");
+  await expect(page.locator("a[data-release]").first()).toBeVisible();
+  await industry.selectOption("agriculture");
+  await clear.click();
+  await expect(industry).toHaveValue("");
+});
 test("XML is well formed, contains only visible records, and private pages return HTTP 404",async({page,request})=>{
   for(const route of ["/feed.xml","/industries/technology/feed.xml","/locations/auckland/feed.xml","/locations/city-waikato-hamilton/feed.xml","/sitemap.xml"]){
     const res=await request.get(route);expect(res.status()).toBe(200);

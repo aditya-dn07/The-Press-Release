@@ -45,7 +45,9 @@ export default async function Archive({title,intro,introRich,icon,path,query,fix
       <label>To<input name="to" type="date" defaultValue={selected.get("to")??""}/></label>
       <label>Sort by<select name="sort" defaultValue={selected.get("sort")??""}><option value="">{path==="/featured"?"Editorial order":"Default order"}</option><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
       {path!=="/featured"&&<label><input type="checkbox" name="featured" value="true" defaultChecked={selected.get("featured")==="true"}/> Featured only</label>}
-      <button>Apply filters</button><Link prefetch={false} href={path}>Clear filters</Link></form>}
+      <button>Apply filters</button>
+      {/* Use a document navigation so the browser also clears unsubmitted field edits. */}
+      <a href={path}>Clear filters</a></form>}
     {Object.entries(fixed).filter(([k])=>!["topic","tag"].includes(k)).map(([kind,slug])=><FollowButton key={slug} type={kind==="industry"?"industry":"location"} slug={slug}/>)}
     {feed && <p><a href={feed}>RSS feed</a></p>}
     {showSamples?<SampleReleases/>:<Cards items={data.items} keyword={keyword}/>}
