@@ -33,6 +33,24 @@ async function axe(page: import("@playwright/test").Page) {
     ),
   ).toBe(true);
 }
+test("Missing thumbnails keep release details and editor controls readable", async ({page,baseURL}) => {
+  const a = await owner(page, baseURL!);
+  const media = await addImage(page, a, "A paper plane over the harbour");
+  await page.route(media.images[0].variants.thumb.url, route => route.fulfill({status:404}));
+  const path = "/publisher/releases/" + a.id;
+  await page.goto(path);
+  const card = page.locator(".media-item").first();
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.getByText("Image unavailable", {exact:true})).toBeVisible();
+  await expect(card).toContainText("A paper plane over the harbour");
+  await page.goto(path + "/edit");
+  const cover = page.getByRole("region", {name:"Featured image", exact:true});
+  await expect(cover.getByText("Image unavailable", {exact:true})).toBeVisible();
+  await step(page, 2);
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.getByText("Image unavailable", {exact:true})).toBeVisible();
+  await expect(card.getByLabel("Alt text (required before submit)")).toHaveValue("A paper plane over the harbour");
+});
 test("Image upload requires rights and saved alt text before submission", async ({
   page,
   baseURL,

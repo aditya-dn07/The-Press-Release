@@ -1,5 +1,5 @@
 "use client";
-import Image from "next/image";
+import ReleaseImage from "./ReleaseImage";
 import Link from "next/link";
 import {useRef,useState,type ReactNode,type FormEvent} from "react";
 import {CmsContext,type CmsImage,type Library,type Picker} from "@/lib/cms-media";
@@ -8,6 +8,8 @@ import {request,ApiError} from "@/lib/reader-client";
 import {ConfirmDialog,Modal,Toast} from "./AdminUI";
 import Icon from "./Icon";
 import "./media-library.css";
+
+const missingPreview = <div className="release-image-alt">Image unavailable</div>;
 
 const size=(bytes:number)=>bytes<1048576?Math.ceil(bytes/1024)+" KiB":(bytes/1048576).toFixed(1)+" MiB";
 const label=(key:string)=>pages[key as keyof typeof pages]??key;
@@ -85,7 +87,7 @@ function Collection({library,update,picker}:{library:Library;update:(data:Librar
       {filtered.slice(start,start+pageSize).map(i=>{
         const preview=i.variants.thumb,hero=i.variants.hero,used=picker?.used.includes(i.publicId);
         return <li key={i.publicId}>
-          <div className="cms-art"><Image unoptimized src={preview.url} width={preview.width} height={preview.height} alt={i.altText}/></div>
+          <div className="cms-art"><ReleaseImage unoptimized src={preview.url} width={preview.width} height={preview.height} alt={i.altText} fallback={missingPreview}/></div>
           <div className="cms-card-body">
             <span className="cms-badge" data-live={!!i.live.length}>{i.live.length?"Published":i.used?"Private":"Unused"}</span>
             <strong>{i.altText}</strong>
@@ -115,7 +117,7 @@ function Collection({library,update,picker}:{library:Library;update:(data:Librar
     </nav>}
     {editing&&<Modal title={item?"Edit image details":"Upload image"} onClose={()=>{if(!busy){edit(undefined);report("");}}}>
       <form className="contact-fields cms-form" onSubmit={save}>
-        {item?<><Image unoptimized src={item.variants.thumb.url} width={item.variants.thumb.width} height={item.variants.thumb.height} alt={item.altText}/>
+        {item?<><ReleaseImage unoptimized src={item.variants.thumb.url} width={item.variants.thumb.width} height={item.variants.thumb.height} alt={item.altText} fallback={missingPreview}/>
           <p>Changes apply on the next page save. Published pages keep their current details until republished.</p></>:
           <><label>Image file<input name="file" type="file" accept="image/png,image/jpeg,image/webp" required/></label>
           <p>Static JPEG, PNG or WebP · up to {size(limits.fileBytes)} · minimum {limits.releaseWidth} × {limits.releaseHeight} pixels.</p></>}

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import ReleaseImage from "./ReleaseImage";
 import { request } from "@/lib/reader-client";
 import { type LogoState, mib } from "@/lib/client-media";
 export default function OrganisationLogo() {
@@ -68,7 +68,7 @@ export default function OrganisationLogo() {
             {mib(data.limits.storageBytes)} MiB.
           </p>
           {data.logo ? (
-            <Image
+            <ReleaseImage
               unoptimized
               src={data.logo.url}
               alt={data.logo.altText}

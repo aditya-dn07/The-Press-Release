@@ -1,5 +1,5 @@
 import Breadcrumbs from '@/components/Breadcrumbs';
-import Image from "next/image";
+import ReleaseImage from "@/components/ReleaseImage";
 import PublicPage from "@/components/PublicPage";
 import { FollowButton } from "@/components/ReaderButtons";
 import { discoveryMeta,siteUrl } from "@/lib/seo";
@@ -46,7 +46,7 @@ export default async function Newsroom({
         ...(room.logo?{logo:siteUrl(room.logo.url)}:{})
       }).replaceAll('<','\\u003c')}}/>
       {room.logo && (
-        <Image
+        <ReleaseImage
           unoptimized
           src={room.logo.url}
           alt={room.logo.altText}

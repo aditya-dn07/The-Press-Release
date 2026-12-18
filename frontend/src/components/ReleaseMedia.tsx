@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import ReleaseImage from "./ReleaseImage";
 import { request, ApiError } from "@/lib/reader-client";
 import type { MediaState, ClientImage } from "@/lib/client-media";
 import { mib } from "@/lib/client-media";
@@ -149,7 +149,7 @@ export default function ReleaseMedia({
     const hero=data?.images.find(i=>i.hero),thumb=hero?.variants.thumb;
     return <section className="release-cover" aria-label="Featured image">
       <div className="release-cover-preview">
-        {thumb?<Image unoptimized src={thumb.url} width={thumb.width} height={thumb.height} alt={hero?.altText||"Featured image awaiting alt text"}/>:
+        {thumb?<ReleaseImage unoptimized src={thumb.url} width={thumb.width} height={thumb.height} alt={hero?.altText||"Featured image awaiting alt text"} fallback={<span>Image unavailable</span>}/>:
           <span>{error?"Image unavailable":data?"No image selected":"Loading image…"}</span>}
         <strong>{headline?.trim()||"Your release headline"}</strong>
       </div>
@@ -269,9 +269,10 @@ export default function ReleaseMedia({
                     {i.hero ? " · Featured image" : ""}
                   </ItemTitle>
                   {i.variants.thumb && (
-                    <Image
+                    <ReleaseImage
                       unoptimized
                       src={i.variants.thumb.url}
+                      fallback={<div className="release-image-alt">Image unavailable</div>}
                       width={i.variants.thumb.width}
                       height={i.variants.thumb.height}
                       alt={i.altText || "Uploaded image awaiting alt text"}
