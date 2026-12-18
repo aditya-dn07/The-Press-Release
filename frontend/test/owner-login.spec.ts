@@ -15,6 +15,11 @@ test('environment owner signs in without codes, uses every admin tab and edits t
   await page.goto('/admin/login');await page.getByLabel('Email',{exact:true}).fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
   await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page).toHaveURL('/admin');
   const me=await (await page.request.get('/api/me')).json();expect(me.session).toMatchObject({restricted:false,assuranceLevel:'password',mfaVerifiedAt:null,passwordOnlyAdmin:true});
+  const extraReads:string[]=[];
+  page.on('request',request=>{
+    const path=new URL(request.url()).pathname;
+    if(request.method()==='GET'&&['/api/admin/staff','/api/admin/organisations'].includes(path))extraReads.push(path);
+  });
   for(const width of info.project.name==='desktop'?[1280,768]:[360,390]){
     await page.setViewportSize({width,height:900});
     const paths=width===768?['/admin','/admin/staff']:['/admin','/admin/review','/admin/organisations','/admin/taxonomy','/admin/guidelines','/admin/readers','/admin/staff','/admin/audit'];
@@ -27,15 +32,16 @@ test('environment owner signs in without codes, uses every admin tab and edits t
         const menu=page.locator('.desk-account summary');
         await menu.click();await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
         await menu.press('Escape');await expect(menu).toBeFocused();
-        await page.getByText('Columns',{exact:true}).click();
+        const columns = page.getByRole('main').getByText('Columns',{exact:true}).filter({visible:true});
+        await columns.click();
         await page.getByRole('checkbox',{name:'Reviewer',exact:true}).uncheck();
-        await expect(page.locator('td[data-label="Reviewer"]')).toHaveCount(0);
-        await page.getByText('Columns',{exact:true}).click();
+        await expect(page.getByRole('main').locator('td[data-label="Reviewer"]')).toHaveCount(0);
+        await columns.click();
         const sorted=page.waitForResponse(r=>r.url().includes('admin/releases?sort=title&direction=asc')&&r.ok());
         if(width>600)await page.locator('th').getByRole('button',{name:/Release/}).click();
-        else await page.getByLabel('Order by').selectOption('title:asc');
+        else await page.getByRole('main').getByLabel('Order by').filter({visible:true}).selectOption('title:asc');
         await sorted;
-        await expect(page.locator('td[data-label="Release"]').first()).toBeVisible();
+        await expect(page.getByRole('main').locator('td[data-label="Release"]').first()).toBeVisible();
       }
       if(path==='/admin/staff'){
         const owner=page.getByRole('article').filter({hasText:email});
@@ -47,6 +53,7 @@ test('environment owner signs in without codes, uses every admin tab and edits t
       if(path==='/admin'||path==='/admin/staff')await page.screenshot({path:join(directory,path.slice(1).replaceAll('/','-')+'-'+width+'.png'),fullPage:true});
     }
   }
+  expect(extraReads).toEqual([]);
   await page.goto('/staff/mfa');await expect(page).toHaveURL('/admin');
   await page.goto('/admin/security');await expect(page).toHaveURL('/admin');
   await page.goto('/admin/taxonomy');const slug='owner-'+randomUUID();

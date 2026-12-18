@@ -8,7 +8,7 @@ import Curation from '@/components/Curation';
 import AdminPanel, { type PanelData } from '@/components/AdminPanel';
 import type { Library } from '@/lib/cms-media';
 import type { Copy, Site, Revision } from '@/lib/content';
-import {staffRead} from '@/lib/staff-server';
+import {initialAdminPanel, staffRead} from '@/lib/staff-server';
 export default async function Page({params,searchParams}:{params:Promise<{section:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
   const {section}=await params;
   if(!['media','reports','subscribers','inbox','pages','settings','packages','curation','organisations','taxonomy','guidelines','readers','staff','audit'].includes(section))notFound();
@@ -29,11 +29,11 @@ export default async function Page({params,searchParams}:{params:Promise<{sectio
   const filters=new URLSearchParams();
   const keys=section==='audit'?['actor','action','object','from','to']:section==='organisations'?['status','q']:[];
   for(const key of keys)if(typeof query[key]==='string'&&query[key])filters.set(key,query[key]);
-  const suffix=section==='audit'?'?page=1'+(filters.size?'&'+filters:''):'';
-  // Staff and organisation actions can require an interactive MFA challenge.
+  const suffix=['audit','organisations'].includes(section)?'?page=1'+(filters.size?'&'+filters:''):'';
+  const panelSection=['staff','organisations','audit','readers','taxonomy','guidelines'].includes(section);
   const [c,initial,library]=await Promise.all([
     staffRead<{administrator:boolean;userId:string}>('context'),
-    ['audit','readers','taxonomy','guidelines'].includes(section)?staffRead<PanelData>(section+suffix,true):undefined,
+    panelSection?initialAdminPanel<PanelData>(section+suffix):undefined,
     section==='guidelines'?staffRead<Library>('media',true):null,
   ]);
   if(!c.administrator)notFound();
