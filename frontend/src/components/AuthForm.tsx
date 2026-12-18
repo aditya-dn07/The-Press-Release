@@ -2,9 +2,19 @@
 import Link from "next/link";
 import {useState,useEffect,useRef} from "react";
 import {ApiError,request,returnPath} from "@/lib/reader-client";
+import {useHydrated} from "@/lib/use-hydrated";
 import {useReader} from "./ReaderSession";
 import PasswordInput from "./PasswordInput";
 const wording="Email me a periodic digest of new press releases matching my selected interests. You can withdraw this at any time in your account settings.";
+export type AuthQuery = Record<string, string | string[] | undefined>;
+const endpoints: Record<string,string> = {login:'auth/login','publisher-login':'auth/login','staff-login':'auth/staff-login',register:'auth/register','forgot-password':'auth/password-reset/request','verify-email':'auth/verify-email','reset-password':'auth/password-reset/confirm'};
+function submitted(result: AuthQuery[string], mode: string) {
+  if(result==='accepted') return mode==='register'?'If registration is available, a verification link will arrive. Check your inbox and spam folder, then verify your email before logging in.':mode==='forgot-password'?'If the account is eligible, a reset link will arrive.':mode==='verify-email'?'Email verified. You can now log in.':'Password reset. You can now log in.';
+  if(result==='resent')return 'If the account needs verification, a new verification link will arrive. Check your inbox and spam folder.';
+  if(result==='invalid'&&(mode==='verify-email'||mode==='reset-password'))return 'Check the code from your email and request a fresh link if it has expired.';
+  const statuses: Record<string,number>={invalid:400,credentials:401,forbidden:403,limited:429,unavailable:503};
+  return typeof result==='string'&&Object.hasOwn(statuses,result)?failure(new ApiError('',statuses[result]),mode):'';
+}
 function isLogin(mode:string){
   return mode==="login"||mode==="publisher-login"||mode==="staff-login";
 }
@@ -26,22 +36,28 @@ function failure(error:unknown,mode:string){
   if(error instanceof TypeError)return "Unable to connect. Check your internet connection and try again.";
   return isLogin(mode)?"We could not complete sign-in. Please try again.":"The request could not be completed. Check your details and retry.";
 }
-export default function AuthForm({mode}:{mode:string}){
+export default function AuthForm({mode,query={}}:{mode:string;query?:AuthQuery}){
+  const ready=useHydrated();
   const [showPassword,setShowPassword]=useState(false);
-  const [message,setMessage]=useState(""),[busy,setBusy]=useState(false),[verificationEmail,setVerificationEmail]=useState("");
-  const token=useRef(""),capturedMode=useRef<string|null>(null),formRef=useRef<HTMLFormElement>(null);
+  const [message,setMessage]=useState(()=>submitted(query.result,mode)),[busy,setBusy]=useState(false),[verificationEmail,setVerificationEmail]=useState("");
+  const [token,setToken]=useState('');
+  const capturedMode=useRef<string|null>(null),formRef=useRef<HTMLFormElement>(null);
   const {refresh}=useReader(),login=isLogin(mode),staff=mode==="staff-login",publisher=mode==="publisher-login";
   const section=staff?"admin":publisher?"publisher":"reader";
   const prefix=staff||publisher?section+"-":"";
   // Preserve fragment capture when Strict Mode replays this effect.
-  useEffect(()=>{if((mode==="verify-email"||mode==="reset-password")&&capturedMode.current!==mode){capturedMode.current=mode;token.current=window.location.hash.slice(1);history.replaceState(null,"",window.location.pathname);}},[mode]);
+  const codeMode=mode==='verify-email'||mode==='reset-password';
+  useEffect(()=>{if(codeMode&&capturedMode.current!==mode){capturedMode.current=mode;const code=window.location.hash.slice(1);if(code)history.replaceState(null,"",window.location.pathname+window.location.search);void Promise.resolve().then(()=>setToken(code));}},[codeMode,mode]);
   async function resend(){
     setBusy(true);setMessage("");
     try{await request("auth/verification/resend","POST",{email:verificationEmail});setMessage("If the account needs verification, a new verification link will arrive. Check your inbox and spam folder.");}
     catch(error){setMessage(failure(error,"register"));}finally{setBusy(false);}
   }
-  return <form ref={formRef} className="contact-fields auth-form" onSubmit={async e=>{
-    e.preventDefault();setShowPassword(false);setBusy(true);setMessage("");const f=new FormData(e.currentTarget);
+  return <form ref={formRef} method="post" action={'/api/'+endpoints[mode]} className="contact-fields auth-form" onSubmit={async e=>{
+    if(!ready)return;
+    e.preventDefault();
+    if(busy)return;
+    setShowPassword(false);setBusy(true);setMessage("");const f=new FormData(e.currentTarget);
     try{
       if(mode==="register"){
         const email=String(f.get("email")).trim().toLowerCase();
@@ -50,8 +66,8 @@ export default function AuthForm({mode}:{mode:string}){
         const password=formRef.current?.elements.namedItem('password');if(password instanceof HTMLInputElement)password.value='';
       }
       else if(mode==="forgot-password"){await request("auth/password-reset/request","POST",{email:f.get("email")});setMessage("If the account is eligible, a reset link will arrive.");}
-      else if(mode==="verify-email"){await request("auth/verify-email","POST",{token:token.current});setMessage("Email verified. You can now log in.");}
-      else if(mode==="reset-password"){await request("auth/password-reset/confirm","POST",{token:token.current,newPassword:f.get("password")});setMessage("Password reset. You can now log in.");}
+      else if(mode==="verify-email"){await request("auth/verify-email","POST",{token:String(f.get('token')??'').trim()});setMessage("Email verified. You can now log in.");}
+      else if(mode==="reset-password"){await request("auth/password-reset/confirm","POST",{token:String(f.get('token')??'').trim(),newPassword:f.get("password")});setMessage("Password reset. You can now log in.");}
       else{
         await request(staff?"auth/staff-login":"auth/login","POST",{email:f.get(prefix+"email"),password:f.get(prefix+"password")});
         const signedIn=await refresh();if(!signedIn){setMessage("Your sign-in was accepted, but we could not confirm your session. Please try again with cookies enabled for this website.");return;}
@@ -66,13 +82,18 @@ export default function AuthForm({mode}:{mode:string}){
     }catch(error){setMessage(failure(error,mode));}
     finally{setBusy(false);}
   }}>
-    {mode==="register"&&<label>Display name<input name="name" required maxLength={120} autoComplete="name"/></label>}
+    {publisher&&<input type="hidden" name="entry" value="publisher"/>}
+    {login&&typeof query.returnTo==='string'&&<input type="hidden" name="returnTo" value={returnPath(query.returnTo)}/>}
+    {login&&typeof query.save==='string'&&/^[a-z0-9-]{1,160}$/.test(query.save)&&<input type="hidden" name="save" value={query.save}/>}
+    {mode==="register"&&<label>Display name<input name="name" required pattern=".*\S.*" maxLength={120} autoComplete="name"/></label>}
     {(mode==="register"||login||mode==="forgot-password")&&<label>Email<input name={prefix+"email"} type="email" required maxLength={254} autoComplete={login?"section-"+section+" username":"email"} autoCapitalize="none" spellCheck={false}/></label>}
-    {(mode==="register"||login||mode==="reset-password")&&<PasswordInput visible={showPassword} onToggle={()=>setShowPassword(value=>!value)} name={prefix+"password"} minLength={login?1:12} autoComplete={login?"section-"+section+" current-password":"new-password"} help={!login?"Use at least 12 characters.":undefined}/>}
+    {codeMode&&(token?<input type="hidden" name="token" value={token}/>:<label>Code from your email<input name="token" required minLength={43} maxLength={43} pattern="[A-Za-z0-9_\-]{43}" autoComplete="one-time-code" autoCapitalize="none" spellCheck={false}/><span className="auth-field-help">Copy the code from the email or the part of its link after #.</span></label>)}
+    {(mode==="register"||login||mode==="reset-password")&&<PasswordInput visible={showPassword} onToggle={ready?()=>setShowPassword(value=>!value):undefined} name={prefix+"password"} minLength={login?1:12} autoComplete={login?"section-"+section+" current-password":"new-password"} help={!login?"Use at least 12 characters.":undefined}/>}
     {mode==="register"&&<><label className="auth-consent"><input type="checkbox" name="newsletter"/><span>{wording}</span></label><Link href="/privacy">Privacy policy</Link></>}
     <button type="submit" disabled={busy} className="auth-submit">{busy?"Working…":mode==="verify-email"?"Verify email":mode==="register"?"Register":mode==="forgot-password"?"Request reset":mode==="reset-password"?"Reset password":"Log in"}</button>
     <p role="status" aria-live="polite" className="auth-feedback">{message}</p>
     {verificationEmail&&<button type="button" className="auth-resend" disabled={busy} onClick={()=>void resend()}>Resend verification email</button>}
+    {mode==='register'&&(query.result==='accepted'||query.result==='resent')&&<noscript><button type="submit" formAction="/api/auth/verification/resend" formNoValidate>Resend verification email</button></noscript>}
     <div className="auth-links">
       {staff?<><Link href="/login">Reader sign in</Link><p>For account recovery, contact the site owner.</p></>:<>
         {!login&&<Link href="/login">Reader sign in</Link>}{mode!=="register"&&<Link href="/register">Create an account</Link>}

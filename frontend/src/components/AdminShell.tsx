@@ -44,7 +44,7 @@ const actions:Record<string,[string,string]>={
   Guidelines:['/editorial-guidelines','View live page'], 'Release review':['/admin/review','Open queue'],
 };
 export default function AdminShell({ inbox, administrator, passwordOnlyAdmin=false, children }: { inbox:boolean;administrator: boolean; passwordOnlyAdmin?: boolean; children: ReactNode }) {
-  const path = usePathname(), { me, refresh } = useReader();
+  const path = usePathname(), { me, ready } = useReader();
   const [open, setOpen] = useState(false), [collapsed, setCollapsed] = useState(false), [leaving, setLeaving] = useState(false), [error, setError] = useState('');
   const account=useRef<HTMLDetailsElement>(null);
   useEffect(()=>{
@@ -75,8 +75,9 @@ export default function AdminShell({ inbox, administrator, passwordOnlyAdmin=fal
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   }
   async function logout() {
+    if (!ready || leaving) return;
     setLeaving(true); setError('');
-    try { await request('auth/logout', 'POST', {}); await refresh(); window.location.assign('/admin/login'); }
+    try { await request('auth/logout', 'POST', {}); window.location.assign('/admin/login'); }
     catch { setError('Unable to sign out. Please retry.'); setLeaving(false); }
   }
   return <div className="admin-shell" data-collapsed={collapsed} data-menu-open={open} onKeyDown={event => { if (event.key === 'Escape' && open) close(); }}>
@@ -105,9 +106,9 @@ export default function AdminShell({ inbox, administrator, passwordOnlyAdmin=fal
           <div><strong>{name}</strong><small>{administrator?'Administrator':'Editor'}</small>
             {!passwordOnlyAdmin&&<Link href="/admin/security" onClick={()=>{account.current!.open=false;}}>Account security</Link>}
             <Link href="/" prefetch={false}>Open public site</Link>
-            <button type="button" onClick={()=>void logout()} disabled={leaving}>Sign out</button>
+            <button type="button" onClick={()=>void logout()} disabled={!ready || leaving}>Sign out</button>
           </div>
-        </details><button className="admin-icon-button" onClick={() => void logout()} disabled={leaving} aria-label="Log out" title="Log out"><AdminIcon name="logout" size={19}/></button></div>
+        </details><button className="admin-icon-button" onClick={() => void logout()} disabled={!ready || leaving} aria-label="Log out" title="Log out"><AdminIcon name="logout" size={19}/></button></div>
       </header>
       <main id="main-content" tabIndex={-1} className="admin-main press-main">
         <div className="admin-page-heading"><div><div className="admin-eyebrow">{administrator ? 'ADMINISTRATION' : 'EDITORIAL WORKSPACE'}</div><h1>{current[1] === 'Overview' ? 'Dashboard' : current[1]}</h1><p>{current[3]}</p></div><div className="desk-actions">{action&&<Link className="desk-primary" href={action[0]} prefetch={false}>{action[1]}</Link>}<button className="admin-refresh" onClick={() => window.location.reload()}><AdminIcon name="refresh" size={16}/> Refresh</button></div></div>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { apiOrigin } from '@/lib/public-api';
 import { gatewayHeaders, hostedClientAddress, hostedTicket, ticketSignature } from '@/lib/hosted-gateway';
+import { mfaFormCookie, mfaFormCookieOptions, mfaFormHeader } from '@/lib/mfa-form-state';
 
 const privacy = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow',
   'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' };
@@ -9,6 +10,16 @@ const privateJson = { ...privacy, 'Content-Security-Policy': "default-src 'none'
 
 /** Native Vercel entry: no shared globals, raw route params, or serialized capabilities. */
 export async function proxy(request: NextRequest) {
+  if(request.nextUrl.pathname==='/staff/mfa'){
+    const forwarded=new Headers(request.headers);
+    forwarded.delete(mfaFormHeader);
+    const state=request.method==='GET'&&!request.headers.has('rsc')?request.cookies.get(mfaFormCookie)?.value:undefined;
+    if(state)forwarded.set(mfaFormHeader,state);
+    const response=NextResponse.next({request:{headers:forwarded}});
+    if(state)response.cookies.set(mfaFormCookie,'',{...mfaFormCookieOptions(request.nextUrl.protocol==='https:'),maxAge:0});
+    response.headers.set('Cache-Control','private, no-store');
+    return response;
+  }
   const term=/^\/(locations|industries|categories|tags)\/([a-z0-9-]{1,160})(\/feed\.xml)?$/.exec(request.nextUrl.pathname);
   if(term&&['GET','HEAD'].includes(request.method)){
     const url='/public/terms/'+term[1]+'/'+term[2];

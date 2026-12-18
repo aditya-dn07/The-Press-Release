@@ -44,7 +44,10 @@ function SectionHeading({ eyebrow, title, children }: { eyebrow: string; title: 
 }
 
 function StoryImage({ story, hero = false }: { story: Story; hero?: boolean }) {
-  const placeholder = <div className={styles.imagePlaceholder}><Icon size={32} name="document"/></div>;
+  const placeholder = <div className={styles.imagePlaceholder}>
+    <Image src="/assets/newsroom-fallback.webp" width={1280} height={720}
+      alt="" unoptimized loading={hero ? "eager" : "lazy"} />
+  </div>;
   return story.image ? <ReleaseImage fallback={placeholder} src={story.image.url} width={story.image.width} height={story.image.height}
     alt={story.image.altText} unoptimized={!story.sample} loading={hero ? "eager" : "lazy"}
     sizes={hero ? "(max-width: 900px) 100vw, 45vw" : "(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"} />

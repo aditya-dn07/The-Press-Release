@@ -1,9 +1,9 @@
 import PublicPage from "@/components/PublicPage";
-import AuthForm from "@/components/AuthForm";
+import AuthForm, {type AuthQuery} from "@/components/AuthForm";
 import Icon from "@/components/Icon";
 import Link from "next/link";
 export const metadata={title:"Reader sign in",robots:{index:false,follow:false}};
-export default function Page(){
+export default async function Page({searchParams}:{searchParams:Promise<AuthQuery>}){
   return <PublicPage title="Reader sign in" intro="Return to your saved stories and the topics you follow.">
     <div className="public-auth-layout reader-access">
       <aside className="public-auth-intro">
@@ -14,7 +14,7 @@ export default function Page(){
       </aside>
       <section className="public-auth-card" aria-label="Reader account">
         <h2>Welcome back</h2>
-        <AuthForm mode="login"/>
+        <AuthForm mode="login" query={await searchParams}/>
       </section>
     </div>
   </PublicPage>;

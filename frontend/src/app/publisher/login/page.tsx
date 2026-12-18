@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import AuthForm from "@/components/AuthForm";
+import AuthForm, {type AuthQuery} from "@/components/AuthForm";
 import Icon from "@/components/Icon";
 import styles from "./login.module.css";
 
@@ -26,7 +26,7 @@ function Harbour() {
   </svg>;
 }
 
-export default function PublisherLogin() {
+export default async function PublisherLogin({searchParams}:{searchParams:Promise<AuthQuery>}) {
   return <div className={styles.shell}>
     <a href="#main-content" className="skip-link">Skip to content</a>
     <header className={styles.header}>
@@ -40,7 +40,7 @@ export default function PublisherLogin() {
         <div className={styles.label}><Icon name="building" size={18}/>Organisation workspace</div>
         <h1 id="publisher-title">Publisher sign in</h1>
         <p>Use your verified account to open your dashboard or set up your organisation.</p>
-        <AuthForm mode="publisher-login"/>
+        <AuthForm mode="publisher-login" query={await searchParams}/>
       </section>
       <aside className={styles.feature}>
         <h2>From draft to newsroom</h2>

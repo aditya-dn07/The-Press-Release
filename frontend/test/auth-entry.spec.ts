@@ -9,7 +9,7 @@ const requireLocal=createRequire(join(process.cwd(),'package.json'));
 const {Client}=requireLocal('../backend/node_modules/pg') as {Client:new(options:{connectionString:string})=>{connect():Promise<void>;query(sql:string,args?:unknown[]):Promise<unknown>;end():Promise<void>}};
 const {URI}=requireLocal('../backend/node_modules/otpauth') as {URI:{parse(value:string):{generate():string}}};
 const directory=join(tmpdir(),'tpr-auth-entry-20261216');mkdirSync(directory,{recursive:true});
-function mail(email:string){return readdirSync(process.env.READER_TEST_OUTBOX!).map(name=>{const path=join(process.env.READER_TEST_OUTBOX!,name);return {message:JSON.parse(readFileSync(path,'utf8')),time:statSync(path).mtimeMs};}).filter(row=>row.message.to===email&&row.message.purpose==='verify_email').sort((a,b)=>b.time-a.time);}
+function mail(email:string,purpose='verify_email'){return readdirSync(process.env.READER_TEST_OUTBOX!).map(name=>{const path=join(process.env.READER_TEST_OUTBOX!,name);return {message:JSON.parse(readFileSync(path,'utf8')),time:statSync(path).mtimeMs};}).filter(row=>row.message.to===email&&row.message.purpose===purpose).sort((a,b)=>b.time-a.time);}
 test.beforeEach(async({context,baseURL})=>{const origin=new URL(baseURL!).origin;await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());});
 
 test('reader, publisher and admin entry screens are accessible and responsive',async({page},info)=>{
@@ -46,6 +46,119 @@ test('reader, publisher and admin entry screens are accessible and responsive',a
   }
   await page.goto('/reader/login');await expect(page).toHaveURL('/login');
   await page.goto('/admin');await expect(page).toHaveURL(/\/admin\/login\?returnTo=/);
+});
+
+test('native forms validate and submit authentication, account and contact data safely',async({browser,baseURL})=>{
+  test.setTimeout(120000);
+  const origin=new URL(baseURL!);
+  if(origin.hostname!=='127.0.0.1')throw Error('Disposable local site required');
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,reducedMotion:'reduce'});
+  context.setDefaultTimeout(30000);
+  try{
+    const page=await context.newPage();
+    await context.route('**/*',route=>new URL(route.request().url()).origin===origin.origin?route.continue():route.abort());
+    const email=randomUUID()+'@example.invalid',initialPassword=randomBytes(24).toString('base64url'),password=randomBytes(24).toString('base64url');
+    const form=(name:string)=>page.locator('main form').filter({has:page.getByRole('button',{name,exact:true})});
+    const posts:string[]=[];
+    page.on('request',request=>{if(request.method()==='POST')posts.push(request.url());});
+    for(const [path,label] of [
+      ['/login','Log in'], ['/publisher/login','Log in'], ['/admin/login','Log in'],
+      ['/register','Register'], ['/forgot-password','Request reset'],
+      ['/reset-password','Reset password'], ['/verify-email','Verify email'], ['/contact','Send message'],
+    ]){
+      await page.goto(path);
+      const submit=page.getByRole('button',{name:label,exact:true});
+      await expect(submit).toBeEnabled();
+      await expect(form(label)).toHaveAttribute('method','post');
+    }
+    await page.goto('/register');
+    await page.getByLabel('Display name',{exact:true}).fill('Native reader fixture');
+    await page.getByLabel('Email',{exact:true}).fill('invalid');
+    await page.getByLabel('Password',{exact:true}).fill(initialPassword);
+    expect(await form('Register').evaluate((element:HTMLFormElement)=>element.checkValidity())).toBe(false);
+    await page.getByLabel('Email',{exact:true}).fill(email);
+    await page.getByRole('button',{name:'Register',exact:true}).click();
+    await expect(page).toHaveURL('/register?result=accepted');
+    await page.goto('/verify-email');
+    await page.getByLabel('Code from your email').fill(new URL(mail(email)[0].message.url).hash.slice(1));
+    await page.getByRole('button',{name:'Verify email',exact:true}).click();
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Email verified');
+    await page.goto('/forgot-password');
+    await page.getByLabel('Email',{exact:true}).fill(email);
+    await page.getByRole('button',{name:'Request reset'}).click();
+    await expect(page).toHaveURL('/forgot-password?result=accepted');
+    await page.goto('/reset-password');
+    await page.getByLabel('Code from your email').fill(new URL(mail(email,'reset_password')[0].message.url).hash.slice(1));
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Reset password'}).click();
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Password reset');
+    await page.goto('/login?returnTo=%2Freader%2Fprofile');
+    await page.getByLabel('Email',{exact:true}).fill(email);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Log in',exact:true}).click();
+    await expect(page).toHaveURL('/reader/profile');
+    await page.getByLabel('Display name',{exact:true}).fill('Updated native profile');
+    await page.getByRole('button',{name:'Save profile'}).click();
+    await expect(page).toHaveURL('/reader/profile?result=saved');
+    await expect(page.getByLabel('Display name',{exact:true})).toHaveValue('Updated native profile');
+    await page.getByRole('link',{name:'Preferences',exact:true}).click();
+    await page.getByLabel('Alert frequency').selectOption('weekly');
+    await page.getByRole('button',{name:'Save preferences'}).click();
+    await expect(page).toHaveURL('/reader/preferences?result=saved');
+    await expect(page.getByLabel('Alert frequency')).toHaveValue('weekly');
+    await page.goto('/reader/profile');
+    await page.getByLabel('Confirm password').fill(password);
+    const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download my JSON'}).click()]);
+    expect(download.suggestedFilename()).toBe('reader-data.json');
+    await page.goto('/contact');
+    await page.getByLabel('Your name').fill('Native contact fixture');
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Message',{exact:true}).fill('This contact message is for the isolated local QA fixture.');
+    await page.getByLabel('I agree to be contacted about this enquiry.').check();
+    await page.getByRole('button',{name:'Send message'}).click();
+    await expect(page.getByRole('status')).toContainText('Your message has been received');
+    await page.goto('/reader/profile');
+    await page.getByLabel('Password for deletion').fill(password);
+    await page.getByLabel('Type DELETE MY ACCOUNT').fill('DELETE MY ACCOUNT');
+    await page.getByRole('button',{name:'Delete my account'}).click();
+    await expect(page).toHaveURL('/');
+    expect((await page.request.get('/api/me')).status()).toBe(401);
+    expect(posts.length).toBeGreaterThan(6);
+    expect(posts.every(url=>!url.includes(password)&&!url.includes(email)&&!new URL(url).search)).toBe(true);
+  }finally{await context.close();}
+});
+
+test('native staff sign-in completes authenticator setup and verification',async({browser,baseURL})=>{
+  test.setTimeout(90000);
+  const origin=new URL(baseURL!).origin;
+  const url=new URL(process.env.CLIENT_TEST_DATABASE_URL!);
+  if(new URL(origin).hostname!=='127.0.0.1'||url.hostname!=='127.0.0.1'||url.port!=='55432'||!/^\/test_public_[a-f0-9]{32}$/.test(url.pathname))throw Error('Disposable database required');
+  const context=await browser.newContext({baseURL,javaScriptEnabled:false,reducedMotion:'reduce'});
+  context.setDefaultTimeout(30000);
+  try{
+    const page=await context.newPage();
+    const email=randomUUID()+'@example.invalid',password=randomBytes(24).toString('base64url');
+    const headers={Origin:origin};
+    expect((await page.request.post('/api/auth/register',{headers,data:{name:'Native staff fixture',email,password}})).status()).toBe(202);
+    expect((await page.request.post('/api/auth/verify-email',{headers,data:{token:new URL(mail(email)[0].message.url).hash.slice(1)}})).status()).toBe(204);
+    const db=new Client({connectionString:url.href});await db.connect();
+    try{await db.query('INSERT INTO staff_assignment ("userId",role) SELECT id,$1 FROM auth_user WHERE email=$2',['administrator',email]);}finally{await db.end();}
+    await page.goto('/admin/login');
+    await page.getByLabel('Email',{exact:true}).fill(email);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Log in',exact:true}).click();
+    await expect(page).toHaveURL('/staff/mfa?returnTo=%2Fadmin');
+    await page.getByRole('button',{name:'Set up authenticator'}).click();
+    const setup=await page.getByLabel('Authenticator setup URI').inputValue();
+    await page.getByLabel('Verification code').fill(URI.parse(setup).generate());
+    await page.getByRole('button',{name:'Confirm enrolment'}).click();
+    const backup=await page.locator('.notice code').first().textContent();
+    await page.getByLabel('Use a backup code').check();
+    await page.getByLabel('Verification code').fill(backup!);
+    await page.getByRole('button',{name:'Verify MFA',exact:true}).click();
+    await expect(page).toHaveURL('/admin');
+    await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+  }finally{await context.close();}
 });
 
 test('registration resend, reader login, staff-only entry, MFA and admin logout work end to end',async({page,baseURL})=>{
@@ -87,8 +200,11 @@ test('registration resend, reader login, staff-only entry, MFA and admin logout 
   const response=await confirmation;expect(response.ok()).toBe(true);const codes=(await response.json()).backupCodes;
   await page.getByRole('button',{name:'I have saved these codes',exact:true}).click();await page.getByLabel('Use a backup code',{exact:true}).check();
   await page.getByLabel('Verification code',{exact:true}).fill(codes[0]);await page.getByRole('button',{name:'Verify MFA',exact:true}).click();
-  await expect(page).toHaveURL('/admin');await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Log out',exact:true}).click();await expect(page).toHaveURL('/admin/login');
+  await expect(page).toHaveURL('/admin',{timeout:15000});await expect(page.getByRole('heading',{name:'Dashboard',exact:true})).toBeVisible();
+  const logout=page.waitForResponse(response=>response.url().endsWith('/api/auth/logout')&&response.request().method()==='POST');
+  await page.getByRole('button',{name:'Log out',exact:true}).click();
+  expect((await logout).status()).toBe(204);
+  await expect(page).toHaveURL('/admin/login',{timeout:15000});
   expect((await page.request.get('/api/me')).status()).toBe(401);
 });
 

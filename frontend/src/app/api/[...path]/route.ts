@@ -2,6 +2,7 @@ import { mediaLimits } from "../../../../../backend/src/media/policy";
 import { apiOrigin } from "@/lib/public-api";
 import { gatewayHeaders, hostedClientAddress } from '@/lib/hosted-gateway';
 import { serverApiSignal } from '@/lib/server-api-headers';
+import { nativeForm } from '@/lib/native-form';
 export const maxDuration = 60;
 async function proxy(
   request: Request,
@@ -11,7 +12,10 @@ async function proxy(
   if (segments.some((s) => !/^[-a-zA-Z0-9_]+$/.test(s)))
     return new Response(null, { status: 404 });
   const path = segments.join("/");
+  const native = request.method === 'POST' &&
+    request.headers.get('content-type')?.split(';', 1)[0].toLowerCase() === 'application/x-www-form-urlencoded';
   if (
+    !(native && path === 'contact') &&
     !/^(health(?:\/ready)?|me|auth\/(register|login|staff-login|verify-email|verification\/resend|password-reset\/(request|confirm)|logout|mfa\/(?:enrol\/(?:begin|confirm)|verify|backup-codes\/regenerate)|sessions(?:\/[a-f0-9-]+)?)|admin(?:\/.*)?|staff(?:\/.*)?|reader(?:\/.*)?|client(?:\/.*)?|organisations\/[a-f0-9-]+\/invitations\/accept)$/.test(
       path,
     )
@@ -22,6 +26,7 @@ async function proxy(
     new URL(request.url).protocol + "//" + request.headers.get("host");
   if (write && request.headers.get("origin") !== expectedOrigin)
     return new Response(null, { status: 403 });
+  if (native) return nativeForm(request, path);
   const headers = new Headers();
   for (const key of ["cookie", "content-type", "x-csrf-token", "origin"]) {
     const value = request.headers.get(key);
