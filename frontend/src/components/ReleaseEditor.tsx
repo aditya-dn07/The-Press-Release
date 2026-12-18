@@ -11,6 +11,7 @@ import RichTextEditor from "./RichTextEditor";
 import ArticleContent from "./ArticleContent";
 import {applySuggestion, convert, extract, countText, type Rich} from "../../../backend/src/releases/format";
 import type {MediaState} from "@/lib/client-media";
+import { showSubmittedRelease } from "./SubmissionNotice";
 import SharePreview from "./SharePreview";
 import ReleaseMedia from "./ReleaseMedia";
 import { request, ApiError } from "@/lib/reader-client";
@@ -49,10 +50,11 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     [mediaBusy, setMediaBusy] = useState(false),
     [missingAlt, setMissingAlt] = useState(false),
     [busy, setBusy] = useState(false),
+    [submitting, setSubmitting] = useState(false),
+    [submitError, setSubmitError] = useState(""),
     [conflict, setConflict] = useState(false),
     [consent, setConsent] = useState([false, false, false, false]);
   const heading = useRef<HTMLHeadingElement>(null),
-    feedback = useRef<HTMLParagraphElement>(null),
     current = useRef(draft),
     saving = useRef(false),
     revision = useRef(initial.revision),
@@ -61,9 +63,14 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
   const locked = !editable(draft.status),
     owner = initial.role === "client_owner";
   const words=draft.bodyRich?countText(draft.body):wordCount(draft.body);
-  const incomplete:{step:number;label:string}[]=[];
+  const incomplete:{step:number;label:string;hint?:string}[]=[];
   if(!draft.title.trim())incomplete.push({step:0,label:"Add a headline"});
-  if(words<limits.bodyMin||words>limits.bodyMax)incomplete.push({step:1,label:`Edit Story to contain ${limits.bodyMin}–${limits.bodyMax} words`});
+  if(words<limits.bodyMin||words>limits.bodyMax)incomplete.push({
+    step:1,label:`Edit Story to contain ${limits.bodyMin}–${limits.bodyMax} words`,
+    hint:words<limits.bodyMin
+      ? `Your story has ${words} words. Add ${limits.bodyMin-words} more to reach ${limits.bodyMin}.`
+      : `Your story has ${words} words. Remove ${words-limits.bodyMax} to stay within ${limits.bodyMax}.`,
+  });
   if(!draft.contactId)incomplete.push({step:1,label:"Select a company contact"});
   if(!draft.industries.length||draft.industries.length>limits.industries)incomplete.push({step:3,label:"Choose one to three industries"});
   if(!draft.region)incomplete.push({step:3,label:"Choose a New Zealand region"});
@@ -242,19 +249,22 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     }
   }
   function changeStep(value: number) {
-    if (value === step || mediaBusy) return;
+    if (value === step || mediaBusy || submitting) return;
     if (
       mediaDirty &&
       !window.confirm("You have unsaved media changes. Leave this step?")
     )
       return;
     setMediaReady(false);
+    setSubmitError("");
+    if (step === 6) setConsent(consent.map(() => false));
     setStep(value);
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (
       step !== 6 ||
+      busy || submitting || conflict || incomplete.length > 0 ||
       !owner ||
       locked ||
       !consent.every(Boolean) ||
@@ -264,11 +274,17 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
       missingAlt
     )
       return;
-    if (dirty && !(await save())) return;
-    if (saving.current || conflict) return;
-    setBusy(true);
-    setMessage("Submitting");
+    setSubmitting(true);
+    setSubmitError("");
     try {
+      if (dirty && !(await save())) {
+        setSubmitting(false);
+        setSubmitError("Save your changes before submitting. Check the highlighted fields and try again.");
+        return;
+      }
+      setBusy(true);
+      setFields({});
+      setMessage("Submitting");
       const action =
           draft.status === "ChangesRequested" ? "resubmit" : "submit",
         result = await request<Draft>(
@@ -276,17 +292,22 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
           "POST",
           { revision: revision.current, declarations: consent },
         );
-      setDraft((d) => ({ ...d, ...result }));
+      if (result?.id !== draft.id || result.status !== (action === "submit" ? "Submitted" : "Resubmitted"))
+        throw new Error("Unconfirmed submission");
       revision.current = result.revision;
       setDirty(false);
-      setMessage("Server confirmed " + result.status);
+      setMessage("Your article has been sent for review. Opening Releases…");
+      showSubmittedRelease(result);
     } catch (e) {
-      const error = e as ApiError;
-      setFields(error.fields ?? {});
-      if (error.code === "stale_revision") setConflict(true);
-      setMessage(error.message);
-      feedback.current?.focus();
-    } finally {
+      const error = e instanceof ApiError ? e : undefined;
+      setFields(error?.fields ?? {});
+      if (error?.code === "stale_revision") setConflict(true);
+      const reason = error && error.status < 500
+        ? Object.values(error.fields ?? {}).join(" ") || error.message
+        : "Could not confirm submission. Check Releases before trying again.";
+      setMessage(reason);
+      setSubmitError(reason);
+      setSubmitting(false);
       setBusy(false);
     }
   }
@@ -371,7 +392,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         {limits.drafts} drafts · {limits.submissions} submissions per rolling 24
         hours.
       </p>
-      <p role="status" aria-live="polite" tabIndex={-1} ref={feedback}>
+      <p role="status" aria-live="polite">
         {message}
       </p>
       {locked && <p>This release is {draft.status} and editing is locked.</p>}
@@ -469,7 +490,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
       <h3 ref={heading} tabIndex={-1}>
         {step + 1}. {steps[step]}
       </h3>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} aria-busy={submitting}>
         {step === 0 && (
           <>
             {field("title", "Headline", limits.headline)}
@@ -619,7 +640,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
           <>
             <h4>{draft.title || "Untitled release"}</h4>
             <p>{words} words · {draft.company}</p>
-            {!locked&&incomplete.length>0&&<div className="release-next">
+            {!owner&&!locked&&incomplete.length>0&&<div className="release-next">
               <div><strong>Complete before submission</strong>
                 <ul>{incomplete.map(item=><li key={item.label}>
                   <button type="button" onClick={()=>changeStep(item.step)}>{item.label}</button>
@@ -653,7 +674,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                 this draft while verification is pending.
               </p>
             )}
-            <fieldset disabled={locked || !owner || busy}>
+            <fieldset disabled={locked || !owner || busy || submitting}>
               <legend>Required declarations</legend>
               {declarations.map((text, i) => (
                 <label key={text}>
@@ -672,11 +693,23 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
             </fieldset>
             {owner&&!locked&&<p>{consent.filter(Boolean).length} of {declarations.length} declarations confirmed.</p>}
             <p>{fields.declarations}</p>
+            {owner&&!locked&&<div id="submission-help" aria-live="polite">
+              {incomplete.length>0&&<div className="submission-blocked">
+                <strong>Not ready to submit</strong>
+                {incomplete.map(item=><p key={item.label}>
+                  {item.hint&&<>{item.hint} </>}
+                  <button type="button" onClick={()=>changeStep(item.step)}>{item.label}</button>
+                </p>)}
+              </div>}
+              {submitting&&<p>Submitting your article… Releases will open once the server confirms.</p>}
+              {submitError&&<p role="alert" className="submission-blocked">{submitError} <Link href="/publisher/releases">Check Releases</Link></p>}
+            </div>}
             {owner && !locked && (
               <button
                 type="submit"
+                aria-describedby="submission-help"
                 disabled={
-                  busy ||
+                  busy || submitting || incomplete.length > 0 ||
                   conflict ||
                   !mediaReady ||
                   missingAlt ||
@@ -685,7 +718,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                   !consent.every(Boolean)
                 }
               >
-                {draft.status === "ChangesRequested"
+                {submitting ? "Submitting…" : draft.status === "ChangesRequested"
                   ? "Resubmit"
                   : "Submit for review"}
               </button>
@@ -696,7 +729,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
           <button
             type="button"
             onClick={() => void save()}
-            disabled={busy || conflict || locked}
+            disabled={busy || submitting || conflict || locked}
           >
             Save draft
           </button>

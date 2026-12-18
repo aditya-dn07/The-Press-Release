@@ -21,9 +21,17 @@ export default function ReviewQueue({initialStatus='',initialSearch='',preview=f
       finally{loading=false;}
     }
     void load();
+    const refreshVisible=()=>{if(!document.hidden)void load();};
+    const timer=preview?undefined:window.setInterval(refreshVisible,15000);
     window.addEventListener("focus",load);
-    return ()=>{active=false;window.removeEventListener("focus",load);};
-  },[query,reload]);
+    document.addEventListener("visibilitychange",refreshVisible);
+    return ()=>{
+      active=false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange",refreshVisible);
+      window.removeEventListener("focus",load);
+    };
+  },[query,reload,preview]);
   const [message,show]=useState(''),[busy,setBusy]=useState(false);
   async function bulk(rows:Queue['items'],feature:boolean){
     setBusy(true);let completed=0;

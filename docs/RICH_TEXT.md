@@ -1,5 +1,9 @@
 # Shared rich text
 
+## Publisher submission feedback
+
+The publisher editor counts Story text and shows the exact number of words to add or remove beside the submission button. Leaving the final step clears the four declarations. The verified Owner can submit or resubmit after the draft is saved. A matching server response opens Releases with a one-time confirmation and a status link. A failed request leaves the editor open. Check Releases before retrying an uncertain submission.
+
 ## Baseline and data flow
 
 Design recorded before implementation against 9e8df22. Story was nullable text in Release.body, stored as plain text or restricted Markdown. The 30,000 UTF-16 unit ceiling applies to a draft. Submission requires 50–800 Unicode words, excluding Markdown link destinations. Boilerplate is private and limited to 1,500 characters.

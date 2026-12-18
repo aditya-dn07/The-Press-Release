@@ -146,7 +146,10 @@ test('staff MFA review changes resubmission publication withdrawal and staff pag
     page.once('dialog',d=>void d.accept());await page.getByRole('button',{name:'Publish now',exact:true}).click();await expect(page.getByRole('main').getByText('Published',{exact:true})).toBeVisible();await ui(page,null,info.project.name+'-review-published',viewport);
     expect((await client.request.get('/press-releases/'+release.slug)).status()).toBe(200);
     for(const url of ['/feed.xml','/sitemap.xml'])expect(await (await client.request.get(url)).text()).toContain('/press-releases/'+release.slug);
-    await client.goto('/publisher/releases/'+release.id+'/report');await expect(client.getByRole('button',{name:'Download CSV'})).toBeVisible();await ui(client,'/publisher/releases/'+release.id+'/report',info.project.name+'-published-report',viewport);
+    await client.goto('/publisher/releases/'+release.id+'/report');
+    await expect(client).toHaveURL('/publisher/releases/'+release.slug+'/report',{timeout:15000});
+    await expect(client.getByRole('button',{name:'Download CSV'})).toBeVisible({timeout:15000});
+    await ui(client,null,info.project.name+'-published-report',viewport);
     const [download]=await Promise.all([client.waitForEvent('download'),client.getByRole('button',{name:'Download CSV'}).click()]);expect(download.suggestedFilename()).toBe('publication-report.csv');const csv=readFileSync((await download.path())!,'utf8');expect(csv).toContain('/press-releases/'+release.slug);expect(csv).toContain('Published');expect(csv.split('\r\n')).toHaveLength(2);
     await page.getByRole('main').getByLabel('Withdrawal reason').fill('The client requested withdrawal after publication.');page.once('dialog',d=>void d.accept());await page.getByRole('button',{name:'Withdraw release',exact:true}).click();await expect(page.getByRole('main').getByText('Withdrawn/Unpublished',{exact:true})).toBeVisible();
     await client.reload();await expect(client.getByRole('main').getByText('Withdrawn',{exact:true})).toBeVisible();

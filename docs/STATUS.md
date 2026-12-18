@@ -1,5 +1,13 @@
 # Local verification status
 
+## Publisher submission and queue feedback — 18 December 2026
+
+Submitting and resubmitting open `/publisher/releases` after the API confirms the expected article and status. A one-time alert links to the status page. Invalid stories show the word deficit or excess next to the action. If the request fails the editor retains the draft and points to Releases to check the outcome. An open, visible `/admin/review` queue refreshes every 15 seconds and on return, respecting the current filters. A saved draft still requires Owner submission.
+
+Desktop and mobile Playwright tests exercise an eight-word story, four checked declarations, correction to 50 words, a simulated 503, retry, the submitted row, one-time confirmation, and an already open admin queue. Final verification passed backend lint, typecheck, build, 199 unit tests and 182 end-to-end tests. Frontend lint, typecheck, build and all 156 Playwright checks passed with retries disabled. The report test now waits for its canonical URL before checking CSV download on the same page. No API, permission, migration or dependency changes.
+
+Deployment is frontend only. Publisher media uses local files on the API service. Back up and migrate release media to persistent storage before replacing that instance.
+
 ## Submission, article previews and card images — 17 December 2026
 
 A saved publisher draft stays out of review until the verified organisation’s Owner submits a version. The editor links directly to the submission step, lists missing fields and counts the required declarations. Administrators can search drafts separately from review submissions at `/admin/review?status=Draft`. Returning to the review queue refreshes it. No permission, rate limit, database schema or submission policy changed.

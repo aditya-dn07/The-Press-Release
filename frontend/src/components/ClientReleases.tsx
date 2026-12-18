@@ -1,4 +1,5 @@
 "use client";
+import SubmissionNotice from "./SubmissionNotice";
 import SharePreview from "./SharePreview";
 import ReleaseMedia from "./ReleaseMedia";
 import { useState, useEffect } from "react";
@@ -69,6 +70,7 @@ export function ReleaseList({ query,preview=false }: { query: string;preview?:bo
     <section className="publisher-library">
       {preview?<h3>Latest articles</h3>:<>
       <h2>Organisation releases</h2>
+      <SubmissionNotice/>
       <p>
         <Link prefetch={false} href="/publisher/releases/new">
           New release

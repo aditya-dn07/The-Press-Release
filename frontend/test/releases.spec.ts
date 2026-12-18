@@ -1,3 +1,4 @@
+import {expectSubmission} from "./submission";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID, randomBytes } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -264,9 +265,8 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await page
       .getByRole("button", { name: "Submit for review", exact: true })
       .click();
-    await expect(page.getByRole("status")).toContainText(
-      "Server confirmed Submitted",
-    );
+    await expectSubmission(page);
+    await page.goto("/publisher/releases/" + id + "/edit");
     await second.goto("/publisher/releases/" + id);
     await expect(
       second.getByRole("button", { name: "Recall to draft", exact: true }),
@@ -311,9 +311,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
     await page
       .getByRole("button", { name: "Submit for review", exact: true })
       .click();
-    await expect(page.getByRole("status")).toContainText(
-      "Server confirmed Submitted",
-    );
+    await expectSubmission(page);
     // Fixture-only state setup. The application has no client/dev route for reviewer transitions.
     const { Client } = localRequire("../backend/node_modules/pg") as {
       Client: new (o: { connectionString: string }) => {
@@ -349,9 +347,7 @@ test("Owner and Contributor draft lifecycle, every step, preview, immutable subm
       .all())
       await c.check();
     await page.getByRole("button", { name: "Resubmit", exact: true }).click();
-    await expect(page.getByRole("status")).toContainText(
-      "Server confirmed Resubmitted",
-    );
+    await expectSubmission(page);
   } finally {
     await other.close();
   }

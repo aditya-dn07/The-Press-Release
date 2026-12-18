@@ -1,3 +1,4 @@
+import {expectSubmission} from "./submission";
 import {test,expect,type Page,type Locator} from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {createRequire} from "node:module";
@@ -171,7 +172,7 @@ test("rich story from keyboard and Word paste through autosave, review and publi
   await step(page,6);
   for(const box of await page.getByRole("group",{name:"Required declarations"}).getByRole("checkbox").all())await box.check();
   await page.getByRole("button",{name:"Submit for review",exact:true}).click();
-  await expect(page.getByText("Server confirmed Submitted",{exact:true})).toBeVisible();
+  await expectSubmission(page);
   await page.goto(path+"/versions/1");
   await article(page.locator(".story .rich-copy:visible"));
 
@@ -204,7 +205,7 @@ test("rich story from keyboard and Word paste through autosave, review and publi
     await step(page,6);
     for(const box of await page.getByRole("group",{name:"Required declarations"}).getByRole("checkbox").all())await box.check();
     await page.getByRole("button",{name:"Resubmit",exact:true}).click();
-    await expect(page.getByText("Server confirmed Resubmitted",{exact:true})).toBeVisible();
+    await expectSubmission(page);
     await staff.reload();
     await staff.getByRole("main").getByLabel("Assigned reviewer").selectOption(id);
     await staff.getByRole("button",{name:"Start review",exact:true}).click();

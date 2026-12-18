@@ -1,3 +1,4 @@
+import {expectSubmission} from "./submission";
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import {
@@ -84,9 +85,7 @@ test("Image upload requires rights and saved alt text before submission", async 
   await page
     .getByRole("button", { name: "Submit for review", exact: true })
     .click();
-  await expect(page.getByRole("status")).toContainText(
-    "Server confirmed Submitted",
-  );
+  await expectSubmission(page);
 });
 test("Keyboard gallery order and hero choice persist with the selected social image", async ({
   page,

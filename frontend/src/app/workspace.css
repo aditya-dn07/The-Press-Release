@@ -78,3 +78,9 @@ button,a,input,select,textarea,summary {-webkit-tap-highlight-color:transparent}
 @media(max-width:640px){.comparison-grid {grid-template-columns:1fr}.mast form {width:100%}.mast form input {flex:1;width:auto}.mast-inner {gap:.75rem}.press-main h1 {font-size:2.25rem}.press-main :is(.workspace-card,.review-actions) {padding:1rem}.workspace-nav {gap:.25rem}.press-main .workspace-nav a {padding:.6rem}.press-main th,.press-main td {padding:.75rem}.archive-filters {align-items:stretch}.archive-filters>label {flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 @media print{.mast,.press-footer,.workspace-nav,button,.skip-link {display:none!important}.press-main {padding:0;width:100%;min-height:0}.workspace-card {border:0;padding:0}.press-main a {color:#000}}
+.press-main .submission-notice,.press-main .submission-blocked {padding:1rem;margin-block:1rem;border:1px solid #98cab2;border-radius:12px;background:#eefbf4;color:#115338;overflow-wrap:anywhere}
+.press-main .submission-notice {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+.press-main .submission-notice p,.press-main .submission-blocked p {margin:.35rem 0 0;color:inherit}
+.press-main .submission-notice a,.press-main .submission-blocked a {text-decoration:underline;color:#114a95}
+.press-main .submission-blocked {background:#fff7e6;color:#733b06;border-color:#e8bc70}
+.press-main .submission-blocked button {margin-block:.25rem}
