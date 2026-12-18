@@ -58,6 +58,13 @@ export class MediaController {
   ) {
     return this.media.upload(r.subject, id(value), () => readUpload(r));
   }
+  @Post("releases/:id/media/:assetId/restore") restore(
+    @Req() r: ClientRequest,
+    @Param("id") value: string,
+    @Param("assetId") asset: string,
+  ) {
+    return this.media.restore(r.subject, id(value), id(asset), () => readUpload(r, "restore"));
+  }
   @Patch("releases/:id/media/order") order(
     @Req() r: ClientRequest,
     @Param("id") value: string,

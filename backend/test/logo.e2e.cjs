@@ -214,6 +214,8 @@ it("replaces and removes logo bytes with unchanged verification and safe audit r
   expect(replaced.status).toBe(201);
   const state = await replaced.json();
   expect(state.logo.id).not.toBe(initial.logo.id);
+  expect((await f.db.query('SELECT 1 FROM "MediaObject" WHERE "assetId"=$1',[initial.logo.id])).rowCount).toBe(0);
+  expect((await f.db.query('SELECT 1 FROM "MediaObject" WHERE "assetId"=$1',[state.logo.id])).rowCount).toBe(1);
   expect(state.usage.assets).toBe(initial.usage.assets);
   expect(state.usage.storageBytes).toBe(initial.usage.storageBytes);
   expect(
@@ -235,6 +237,7 @@ it("replaces and removes logo bytes with unchanged verification and safe audit r
   const removed = await call("client/logo", "DELETE", {});
   expect(removed.status).toBe(200);
   expect((await removed.json()).logo).toBeNull();
+  expect((await f.db.query('SELECT 1 FROM "MediaObject" WHERE "assetId"=$1',[state.logo.id])).rowCount).toBe(0);
   for (const v of Object.values(current.variants))
     expect(fs.existsSync(path.join(f.uploads, v.key))).toBe(false);
   const events = (

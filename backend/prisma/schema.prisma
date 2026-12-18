@@ -447,6 +447,7 @@ model City {
 }
 
 model MediaAsset {
+  objects MediaObject[]
   isDemo Boolean @default(false)
   publicId String @unique @default(dbgenerated("replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')"))
   processed Boolean @default(false)
@@ -470,6 +471,15 @@ model MediaAsset {
   uploader AuthUser @relation(fields: [uploaderId], references: [id], onDelete: Restrict)
   releaseMediaRows ReleaseMedia[]
   @@unique([organisationId, id])
+}
+
+// Keep bytes out of asset metadata queries, release snapshots and API responses.
+model MediaObject {
+  key String @id @db.Uuid
+  assetId String @db.Uuid
+  bytes Bytes
+  asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  @@index([assetId])
 }
 
 model ReleaseMedia {

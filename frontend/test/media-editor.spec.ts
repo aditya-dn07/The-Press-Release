@@ -43,6 +43,14 @@ test("Missing thumbnails keep release details and editor controls readable", asy
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText("Image unavailable", {exact:true})).toBeVisible();
   await expect(card).toContainText("A paper plane over the harbour");
+  await page.unroute(media.images[0].variants.thumb.url);
+  await card.getByLabel("Original image").setInputFiles({
+    name:"original.png", mimeType:"image/png", buffer:await sample(),
+  });
+  await card.getByRole("button", {name:"Restore original image"}).click();
+  await expect(page.getByText("Original image restored.", {exact:true})).toBeVisible();
+  await expect(card.locator("img")).toBeVisible();
+  await page.route(media.images[0].variants.thumb.url, route => route.fulfill({status:404}));
   await page.goto(path + "/edit");
   const cover = page.getByRole("region", {name:"Featured image", exact:true});
   await expect(cover.getByText("Image unavailable", {exact:true})).toBeVisible();

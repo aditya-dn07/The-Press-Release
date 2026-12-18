@@ -6,9 +6,9 @@ import QueueAge from "./QueueAge";
 import Icon from './Icon';
 import {request} from '@/lib/reader-client';
 import {statuses,statusLabel,type Status} from '@/lib/releases';
-type Queue={items:{id:string;revision:number;slug:string;title:string;status:Status;reviewEscalated:boolean;organisation:{name:string;verificationStatus:string};reviewAssignee:{name:string}|null;releaseVersionRows:{number:number;submittedAt:string}[]}[];total:number;page:number;pages:number};
-export default function ReviewQueue({initialStatus='',initialSearch='',preview=false,administrator=false}:{initialStatus?:Status|'';initialSearch?:string;preview?:boolean;administrator?:boolean}){
-  const [query,setQuery]=useState(()=>{const p=new URLSearchParams();if(initialStatus)p.set('status',initialStatus);if(initialSearch)p.set('q',initialSearch);return p.toString();}),[data,setData]=useState<Queue|null>(null),[error,setError]=useState(''),[reload,setReload]=useState(0);
+export type Queue={items:{id:string;revision:number;slug:string;title:string;status:Status;reviewEscalated:boolean;organisation:{name:string;verificationStatus:string};reviewAssignee:{name:string}|null;releaseVersionRows:{number:number;submittedAt:string}[]}[];total:number;page:number;pages:number};
+export default function ReviewQueue({initialStatus='',initialSearch='',preview=false,administrator=false,initial}:{initial?:Queue;initialStatus?:Status|'';initialSearch?:string;preview?:boolean;administrator?:boolean}){
+  const [query,setQuery]=useState(()=>{const p=new URLSearchParams();if(initialStatus)p.set('status',initialStatus);if(initialSearch)p.set('q',initialSearch);return p.toString();}),[data,setData]=useState<Queue|null>(initial??null),[error,setError]=useState(''),[reload,setReload]=useState(0);
   useEffect(()=>{
     let active=true,loading=false;
     async function load(){
@@ -20,7 +20,7 @@ export default function ReviewQueue({initialStatus='',initialSearch='',preview=f
       }catch{if(active)setError('The review queue could not load. Retry to refresh it.');}
       finally{loading=false;}
     }
-    void load();
+    if(!initial||reload>0)void load();
     const refreshVisible=()=>{if(!document.hidden)void load();};
     const timer=preview?undefined:window.setInterval(refreshVisible,15000);
     window.addEventListener("focus",load);
@@ -31,7 +31,7 @@ export default function ReviewQueue({initialStatus='',initialSearch='',preview=f
       document.removeEventListener("visibilitychange",refreshVisible);
       window.removeEventListener("focus",load);
     };
-  },[query,reload,preview]);
+  },[query,reload,preview,initial]);
   const [message,show]=useState(''),[busy,setBusy]=useState(false);
   async function bulk(rows:Queue['items'],feature:boolean){
     setBusy(true);let completed=0;

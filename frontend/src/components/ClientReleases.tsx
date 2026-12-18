@@ -239,7 +239,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
         </>
       )}
       <p>Images are not copied. Add images to the new draft.</p>
-      <ReleaseMedia id={draft.id} mode="summary" />
+      <ReleaseMedia id={draft.id} mode="summary" canRestore={draft.role === "client_owner"} />
       <SharePreview key={draft.id} id={draft.id} />
       <h3>Submitted versions</h3>
       {!!draft.reviews?.length&&<section><h3>Editorial feedback</h3><ol className="review-timeline">{draft.reviews.map(review=><li key={review.id}><p><strong>{review.decision==='changes'?'Changes requested':review.decision==='approve'?'Approved':review.decision==='reject'?'Rejected':'Your response'}</strong> · Version {review.version.number}</p><p className="plain-copy">{review.comment}</p><ReleaseDate value={review.createdAt} includeTime/></li>)}</ol></section>}

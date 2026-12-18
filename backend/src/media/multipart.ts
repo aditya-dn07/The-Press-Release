@@ -5,17 +5,18 @@ import { ReleaseError } from "../releases/errors.js";
 import { mediaLimits, uploadLimit } from "./policy.js";
 export async function readUpload(
   req: IncomingMessage,
-  requireRevision: boolean | "cms" = true,
+  requireRevision: boolean | "cms" | "restore" = true,
 ): Promise<{ bytes: Buffer; revision: number; fields: Record<string,string> }> {
   const cms = requireRevision === "cms", revisionRequired = requireRevision === true;
-  const allowed = cms ? ["rights","altText","caption","credit"] : revisionRequired ? ["revision","rights"] : ["rights"];
+  const restore = requireRevision === "restore";
+  const allowed = restore ? [] : cms ? ["rights","altText","caption","credit"] : revisionRequired ? ["revision","rights"] : ["rights"];
   const max = uploadLimit(),
     totalMax = max + mediaLimits.multipartOverhead;
   const invalid = (status = 400) =>
     new ReleaseError(status, {
       code: status === 413 ? "too_large" : "invalid_upload",
       message:
-        cms ? "Send one image with alternative text and accept the rights declaration." : "Send one image, the current revision and the accepted rights declaration.",
+        restore ? "Choose the original image file." : cms ? "Send one image with alternative text and accept the rights declaration." : "Send one image, the current revision and the accepted rights declaration.",
     });
   const length = req.headers["content-length"];
   if (length && (!/^\d+$/.test(length) || Number(length) > totalMax)) {
@@ -117,7 +118,7 @@ export async function readUpload(
       else if (
         files !== 1 ||
         !bytes?.length ||
-        fields.rights !== "true" ||
+        (!restore && fields.rights !== "true") ||
         (revisionRequired &&
           (!/^(0|[1-9]\d*)$/.test(fields.revision ?? "") ||
             !Number.isSafeInteger(Number(fields.revision))))

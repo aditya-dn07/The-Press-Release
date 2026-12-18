@@ -177,12 +177,9 @@ it("stores only processed variants with opaque keys and serves them privately wi
   expect(row.rightsDeclaration).toBe("media-rights-v1-placeholder");
   expect(row.rightsAcceptedAt).toBeInstanceOf(Date);
   const keys = Object.values(row.variants).map((v) => v.key);
-  expect(
-    fs
-      .readdirSync(f.uploads)
-      .filter((n) => !before.includes(n))
-      .sort(),
-  ).toEqual(keys.sort());
+  expect(fs.readdirSync(f.uploads)).toEqual(before);
+  const objects = (await f.db.query('SELECT key, bytes FROM "MediaObject" WHERE "assetId"=$1', [asset.id])).rows;
+  expect(objects.map(o => o.key).sort()).toEqual(keys.sort());
   for (const [name, v] of Object.entries(row.variants)) {
     expect(v.key).toMatch(/^[a-f0-9-]{36}$/);
     const res = await call("client/media/" + asset.id + "/" + name);
@@ -190,10 +187,10 @@ it("stores only processed variants with opaque keys and serves them privately wi
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res.headers.get("content-type")).toBe("image/webp");
-    expect(Buffer.from(await res.arrayBuffer())).not.toEqual(png);
-    const meta = await sharp(
-      fs.readFileSync(path.join(f.uploads, v.key)),
-    ).metadata();
+    const bytes = Buffer.from(await res.arrayBuffer());
+    expect(bytes).not.toEqual(png);
+    expect(bytes).toEqual(objects.find(o => o.key === v.key).bytes);
+    const meta = await sharp(bytes).metadata();
     expect(meta.exif).toBeUndefined();
     expect(meta.width).toBe(v.width);
   }
@@ -201,6 +198,29 @@ it("stores only processed variants with opaque keys and serves them privately wi
     (await call("client/media/" + asset.id + "/hero", "GET", undefined, null))
       .status,
   ).toBe(401);
+});
+it("restores missing objects only for the original image and its organisation owner", async () => {
+  const { id } = (await upload()).images[0];
+  const restore = (bytes, actor = a) => {
+    const data = new FormData();
+    data.append("file", new Blob([bytes]), "original.png");
+    return call(route("/" + id + "/restore"), "POST", data, actor);
+  };
+  const objects = async () => (await f.db.query('SELECT * FROM "MediaObject" WHERE "assetId"=$1 ORDER BY key', [id])).rows;
+  const previous = await objects();
+  await f.db.query('DELETE FROM "MediaObject" WHERE "assetId"=$1', [id]);
+  expect((await call("client/media/" + id + "/hero")).status).toBe(404);
+  const other = await user();
+  await json("client/start","POST",{name:"Other owner",acceptTerms:true},other,201);
+  expect((await restore(png,other)).status).toBe(404);
+  const changed = await sharp(png).negate().png().toBuffer();
+  expect((await restore(changed)).status).toBe(400);
+  expect(await objects()).toEqual([]);
+  expect(await (await restore(png)).json()).toEqual({restored:3});
+  expect(await (await restore(png)).json()).toEqual({restored:0});
+  expect(await objects()).toEqual(previous);
+  expect((await json(route())).revision).toBe(r.revision);
+  expect((await call("client/media/" + id + "/hero")).status).toBe(200);
 });
 it("rejects invalid containers, corrupt inputs, missing rights, extra files and properties without rows or files", async () => {
   const initial = fs.readdirSync(f.uploads);
@@ -503,6 +523,7 @@ it("deletes unsubmitted asset rows and variant files and cleans all assets on dr
   state = await json(route("/" + id), "DELETE", { revision: r.revision });
   r.revision = state.revision;
   expect(state.images).toEqual([]);
+  expect((await f.db.query('SELECT 1 FROM "MediaObject" WHERE "assetId"=$1',[id])).rowCount).toBe(0);
   for (const v of Object.values(keys))
     expect(fs.existsSync(path.join(f.uploads, v.key))).toBe(false);
   state = await upload();
@@ -511,6 +532,7 @@ it("deletes unsubmitted asset rows and variant files and cleans all assets on dr
       await f.db.query('SELECT variants FROM "MediaAsset" WHERE id=$1', [next])
     ).rows[0].variants;
   await json("client/releases/" + r.id, "DELETE", { revision: r.revision });
+  expect((await f.db.query('SELECT 1 FROM "MediaObject" WHERE "assetId"=$1',[next])).rowCount).toBe(0);
   expect(
     (await f.db.query('SELECT id FROM "MediaAsset" WHERE id=$1', [next])).rows,
   ).toEqual([]);

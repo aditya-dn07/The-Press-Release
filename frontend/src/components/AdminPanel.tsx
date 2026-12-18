@@ -14,6 +14,7 @@ import {Assignment} from './Packages';
 import AdminIcon from './AdminIcon';
 
 type Row={entitlementRows?:{package:{code:string};overrides:Record<string,number>|null}[];memberships?:{role:string;user:{name:string;status:string}}[];releaseRows?:{title:string;status:string;slug:string}[];id:string;name?:string;email?:string;status?:string;passwordOnlyAdmin?:boolean;slug?:string;website?:string;description?:string;verificationStatus?:string;newsroomActive?:boolean;newsroomSuspended?:boolean;createdAt?:string;action?:string;actor?:string;object?:string;oldValues?:unknown;newValues?:unknown;staffAssignments?:{role:string}[];verificationDecisions?:{status:string;evidenceNote:string;rejectionReason:string|null;decidedAt:string}[]};
+export type PanelData=Data;
 type Data={rich?:Rich;invitations?:{id:string;email:string;role:string;status:string;createdAt:string}[];history?:{images?:import("@/lib/content").Copy["images"];rich?:Rich;revision:number;body:string;updatedAt:string}[];items?:Row[];pages?:number;body?:string;revision?:number;industry?:Row[];region?:Row[];city?:Row[];topic?:Row[];tag?:Row[];total?:number;verified?:number;suspended?:number;saves?:number;follows?:number;newsletter?:number};
 type Reader={id:string;name:string;email:string;status:string;emailVerifiedAt:string|null;createdAt:string;staffAssignments:{role:string}[];sessions:{createdAt:string;expiresAt:string}[];memberships:{role:string;organisation:{name:string}}[]};
 const titles:Record<string,string>={organisations:'Organisation verification and newsrooms',taxonomy:'Taxonomy',guidelines:'Editorial guidelines',readers:'Reader management',staff:'Staff accounts',audit:'Audit log'};
@@ -41,16 +42,16 @@ function download(value:unknown,name:string){const url=URL.createObjectURL(new B
 function Empty({icon,title,copy}:{icon:string;title:string;copy:string}){return <div className="admin-section-empty"><span className="admin-section-icon"><AdminIcon name={icon}/></span><h3>{title}</h3><p>{copy}</p></div>;}
 function FormHeading({step,title,copy}:{step?:string;title:string;copy:string}){return <div className="admin-form-heading">{step&&<span className="admin-step">{step}</span>}<div><h3>{title}</h3><p>{copy}</p></div></div>;}
 
-export default function AdminPanel({section,currentUserId,initialQuery='',directory=false}:{section:string;currentUserId:string;initialQuery?:string;directory?:boolean}){
+export default function AdminPanel({section,currentUserId,initialQuery='',directory=false,initial}:{initial?:Data;section:string;currentUserId:string;initialQuery?:string;directory?:boolean}){
   const library=useCms();
   const [confirm,setConfirm]=useState<{phrase:string;title:string;run:()=>void}|null>(null);
   const {assured,modal}=useAssurance(), send=section==='taxonomy'?request:assured;
   const query=new URLSearchParams(initialQuery);
   const [results,setResults]=useState<{items:{name:string;hint:string;status:string;verified:boolean}[];page:number;pages:number}|null>(null);
-  const [data,setData]=useState<Data|null>(null),[message,setMessage]=useState(''),[error,setError]=useState(''),[needsMfa,setNeedsMfa]=useState(false),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[reader,setReader]=useState<Reader|null>(null);
+  const [data,setData]=useState<Data|null>(initial??null),[message,setMessage]=useState(''),[error,setError]=useState(''),[needsMfa,setNeedsMfa]=useState(false),[busy,setBusy]=useState(false),[page,setPage]=useState(1),[paged,setPaged]=useState(false),[reader,setReader]=useState<Reader|null>(null);
   const reportError=useCallback((e:unknown)=>{setError((e as Error).message);setNeedsMfa(e instanceof ApiError&&e.code==='step_up_required');},[]);
   const load=useCallback(async()=>{try{setData(await send<Data>('admin/'+section+(['audit','organisations'].includes(section)?'?page='+page+(initialQuery?'&'+initialQuery:''):''))??{});setError('');setNeedsMfa(false);}catch(e){reportError(e);}},[section,page,reportError,send,initialQuery]);
-  useEffect(()=>{void Promise.resolve().then(load);},[load]);
+  useEffect(()=>{if(!initial||paged)void Promise.resolve().then(load);},[initial,paged,load]);
   async function act(path:string,method:string,body:unknown,success='Saved. The server confirmed this change.'){
     setBusy(true);setMessage('');setError('');try{const r=await send(path,method,body);setMessage(success);await load();return r;}catch(e){reportError(e);}finally{setBusy(false);}
   }
@@ -130,7 +131,7 @@ export default function AdminPanel({section,currentUserId,initialQuery='',direct
           <label key={key}>{label}<input name={key} type={['from','to'].includes(key)?'date':'text'} maxLength={100} defaultValue={query.get(key)??''}/></label>)}</div>
         <div className="reader-row"><button>Filter audit log</button><Link href="/admin/audit">Clear filters</Link></div>
       </form><div className="admin-audit-notice"><AdminIcon name="clock" size={17}/><p>All timestamps use Pacific/Auckland. Sensitive payload fields are excluded.</p></div>{!data.items?.length&&<Empty icon="history" title="No audit events yet" copy="Recorded administration activity will appear here."/>}<div className="admin-audit-list">{data.items?.map(r=><article className="audit-entry" key={r.id}><span className="admin-audit-dot" aria-hidden="true"/><header><div><h3>{r.action?.replaceAll('_',' ')}</h3><p>{r.createdAt&&stamp(r.createdAt)}</p></div><span className="admin-role-badge">Recorded</span></header><dl className="admin-audit-meta"><div><dt>Actor</dt><dd>{r.actor??'System'}</dd></div><div><dt>Object</dt><dd>{r.object??'Not recorded'}</dd></div></dl>{r.oldValues!=null&&<details className="admin-disclosure"><summary>Previous safe values</summary><pre>{JSON.stringify(r.oldValues,null,2)}</pre></details>}{r.newValues!=null&&<details className="admin-disclosure"><summary>New safe values</summary><pre>{JSON.stringify(r.newValues,null,2)}</pre></details>}</article>)}</div></>}
-      {data.pages!=null&&data.pages>1&&<nav className="admin-panel-pagination" aria-label="Panel pages"><span>Page {page} of {data.pages}</span><div><button type="button" disabled={page===1||busy} onClick={()=>{setMessage('');setPage(p=>p-1);}}>Previous page</button><button type="button" disabled={page>=data.pages||busy} onClick={()=>{setMessage('');setPage(p=>p+1);}}>Next page</button></div></nav>}
+      {data.pages!=null&&data.pages>1&&<nav className="admin-panel-pagination" aria-label="Panel pages"><span>Page {page} of {data.pages}</span><div><button type="button" disabled={page===1||busy} onClick={()=>{setMessage('');setPaged(true);setPage(p=>p-1);}}>Previous page</button><button type="button" disabled={page>=data.pages||busy} onClick={()=>{setMessage('');setPaged(true);setPage(p=>p+1);}}>Next page</button></div></nav>}
     </>}
   </section>;
 }

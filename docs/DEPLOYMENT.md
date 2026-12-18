@@ -67,7 +67,7 @@ Keep all credentials in hosting secrets. Never commit actual environment values 
 | MAIL_FROM | Required only when MAIL_TRANSPORT=resend |
 | CONTACT_RECIPIENT | aditya@digitalneighbour.nz |
 | SHOW_DEMO_CONTENT | false |
-| MEDIA_STORAGE_DIRECTORY | Absolute path on persistent storage for durable uploads |
+| MEDIA_STORAGE_DIRECTORY | Optional absolute path for legacy files and local demo seeds only |
 
 Frontend: PUBLIC_API_BASE_URL is https://the-press-release.onrender.com, SITE_URL is the canonical frontend HTTPS origin, and GATEWAY_SECRET matches the backend. No database credential belongs in the frontend.
 
@@ -99,7 +99,15 @@ Serverless request-log infrastructure is outside the application's log filter. H
 - Earlier automatic approval review rejected selecting a paid Render plan because no recurring spending limit had been approved. No paid resource was created or charged; that plan is now superseded by the Neon choice.
 - Resend DNS verification and a restricted sending key remain pending. The authoritative nameservers are branded ns1.digitalneighbour.nz and ns2.digitalneighbour.nz; that does not identify the DNS control panel. The owner was asked which provider manages these records.
 - The Render workspace already has a different Free Key Value instance, cache (red-dc2tf840916s73b3qk7g), verified as $0/25 MB/no persistence. It was not changed or reused. A dedicated press-release-queue creation form was prepared for Free/noeviction/Singapore/My project, but provisioning did not complete. Render allows only one active Free Key Value instance per workspace ([free limits](https://render.com/docs/free)); no paid queue was created.
-- The owner has been asked to approve up to US$25/month for API $7 + worker $7 + dedicated Key Value $10 + 1 GB disk $0.25 base pricing. This decision is pending. No paid resource or upgrade was purchased. A free-only alternative would need another Redis provider and leave the continuously running worker/durable local uploads unresolved.
+- No paid resource or upgrade was purchased. The worker and dedicated queue remain separate hosting decisions.
+
+## Release image storage
+
+Migration `202612180027_durable_media` adds the `MediaObject` table. New publisher images and logos store their processed WebP variants in PostgreSQL alongside the asset in one transaction. CMS images already use PostgreSQL. Database backups must include the byte columns. Monitor database usage as uploads accumulate. The API never needs to retain the raw file.
+
+Existing files on disk remain readable while present. The migration cannot reconstruct lost bytes. For a missing release image, an organisation owner can open the release details and choose the original upload. The recovery action compares the dimensions, MIME type, length and SHA-256 hash of each processed variant with its saved metadata. It inserts missing objects only, keeping published versions, URLs, alt text and approvals intact.
+
+The Next.js functions use Singapore (`sin1`) alongside the API. After a release, check the live Vercel region, API readiness, and all three public image variants. Use a signed-in staff session to verify the dashboard, review queue, page editor and settings. A free API instance can still take time to wake after inactivity.
 - A GitHub push/redeploy does not create or connect these missing resources automatically.
 
 ## Verification

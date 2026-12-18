@@ -7,7 +7,7 @@ import { PrismaService } from "../prisma.service.js";
 import { Prisma, type MediaAsset } from "../generated/prisma/client.js";
 import type { Subject } from "../auth/identity.service.js";
 import { ClientService } from "../client/client.service.js";
-import { StoragePort } from "./storage.js";
+import { assetFiles, StoragePort } from "./storage.js";
 import { processImage } from "./process.js";
 import {
   mediaLimits,
@@ -181,93 +181,111 @@ export class MediaService {
         "Use a static JPEG, PNG or WebP within the documented size and dimension limits.",
       );
     }
-    const keys: string[] = [];
-    try {
-      return await this.db.$transaction(async (tx) => {
-        const r = await this.scoped(tx, s, id, input.revision);
-        const count = await tx.releaseMedia.count({ where: { releaseId: id } }),
-          usage = await this.usage(tx, r.organisationId);
-        const size = Object.values(processed.variants).reduce(
-          (sum, v) => sum + v.bytes.length,
-          0,
+    return await this.db.$transaction(async (tx) => {
+      const r = await this.scoped(tx, s, id, input.revision);
+      const count = await tx.releaseMedia.count({ where: { releaseId: id } }),
+        usage = await this.usage(tx, r.organisationId);
+      const size = Object.values(processed.variants).reduce(
+        (sum, v) => sum + v.bytes.length,
+        0,
+      );
+      if (
+        count >= mediaLimits.images ||
+        usage.assets >= mediaLimits.assets ||
+        usage.storageBytes + size > (await effectivePlan(tx,r.organisationId)).media.storageBytes
+      )
+        throw error(
+          "media_limit",
+          "The placeholder media allowance has been reached.",
+          409,
         );
-        if (
-          count >= mediaLimits.images ||
-          usage.assets >= mediaLimits.assets ||
-          usage.storageBytes + size > (await effectivePlan(tx,r.organisationId)).media.storageBytes
-        )
-          throw error(
-            "media_limit",
-            "The placeholder media allowance has been reached.",
-            409,
-          );
-        const stored: Record<string, Variant> = {};
-        for (const [name, v] of Object.entries(processed.variants)) {
-          const saved = await this.storage.put(v.bytes, v.mime);
-          keys.push(saved.key);
-          stored[name] = {
-            key: saved.key,
-            mime: v.mime,
-            width: v.width,
-            height: v.height,
-            size: saved.size,
-            etag: createHash("sha256").update(v.bytes).digest("hex"),
-          };
-        }
-        const asset = await tx.mediaAsset.create({
-          data: {
-            organisationId: r.organisationId,
-            uploaderId: s.userId,
-            storageKey: stored.hero.key,
-            mimeType: "image/webp",
-            sizeBytes: BigInt(size),
-            width: processed.width,
-            height: processed.height,
-            altText: "",
-            rightsDeclaration: rightsVersion,
-            rightsAcceptedAt: new Date(),
-            processed: true,
-            publicId: randomBytes(24).toString("base64url"),
-            variants: stored,
-          },
-        });
-        const last = await tx.releaseMedia.aggregate({
-          where: { releaseId: id },
-          _max: { position: true },
-        });
-        await tx.releaseMedia.create({
-          data: {
-            releaseId: id,
-            organisationId: r.organisationId,
-            assetId: asset.id,
-            position: (last._max.position ?? -1) + 1,
-            hero: count === 0,
-          },
-        });
-        const next = await tx.release.update({
-          where: { id },
-          data: { revision: { increment: 1 } },
-        });
-        await this.audit(
-          tx,
-          s,
-          r,
-          "media_uploaded",
-          {},
-          {
-            assetId: asset.id,
-            rightsVersion,
-            sizeBytes: size,
-            width: processed.width,
-            height: processed.height,
-          },
-        );
-        return this.state(tx, next);
+      const files = assetFiles(processed.variants);
+      const asset = await tx.mediaAsset.create({
+        data: {
+          organisationId: r.organisationId,
+          uploaderId: s.userId,
+          storageKey: files.variants.hero.key,
+          mimeType: "image/webp",
+          sizeBytes: BigInt(size),
+          width: processed.width,
+          height: processed.height,
+          altText: "",
+          rightsDeclaration: rightsVersion,
+          rightsAcceptedAt: new Date(),
+          processed: true,
+          publicId: randomBytes(24).toString("base64url"),
+          ...files,
+        },
       });
-    } catch (e) {
-      await Promise.all(keys.map((k) => this.storage.remove(k)));
-      throw e;
-    }
+      const last = await tx.releaseMedia.aggregate({
+        where: { releaseId: id },
+        _max: { position: true },
+      });
+      await tx.releaseMedia.create({
+        data: {
+          releaseId: id,
+          organisationId: r.organisationId,
+          assetId: asset.id,
+          position: (last._max.position ?? -1) + 1,
+          hero: count === 0,
+        },
+      });
+      const next = await tx.release.update({
+        where: { id },
+        data: { revision: { increment: 1 } },
+      });
+      await this.audit(
+        tx,
+        s,
+        r,
+        "media_uploaded",
+        {},
+        {
+          assetId: asset.id,
+          rightsVersion,
+          sizeBytes: size,
+          width: processed.width,
+          height: processed.height,
+        },
+      );
+      return this.state(tx, next);
+    });
+  }
+  // Repair missing bytes without granting a way to edit a submitted release.
+  async restore(s: Subject, id: string, assetId: string, read: () => Promise<{bytes: Buffer}>) {
+    this.budget(s, true);
+    const resolve = async (tx: Tx) => {
+      const { org } = await this.clients.own(tx, s, true);
+      const row = await tx.releaseMedia.findFirst({
+        where: { organisationId: org.id, releaseId: id, assetId },
+        include: { asset: true },
+      });
+      if (!row?.asset.processed || !row.asset.rightsAcceptedAt) throw new NotFoundException();
+      return row.asset;
+    };
+    await this.db.$transaction(resolve);
+    const input = await read();
+    const processed = await processImage(input.bytes).catch(() => {
+      throw error("invalid_image", "Choose the original JPEG, PNG or WebP image.");
+    });
+    return this.db.$transaction(async tx => {
+      const asset = await resolve(tx);
+      const metadata = variants(asset);
+      const data = Object.entries(processed.variants).map(([name, v]) => {
+        const original = metadata[name];
+        if (!original || original.width !== v.width || original.height !== v.height ||
+            original.size !== v.bytes.length || original.mime !== v.mime ||
+            original.etag !== createHash("sha256").update(v.bytes).digest("hex"))
+          throw error("image_mismatch", "This file does not match the original image. No changes were made.");
+        return { key: original.key, assetId, bytes: new Uint8Array(v.bytes) };
+      });
+      const { count } = await tx.mediaObject.createMany({ data, skipDuplicates: true });
+      if (count) await tx.auditEvent.create({ data: {
+        actor: s.userId, organisationId: asset.organisationId, object: id,
+        action: "media_restored", oldValues: {}, newValues: {assetId, variants: count},
+      }});
+      return { restored: count };
+    });
   }
   async change(
     s: Subject,

@@ -27,7 +27,7 @@ export class PermissionGuard implements CanActivate {
 
     const required = this.reflector.getAllAndOverride<Requirement>(REQUIRED, targets);
     if (restricted && !this.reflector.getAllAndOverride<boolean>(RESTRICTED_ALLOWED, targets)) {
-      if (required && !required.organisationParam) await this.permissions.require(req.subject, required.permission);
+      if (required && !required.organisationParam) this.permissions.assertAllowed(session, required.permission);
       throw new ForbiddenException();
     }
     if (required?.organisationParam) {
@@ -37,7 +37,7 @@ export class PermissionGuard implements CanActivate {
         throw new NotFoundException();
       }
       await this.permissions.organisation(req.subject, id, required.permission as OrganisationPermission);
-    } else if (required) await this.permissions.require(req.subject, required.permission);
+    } else if (required) this.permissions.assertAllowed(session, required.permission);
     return true;
   }
 }

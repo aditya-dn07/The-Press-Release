@@ -66,7 +66,6 @@ function ArticleRow({row}:{row:Row}) {
 }
 
 export default async function AdminDirectory({view,filters,awaitingSubmission=false}:{view:"publishers"|"articles";filters:Filters;awaitingSubmission?:boolean}) {
-  if(!(await staffRead<{administrator:boolean}>("context")).administrator)notFound();
   const directory=view==="publishers",base=awaitingSubmission?"/admin/review":"/admin/"+view;
   const options:Record<string,string>=directory?labels:statusLabel;
   const q=typeof filters.q==="string"?filters.q.trim().slice(0,160):"";
@@ -79,7 +78,7 @@ export default async function AdminDirectory({view,filters,awaitingSubmission=fa
   if(publisher)query.set("publisher",publisher);
   const page=Number(filters.page);
   if(Number.isInteger(page)&&page>1&&page<=10000)query.set("page",String(page));
-  const data=await staffRead<Results>(view+(query.size?"?"+query:""));
+  const data=await staffRead<Results>(view+(query.size?"?"+query:""),true);
   const pageUrl=(n:number)=>{const p=new URLSearchParams(query);p.set("page",String(n));return base+"?"+p;};
   return <div className={styles.directory}>
     {directory&&<div id="new-publisher"><AddPublisher/></div>}

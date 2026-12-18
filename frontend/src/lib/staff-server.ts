@@ -4,13 +4,42 @@ import {cookies} from 'next/headers';
 import {redirect,notFound} from 'next/navigation';
 import {apiOrigin} from './public-api';
 import {serverApiHeaders,serverApiSignal} from './server-api-headers';
-// React cache is scoped to this server render, never shared between users.
-const readStaff=cache(async(path:string):Promise<unknown>=>{
-  const res=await fetch(apiOrigin()+'/admin/'+path,{headers:await serverApiHeaders('GET','/admin/'+path,{cookie:(await cookies()).toString()}),cache:'no-store',redirect:'error',signal:serverApiSignal()});
-  if(res.status===401)redirect('/admin/login?returnTo=/admin');
-  if(res.status===403)redirect('/staff/mfa');
-  if(res.status===404)notFound();
-  if(!res.ok)throw Error('Staff service unavailable');
-  return res.json();
+
+// Only share identical reads within one server render. Never cache staff data across users.
+const readStaff = cache(async (path: string) => {
+  const endpoint = '/admin/' + path;
+  const cookie = (await cookies()).toString();
+  const hosted = process.env.VERCEL === '1';
+  // One short attempt catches a stalled connection. Keep the second inside the
+  // 60-second function budget even when the API has to wake up.
+  for (const timeout of hosted ? [8000, 45000] : [8000]) {
+    const headers = await serverApiHeaders('GET', endpoint, {cookie});
+    try {
+      const res = await fetch(apiOrigin() + endpoint, {
+        headers, cache:'no-store', redirect:'error',
+        signal: hosted ? AbortSignal.timeout(timeout) : serverApiSignal(),
+      });
+      if (res.ok) return {status: res.status, data: await res.json() as unknown};
+      if (![502,503,504].includes(res.status)) return {status: res.status, data: null};
+      await res.body?.cancel();
+    } catch (error) {
+      if (!(error instanceof TypeError || error instanceof DOMException)) throw error;
+    }
+  }
+  throw Error('Staff service unavailable');
 });
-export async function staffRead<T>(path:string):Promise<T>{return await readStaff(path) as T;}
+
+export async function staffRead<T>(path: string, adminOnly = false): Promise<T> {
+  // Each endpoint enforces its own permissions. Resolve the page guard and
+  // data together, and check the guard before passing anything to the UI.
+  const [context, result] = await Promise.all([
+    adminOnly ? staffRead<{administrator:boolean}>('context') : null,
+    readStaff(path),
+  ]);
+  if (context && !context.administrator) notFound();
+  if (result.status === 401) redirect('/admin/login?returnTo=/admin');
+  if (result.status === 403) redirect('/staff/mfa');
+  if (result.status === 404) notFound();
+  if (result.status >= 400) throw Error('Staff service unavailable');
+  return result.data as T;
+}

@@ -10,9 +10,40 @@ const fields = (i: ClientImage): Fields => ({
   caption: i.caption,
   credit: i.credit,
 });
+function RestoreImage({ path, onRestored }: { path: string; onRestored: () => void }) {
+  const [file, setFile] = useState<File>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function restore() {
+    if (!file || busy) return;
+    setBusy(true);
+    setError("");
+    const data = new FormData();
+    data.append("file", file);
+    try {
+      await request(path, "POST", data);
+      onRestored();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Unable to restore the image. Please retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <fieldset disabled={busy}>
+    <legend>Image unavailable</legend>
+    <p>Choose the original file. Only an exact match can be restored.</p>
+    <label>Original image<input type="file" accept="image/jpeg,image/png,image/webp"
+      onChange={e => setFile(e.target.files?.[0])}/></label>
+    <button type="button" disabled={!file} onClick={() => void restore()}>
+      {busy ? "Restoring…" : "Restore original image"}
+    </button>
+    {error && <p role="alert">{error}</p>}
+  </fieldset>;
+}
 export default function ReleaseMedia({
   id,
   mode = "edit",
+  canRestore = false,
   locked = false,
   before,
   after,
@@ -24,6 +55,7 @@ export default function ReleaseMedia({
 }: {
   id: string;
   mode?: "edit" | "social" | "summary" | "featured";
+  canRestore?: boolean;
   onMedia?: (media:MediaState)=>void;
   headline?:string;
   manage?:()=>void;
@@ -33,6 +65,7 @@ export default function ReleaseMedia({
   onDirty?: (dirty: boolean) => void;
   onValidated?: (missing: boolean | null) => void;
 }) {
+  const [restored, setRestored] = useState<Record<string, number>>({});
   const [data, setData] = useState<MediaState>(),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
@@ -270,9 +303,14 @@ export default function ReleaseMedia({
                   </ItemTitle>
                   {i.variants.thumb && (
                     <ReleaseImage
+                      key={restored[i.id] ?? 0}
                       unoptimized
                       src={i.variants.thumb.url}
-                      fallback={<div className="release-image-alt">Image unavailable</div>}
+                      fallback={canRestore ? <RestoreImage path={path + "/" + i.id + "/restore"}
+                        onRestored={() => {
+                          setRestored(prev => ({...prev, [i.id]: (prev[i.id] ?? 0) + 1}));
+                          setStatus("Original image restored.");
+                        }}/> : <div className="release-image-alt">Image unavailable</div>}
                       width={i.variants.thumb.width}
                       height={i.variants.thumb.height}
                       alt={i.altText || "Uploaded image awaiting alt text"}

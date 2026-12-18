@@ -12,7 +12,6 @@ import { LogoController } from "./media/logo.controller.js";
 import { LogoService } from "./media/logo.service.js";
 import { PublicMediaService } from "./public/media.service.js";
 import { PublicMediaController } from "./public/media.controller.js";
-import { uploadLimit } from "./media/policy.js";
 import { MediaController } from "./media/media.controller.js";
 import { MediaService } from "./media/media.service.js";
 import { Module } from "@nestjs/common";
@@ -31,7 +30,7 @@ import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { AuthController } from "./auth/auth.controller.js";
 import { SafeErrorFilter, SessionGuard } from "./auth/http-security.js";
 import { IdentityService } from "./auth/identity.service.js";
-import { LocalStorage, StoragePort } from "./media/storage.js";
+import { DatabaseStorage, StoragePort } from "./media/storage.js";
 import { LocalOutbox } from "./auth/local-outbox.js";
 import { ResendMail } from "./auth/resend-mail.js";
 import { BrevoMail } from "./auth/brevo-mail.js";
@@ -90,7 +89,8 @@ import { PublisherAdminController } from "./editorial/publisher-admin.controller
     StaffService,
     {
       provide: StoragePort,
-      useFactory: () => new LocalStorage(undefined, uploadLimit()),
+      inject: [PrismaService],
+      useFactory: (db: PrismaService) => new DatabaseStorage(db),
     },
     PrismaService,
     EnvironmentAdministrator,

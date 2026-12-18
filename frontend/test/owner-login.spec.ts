@@ -281,7 +281,8 @@ test("CMS media uploads, checks rights, protects drafts and publishes an illustr
   await page.goto("/faqs");
   await page.getByText(question,{exact:true}).filter({visible:true}).click();
   const image=page.getByRole("img",{name:alt});
-  await expect(image).toHaveAttribute("src",url);
+  // Next.js may normalise one of the image URLs during hydration.
+  await expect(image).toHaveJSProperty("src",new URL(url,page.url()).href);
   await image.scrollIntoViewIfNeeded();
   await expect.poll(()=>image.evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator(".managed-copy figcaption").filter({visible:true})).toHaveText("Site colour palette · Design team");

@@ -6,8 +6,9 @@ import { statusLabel, type Status } from '@/lib/releases';
 
 type Dashboard = {overview:[number,number,{action:string;createdAt:string}[]]|null; counts: Partial<Record<Status, number>>; total: number; attention: { id: string; slug: string;releaseVersionRows:{submittedAt:string}[]; title: string; status: Status; organisation: { name: string } }[] };
 export default async function AdminOverview() {
-  const { counts, total, attention, overview } = await staffRead<Dashboard>('dashboard');
-  const {administrator}=await staffRead<{administrator:boolean}>('context');
+  const [{counts, total, attention, overview}, {administrator}] = await Promise.all([
+    staffRead<Dashboard>('dashboard'), staffRead<{administrator:boolean}>('context'),
+  ]);
   const awaiting = (counts.Submitted ?? 0) + (counts.Resubmitted ?? 0);
   const stages = [
     { label: 'Awaiting review', value: awaiting, color: '#4275e7' },

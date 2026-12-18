@@ -1,12 +1,13 @@
 import { uploadLimit } from "./policy.js";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
+import type { PrismaService } from "../prisma.service.js";
+import type { ProcessedVariant } from "./process.js";
 import { lstat, mkdir, open, readFile, realpath, rm } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type StoredMedia = { key: string; mime: string; size: number };
 export abstract class StoragePort {
-  abstract put(bytes: Buffer, mime: string): Promise<StoredMedia>;
   abstract get(key: string): Promise<Buffer>;
   abstract remove(key: string): Promise<void>;
 }
@@ -64,9 +65,9 @@ export class LocalStorage extends StoragePort {
   }
   async remove(key: string) {
     if (!uuid.test(key)) throw new Error("Invalid storage key");
-    const base = await realpath(this.directory);
-    const file = join(base, key);
     try {
+      const base = await realpath(this.directory);
+      const file = join(base, key);
       if (!(await lstat(file)).isFile() || (await realpath(file)) !== file)
         throw new Error("Invalid storage object");
       await rm(file);
@@ -81,5 +82,41 @@ export class LocalStorage extends StoragePort {
     if (!(await lstat(file)).isFile() || (await realpath(file)) !== file)
       throw new Error("Invalid storage object");
     return readFile(file);
+  }
+}
+
+// Nested creates commit with the asset. A failed upload rolls back all variants.
+export function assetFiles(input: Record<string, ProcessedVariant>) {
+  const objects = [];
+  const variants: Record<string, {
+    key: string; size: number; mime: string; width: number; height: number; etag: string;
+  }> = {};
+  for (const [name, { bytes, mime, width, height }] of Object.entries(input)) {
+    if (mime !== "image/webp" || detectedType(bytes) !== mime || bytes.length > uploadLimit())
+      throw new Error("Invalid processed image");
+    const key = randomUUID();
+    objects.push({ key, bytes: new Uint8Array(bytes) });
+    variants[name] = {
+      key, mime, width, height, size: bytes.length,
+      etag: createHash("sha256").update(bytes).digest("hex"),
+    };
+  }
+  return { variants, objects: { create: objects } };
+}
+
+export class DatabaseStorage extends StoragePort {
+  constructor(private readonly db: PrismaService, private readonly legacy = new LocalStorage()) {
+    super();
+  }
+  async get(key: string) {
+    if (!uuid.test(key)) throw new Error("Invalid storage key");
+    const stored = await this.db.mediaObject.findUnique({ where: { key }, select: { bytes: true } });
+    if (stored) return Buffer.from(stored.bytes);
+    // Support previously stored files and local demo seeds during the transition.
+    return this.legacy.get(key);
+  }
+  remove(key: string) {
+    // New objects are deleted atomically by the asset foreign key.
+    return this.legacy.remove(key);
   }
 }

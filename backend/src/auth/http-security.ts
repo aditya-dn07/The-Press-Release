@@ -49,7 +49,10 @@ export class SessionGuard implements CanActivate {
     const read = req.method === 'GET' && req.path.startsWith('/public/');
     const contact = req.method === 'POST' && req.path === '/contact';
     const reader = req.path.startsWith('/reader/') || req.path.startsWith('/client/');
-    const group = reader ? 'reader' : read ? 'discovery' : contact ? 'contact' : 'identity';
+    // Navigation and dashboard refreshes must not consume the sign-in budget.
+    // Both buckets retain the same per-client limit. Writes stay with identity.
+    const staffRead = req.method === 'GET' && req.path.startsWith('/admin/');
+    const group = reader ? 'reader' : read ? 'discovery' : contact ? 'contact' : staffRead ? 'staff-read' : 'identity';
     const key = group + ':' + trustedClientAddress(req);
     let b = this.buckets.get(key);
     if (!b || b.until <= now) {

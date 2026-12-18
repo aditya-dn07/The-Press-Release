@@ -61,7 +61,11 @@ export class PermissionService {
   }
 
   async require(subject: Subject, permission: string, db: Store = this.db) {
-    const session = await this.load(subject, db);
+    this.assertAllowed(await this.load(subject, db), permission);
+  }
+
+  // Reuse the session just read by this guard. Mutations still recheck under lock.
+  assertAllowed(session: Awaited<ReturnType<PermissionService['load']>>, permission: string) {
     if (sensitivePermissions.has(permission) &&
         (permission === 'reader.export' || session.user.staffAssignments.some(a => staffAllows(a.role, permission)))) {
       this.requireFresh(session);

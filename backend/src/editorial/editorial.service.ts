@@ -16,8 +16,8 @@ export const object = (v: Prisma.JsonValue | undefined): Prisma.JsonObject => v 
 export class EditorialService {
   constructor(private readonly db: PrismaService, private readonly permissions: PermissionService, private readonly notifications: ClientNotifications, private readonly storage: StoragePort) {}
   async context(s: Subject) {
-    await this.permissions.require(s, 'release.review');
     const session = await this.permissions.load(s);
+    this.permissions.assertAllowed(session, 'release.review');
     return { userId: s.userId, administrator: session.user.staffAssignments.some(a=>a.role==='administrator'), passwordOnlyAdmin: session.passwordOnlyAdmin };
   }
   async scope(tx: Tx, s: Subject, id: string, permission = 'release.review') {
@@ -32,17 +32,20 @@ export class EditorialService {
     if (!admin && r.reviewAssigneeId!==s.userId && !(r.reviewAssigneeId===null && ['Submitted','Resubmitted'].includes(r.status))) throw new NotFoundException();
     return {r,admin};
   }
-  private async visibleReleases(s: Subject): Promise<Prisma.ReleaseWhereInput> {
-    const c=await this.context(s);
-    const own = await this.db.organisationMembership.findMany({where:{userId:s.userId,revokedAt:null},select:{organisationId:true}});
-    return {
+  private async visibleReleases(s: Subject) {
+    const session = await this.permissions.load(s);
+    this.permissions.assertAllowed(session, 'release.review');
+    const administrator = session.user.staffAssignments.some(a=>a.role==='administrator');
+    const own = session.user.memberships;
+    const where: Prisma.ReleaseWhereInput = {
       status:{not:'Draft'}, organisationId:{notIn:own.map(m=>m.organisationId)},
       organisation:{OR:[{createdBy:null},{createdBy:{not:s.userId}}]},
-      ...(!c.administrator?{AND:[{OR:[{reviewAssigneeId:s.userId},{reviewAssigneeId:null,status:{in:['Submitted','Resubmitted']}}]}]}:{}),
+      ...(!administrator?{AND:[{OR:[{reviewAssigneeId:s.userId},{reviewAssigneeId:null,status:{in:['Submitted','Resubmitted']}}]}]}:{}),
     };
+    return {where, administrator};
   }
   async dashboard(s: Subject) {
-    const where=await this.visibleReleases(s);
+    const {where,administrator:admin}=await this.visibleReleases(s);
     const grouping={by:['status'],orderBy:{status:'asc'},where,_count:{_all:true}} satisfies Prisma.ReleaseGroupByArgs;
     const grouped=this.db.release.groupBy(grouping);
     const [groups,attention]=await this.db.$transaction([
@@ -50,7 +53,6 @@ export class EditorialService {
       this.db.release.findMany({where:{AND:[where,{status:{in:['Submitted','Resubmitted','InReview']}}]},take:5,
         orderBy:[{updatedAt:'asc'},{id:'desc'}],select:{id:true,slug:true,title:true,status:true,updatedAt:true,releaseVersionRows:{take:1,orderBy:{number:'desc'},select:{submittedAt:true}},organisation:{select:{name:true}}}}),
     ]);
-    const admin=(await this.context(s)).administrator;
     const overview=admin?await Promise.all([
       this.db.organisation.count({where:{verificationStatus:'pending_verification'}}),
       this.db.authUser.count({where:{createdAt:{gte:new Date(Date.now()-7*86400000)}}}),
@@ -59,7 +61,7 @@ export class EditorialService {
     return {overview,counts:Object.fromEntries(groups.map(row=>[row.status,row._count._all])),total:groups.reduce((sum,row)=>sum+row._count._all,0),attention};
   }
   async queue(s: Subject, input: unknown) {
-    const f=parse(queueInput,input),where=await this.visibleReleases(s);
+    const f=parse(queueInput,input),{where}=await this.visibleReleases(s);
     if(f.status)where.status=f.status;
     const and:Prisma.ReleaseWhereInput[]=[...(Array.isArray(where.AND)?where.AND:[])];
     const contains=(value:string)=>({contains:value,mode:'insensitive' as const});
