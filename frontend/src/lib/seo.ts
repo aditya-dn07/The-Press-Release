@@ -3,10 +3,12 @@ import {connection} from 'next/server';
 import {defaults,type Site} from './content';
 export async function identity(){
   await connection();
-  return (await api<{value:Site|null}>('pages/settings').catch(()=>null))?.value??defaults;
+  return entryApi<{value:Site|null}>('pages/settings')
+    .then(({value})=>value??defaults)
+    .catch(()=>({...defaults,index:false}));
 }
 import type { Metadata } from "next";
-import {api,parameters,PublicApiError,type Query} from "./public-api";
+import {entryApi,parameters,publicApiUnavailable,PublicApiError,type Query} from "./public-api";
 
 export function siteUrl(path: string) {
   const site=new URL(process.env.SITE_URL??"http://localhost:3000");
@@ -21,8 +23,8 @@ export function meta(path:string,title:string,description:string,noindex=false,a
 }
 export async function discoveryMeta(path:string,title:string,description:string,query:Query={}) {
   const p=parameters(query);
-  const [edition,site]=await Promise.all([api<{demo:boolean}>("edition").catch(error=>{
-    if(error instanceof PublicApiError&&error.status===429)return null;
+  const [edition,site]=await Promise.all([entryApi<{demo:boolean}>("edition").catch(error=>{
+    if(publicApiUnavailable(error)||(error instanceof PublicApiError&&error.status===429))return null;
     throw error;
   }),identity()]);
   const selection=["q","topic","tag","industry","region","city","from","to","featured"].filter(k=>p.has(k))

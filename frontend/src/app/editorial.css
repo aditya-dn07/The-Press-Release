@@ -93,6 +93,9 @@ body {background:var(--editorial-paper);color:var(--editorial-ink)}
 .mast nav[aria-label="Account"] button {background:var(--ui-blue-soft);color:var(--ui-blue)}
 .mast nav[aria-label="Account"] button:is(:hover,:focus-visible) {background:var(--ui-blue-soft-hover);color:var(--ui-blue-hover)}
 .mast button svg,.press-main button svg {color:inherit}
+.public-wakeup{align-self:center;background:var(--ui-white);color:var(--ui-ink);padding:clamp(1.25rem,4vw,2rem);border:1px solid var(--ui-border);border-radius:14px;max-width:34rem}
+.public-wakeup p{margin:0 0 .75rem;line-height:1.6}
+.public-wakeup a{color:var(--ui-blue-hover);text-decoration:underline;text-underline-offset:3px}
 :where(a:has(>.navigation-pending)){position:relative}
 .navigation-pending{position:absolute;inset:auto 0 0;height:2px;overflow:hidden;pointer-events:none}
 .navigation-pending::after{content:"";display:block;width:45%;height:100%;border-radius:2px;background:currentColor;animation:navigation-progress 850ms 150ms ease-in-out infinite backwards}

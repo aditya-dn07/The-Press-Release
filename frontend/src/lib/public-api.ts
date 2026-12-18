@@ -25,6 +25,10 @@ export function apiOrigin() {
 export class PublicApiError extends Error {
   constructor(readonly status: number, readonly retryAfter?: number) { super("Public archive request failed"); }
 }
+export function publicApiUnavailable(error: unknown) {
+  return error instanceof PublicApiError ? error.status >= 500
+    : error instanceof TypeError || (error instanceof DOMException && ['TimeoutError','AbortError'].includes(error.name));
+}
 export function parameters(query: Query) {
   const p = new URLSearchParams();
   for (const k of ["sort","q","topic","tag","industry","region","city","from","to","featured","page"]) {
@@ -34,19 +38,27 @@ export function parameters(query: Query) {
   return p;
 }
 // React deduplicates identical reads within a server render; visibility is checked again on the next request.
-const read = cache(async (url: string): Promise<unknown> => {
+const read = cache(async (url: string, entryPage: boolean): Promise<unknown> => {
   const res = await fetchServerRead(url, {
     headers: await serverApiHeaders('GET', new URL(url).pathname + new URL(url).search),
-    cache:"no-store", signal:serverApiSignal(), redirect:"error",
+    cache:"no-store", signal:entryPage ? AbortSignal.timeout(1800) : serverApiSignal(), redirect:"error",
   });
   if (!res.ok) {
     await res.body?.cancel().catch(() => {});
     throw new PublicApiError(res.status, retryAfterMs(res.headers.get('retry-after')));
   }
+  if (!res.headers.get('content-type')?.includes('application/json')) {
+    await res.body?.cancel().catch(() => {});
+    throw new PublicApiError(502);
+  }
   return res.json();
 });
 export async function api<T>(path: string, params?: URLSearchParams): Promise<T> {
-  return await read(apiOrigin()+"/public/"+path+(params?.size ? "?"+params : "")) as T;
+  return await read(apiOrigin()+"/public/"+path+(params?.size ? "?"+params : ""), false) as T;
+}
+// Known public entry pages can render their shell while live data wakes up.
+export async function entryApi<T>(path: string, params?: URLSearchParams): Promise<T> {
+  return await read(apiOrigin()+"/public/"+path+(params?.size ? "?"+params : ""), process.env.VERCEL === '1') as T;
 }
 export async function resource<T>(path: string, params?: URLSearchParams) {
   try { return await api<T>(path,params); }

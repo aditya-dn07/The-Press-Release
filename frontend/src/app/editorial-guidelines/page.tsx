@@ -1,13 +1,17 @@
 import RichCopy from "@/components/RichCopy";
-import {serverApiHeaders,serverApiSignal} from '@/lib/server-api-headers';
-import {apiOrigin} from '@/lib/public-api';
+import {entryApi,publicApiUnavailable} from '@/lib/public-api';
+import type {Copy} from '@/lib/content';
 import PublicPage from '@/components/PublicPage';
+import PublicWakeup from '@/components/PublicWakeup';
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 export default async function EditorialGuidelinesPage() {
-  const res=await fetch(apiOrigin()+'/public/guidelines',{headers:await serverApiHeaders('GET','/public/guidelines'),signal:serverApiSignal(),cache:'no-store'}).catch(()=>null);
-  const guidance=res?.ok?await res.json() as {body:string|null;images?:import("@/lib/content").Copy["images"];rich?:import("@/lib/content").Copy["bodyRich"]}|null:null;
+  const guidance=await entryApi<{body:string|null;images?:Copy['images'];rich?:Copy['bodyRich']}>('guidelines').catch(error=>{
+    if(publicApiUnavailable(error))return null;
+    return {body:null};
+  });
+  if(!guidance)return <PublicPage title="Editorial Guidelines"><PublicWakeup/></PublicPage>;
   if(guidance?.body)return <PublicPage title="Editorial Guidelines"><RichCopy images={guidance.images} text={guidance.body} rich={guidance.rich}/></PublicPage>;
   return (
     <>

@@ -1,8 +1,8 @@
 import Image from "next/image";
 import { NavigationLink as Link } from "@/components/ReleaseNavigation";
-import type { ReactNode } from "react";
-import { discoveryMeta } from "@/lib/seo";
-import { api, type Card, type Category, type Results } from "@/lib/public-api";
+import { cache, type ReactNode } from "react";
+import { identity, meta } from "@/lib/seo";
+import { entryApi, publicApiUnavailable, PublicApiError, type Card, type Category, type Results } from "@/lib/public-api";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Icon from "@/components/Icon";
@@ -10,9 +10,31 @@ import ReleaseImage from "@/components/ReleaseImage";
 import { sampleReleases } from "@/lib/sample-releases";
 import styles from "./home.module.css";
 import {withPublicRateLimit} from '@/components/RequestNotice';
+import PublicWakeup from '@/components/PublicWakeup';
+
+const homepageData=cache(async()=>{
+  try {
+    const [latest,featured,industries,locations,home,edition]=await Promise.all([
+      entryApi<Results>("releases", new URLSearchParams({limit:"12"})),
+      entryApi<Results>("featured", new URLSearchParams({limit:"4"})),
+      entryApi<Category[]>("industries"),
+      entryApi<Category[]>("locations"),
+      entryApi<{sections:string[]|null}>("home"),
+      entryApi<{demo:boolean}>("edition"),
+    ]);
+    return {latest,featured,industries,locations,home,edition};
+  } catch(error) {
+    if(publicApiUnavailable(error))return null;
+    throw error;
+  }
+});
 
 export async function generateMetadata() {
-  return discoveryMeta("/", "New Zealand press releases", "Discover the latest announcements from across Aotearoa New Zealand.");
+  const [data,site]=await Promise.all([homepageData().catch(error=>{
+    if(error instanceof PublicApiError&&error.status===429)return null;
+    throw error;
+  }),identity()]);
+  return meta("/","New Zealand press releases","Discover the latest announcements from across Aotearoa New Zealand.",data?.edition.demo??true,false,site);
 }
 export const dynamic = "force-dynamic";
 
@@ -79,14 +101,23 @@ const fallbackDirectories = [
   { title: "Browse by Regions", kind: "region", href: "/locations", icon: "location" },
 ] as const;
 
+function HomeHero({children}:{children?:ReactNode}) {
+  return <section id="home" className={styles.hero} aria-labelledby="home-title"><div className={`${styles.container} ${styles.heroGrid}`}>
+    <div className={styles.heroCopy}><p className={styles.eyebrow}>Publish. Be seen. Be trusted.</p>
+      <h1 id="home-title">The Premier Press Release Distribution Service in New Zealand.</h1>
+      <p className={styles.heroDescription}>Share your company updates through an editorial platform built for discovery. Give your business announcements a professional home and reach readers across Aotearoa New Zealand.</p>
+      <div className={styles.actions}><Link href="/publisher/start" className={styles.outlineButton}>Submit Press Release</Link><Link href="/press-releases" className={styles.lightButton}>Browse releases</Link></div>
+    </div>
+    {children}
+  </div></section>;
+}
+
 export default withPublicRateLimit(async function Home() {
-  const [latest, featured, industries, locations, home, edition] = await Promise.all([
-    api<Results>("releases", new URLSearchParams({ limit: "12" })),
-    api<Results>("featured", new URLSearchParams({ limit: "4" })),
-    api<Category[]>("industries"),
-    api<Category[]>("locations"),
-    api<{sections:string[]|null}>("home"),api<{demo:boolean}>("edition"),
-  ]);
+  const data=await homepageData();
+  if(!data)return <div className={styles.home}><Header/>
+    <main id="main-content" tabIndex={-1}><HomeHero><PublicWakeup/></HomeHero></main><Footer/>
+  </div>;
+  const {latest,featured,industries,locations,home,edition}=data;
   const stories = latest.items.length ? latest.items.map(publishedStory) : edition.demo ? examples : [];
   const spotlight = featured.items.length ? featured.items.map(publishedStory) : stories.slice(0, 4);
   const lead = stories[0];
@@ -137,19 +168,14 @@ export default withPublicRateLimit(async function Home() {
   };
   return <div className={styles.home}><Header/>
     <main id="main-content" tabIndex={-1}>
-      <section id="home" className={styles.hero} aria-labelledby="home-title"><div className={`${styles.container} ${styles.heroGrid}`}>
-        <div className={styles.heroCopy}><p className={styles.eyebrow}>Publish. Be seen. Be trusted.</p>
-          <h1 id="home-title">The Premier Press Release Distribution Service in New Zealand.</h1>
-          <p className={styles.heroDescription}>Share your company updates through an editorial platform built for discovery. Give your business announcements a professional home and reach readers across Aotearoa New Zealand.</p>
-          <div className={styles.actions}><Link prefetch={false} href="/publisher/start" className={styles.outlineButton}>Submit Press Release</Link><Link href="/press-releases" className={styles.lightButton}>Browse releases</Link></div>
-        </div>
+      <HomeHero>
         {lead&&<article className={styles.heroPaper}><div className={styles.paperMasthead}><Image src="/assets/logo-tpr.png" width={180} height={60} alt="The Press Release"/>
           <span>{lead.sample ? "Sample edition" : "Latest announcement"}</span></div>
           <Link prefetch={false} href={lead.href} className={styles.heroImage} aria-label={`Read ${lead.title}`}><StoryImage story={lead} hero/></Link>
           <p className={styles.kicker}>{lead.category}</p><h2><Link prefetch={false} href={lead.href}>{lead.title}</Link></h2>
           <p className={styles.heroSummary}>{lead.summary}</p><Publisher story={lead}/>
         </article>}
-      </div></section>
+      </HomeHero>
 
       <section id="list-layout" className={styles.section} aria-labelledby="announcements-title"><div className={styles.container}>
         <div className={styles.sectionHeading}><p className={styles.eyebrow}>The newsroom</p><h2 id="announcements-title">All recent business announcements.</h2>
