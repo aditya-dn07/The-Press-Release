@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ReleaseDate } from "./ReleaseNavigation";
 import { request } from "@/lib/reader-client";
 import { type Draft, statuses, statusLabel, editable } from "@/lib/releases";
+import FieldLabel from "@/components/FieldLabel";
 export function NewRelease() {
   const [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
@@ -243,7 +244,7 @@ export function ReleaseStatus({ initial }: { initial: Draft }) {
       <SharePreview key={draft.id} id={draft.id} />
       <h3>Submitted versions</h3>
       {!!draft.reviews?.length&&<section><h3>Editorial feedback</h3><ol className="review-timeline">{draft.reviews.map(review=><li key={review.id}><p><strong>{review.decision==='changes'?'Changes requested':review.decision==='approve'?'Approved':review.decision==='reject'?'Rejected':'Your response'}</strong> · Version {review.version.number}</p><p className="plain-copy">{review.comment}</p><ReleaseDate value={review.createdAt} includeTime/></li>)}</ol></section>}
-      {draft.status==='ChangesRequested'&&draft.role==='client_owner'&&<form className="contact-fields" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await request('client/releases/'+draft.id+'/respond','POST',{comment:new FormData(e.currentTarget).get('comment')});setMessage('Response recorded with the submitted version. Reload to view it.');}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}><label>Response to editorial feedback<textarea name="comment" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Send review response</button></form>}
+      {draft.status==='ChangesRequested'&&draft.role==='client_owner'&&<form className="contact-fields" onSubmit={async e=>{e.preventDefault();setBusy(true);try{await request('client/releases/'+draft.id+'/respond','POST',{comment:new FormData(e.currentTarget).get('comment')});setMessage('Response recorded with the submitted version. Reload to view it.');}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}><label><FieldLabel>Response to editorial feedback</FieldLabel><textarea name="comment" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Send review response</button></form>}
       {draft.versions.length ? (
         <ol>
           {draft.versions.map((v) => (

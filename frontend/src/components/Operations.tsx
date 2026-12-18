@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {useAssurance} from './Assurance';
 import {Toast,Pagination,ConfirmDialog} from './AdminUI';
+import FieldLabel from "@/components/FieldLabel";
 
 type Stats={period:string;timing:{reviews:number;hours:number|null};rows:{kind:string;label:string;count:number}[]};
 type Recipient={id:string;email:string;consented:string;notice:string;name:string;createdAt:string;status:string;body:string};
@@ -77,7 +78,7 @@ export function Audience({inbox=false}:{inbox?:boolean}){
       <p>{inbox?'Only contact messages in the local outbox are shown. Reply opens your mail app. Mark replied after sending.':'Only active, verified accounts with recorded newsletter consent are included. Access and downloads are audited.'}</p>
       <form className="contact-fields" onSubmit={e=>{e.preventDefault();void view(1);}}>
         {!inbox&&<label>Filter email<input type="search" value={q} maxLength={120} disabled={busy} onChange={e=>{setQ(e.target.value);setResults(null);}}/></label>}
-        <label>Operational reason<input required minLength={10} maxLength={2000} disabled={busy} value={reason} onChange={e=>{setReason(e.target.value);setResults(null);}}/></label>
+        <label><FieldLabel>Operational reason</FieldLabel><input required minLength={10} maxLength={2000} disabled={busy} value={reason} onChange={e=>{setReason(e.target.value);setResults(null);}}/></label>
         <div className="reader-row"><button disabled={busy}>{inbox?'Open inbox':'View subscribers'}</button>
           {results&&!inbox&&<button type="button" disabled={busy} onClick={download}>Export CSV</button>}</div>
         <Toast error={!!error}>{error||(busy?'Working…':message)}</Toast>

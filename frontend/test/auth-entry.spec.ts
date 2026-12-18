@@ -16,30 +16,37 @@ test('reader, publisher and admin entry screens are accessible and responsive',a
   test.setTimeout(90000);
   for(const width of info.project.name==='desktop'?[768,1280]:[390]){
     await page.setViewportSize({width,height:900});
-    for(const path of ['/login','/publisher/login','/register','/admin/login']){
+    for(const path of ['/login','/publisher/login','/register','/publisher/register','/forgot-password','/reset-password','/admin/login']){
       expect((await page.goto(path))?.status()).toBe(200);
       await page.evaluate(()=>document.fonts.ready);
       await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
-      if(path==='/publisher/login'){
-        await expect(page.getByRole('heading',{level:1})).toHaveText('Publisher sign in');
-        await expect(page.getByRole('link',{name:'Reader sign in'})).toHaveAttribute('href','/login');
+      if(path==='/login'||path==='/publisher/login'){
+        await expect(page.locator('.account-access-entry')).toHaveCount(1);
+        await expect(page.getByRole('heading',{level:1})).toHaveText(path==='/login'?'Reader sign in':'Publisher sign in');
+        const account=page.getByRole('banner').getByRole('navigation',{name:'Account'});
+        await expect(account.getByRole('link',{name:'Reader Login',exact:true})).toHaveAttribute('href','/login');
+        await expect(account.getByRole('link',{name:'Publisher Login',exact:true})).toHaveAttribute('href','/publisher/login');
+        await expect(page.getByRole('link',{name:'Staff sign in',exact:true})).toHaveCount(0);
+        const publisher=path==='/publisher/login';
+        await expect(page.getByRole('link',{name:publisher?'Create a publisher account':'Create a reader account',exact:true}))
+          .toHaveAttribute('href',publisher?'/publisher/register':'/register');
       }else{
-        await expect(page.locator(path==='/admin/login'?'.staff-access-page':'.public-auth-card')).toHaveCount(1);
+        await expect(page.locator(path==='/admin/login'?'.staff-access-page':'.account-access-entry')).toHaveCount(1);
       }
-      if(path==='/login'){
-        await expect(page.getByRole('heading',{level:1})).toHaveText('Reader sign in');
-        await expect(page.getByRole('link',{name:'Publisher sign in'})).toHaveAttribute('href','/publisher/login');
-      }
+      const markers=page.getByRole('main').locator('form label .required-mark[aria-hidden=true]');
+      await expect(markers).toHaveCount(path.endsWith('/register')?3:path==='/forgot-password'?1:2);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-      const password=page.getByLabel('Password',{exact:true}),sample='Visibility check 2026';
-      await password.fill(sample);
-      const reveal=page.getByRole('button',{name:'Show password',exact:true});
-      await expect(reveal).toHaveAttribute('type','button');await expect(password).toHaveAttribute('type','password');
-      await reveal.click();await expect(password).toHaveAttribute('type','text');await expect(password).toHaveValue(sample);
-      const hide=page.getByRole('button',{name:'Hide password',exact:true});
-      expect(await hide.evaluate(element=>element.getBoundingClientRect().width)).toBe(42);
-      await hide.press('Space');await expect(password).toHaveAttribute('type','password');await expect(password).toHaveValue(sample);
-      await password.fill('');await password.blur();await page.mouse.move(0,0);
+      if(path!=='/forgot-password'){
+        const password=page.getByLabel('Password',{exact:true}),sample='Visibility check 2026';
+        await password.fill(sample);
+        const reveal=page.getByRole('button',{name:'Show password',exact:true});
+        await expect(reveal).toHaveAttribute('type','button');await expect(password).toHaveAttribute('type','password');
+        await reveal.click();await expect(password).toHaveAttribute('type','text');await expect(password).toHaveValue(sample);
+        const hide=page.getByRole('button',{name:'Hide password',exact:true});
+        expect(await hide.evaluate(element=>element.getBoundingClientRect().width)).toBe(42);
+        await hide.press('Space');await expect(password).toHaveAttribute('type','password');await expect(password).toHaveValue(sample);
+        await password.fill('');await password.blur();await page.mouse.move(0,0);
+      }
       expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()).violations.map(value=>({id:value.id,nodes:value.nodes.map(node=>node.target)}))).toEqual([]);
       await page.screenshot({path:join(directory,path.slice(1).replaceAll('/','-')+'-'+width+'.png'),fullPage:true});
     }
@@ -63,7 +70,7 @@ test('native forms validate and submit authentication, account and contact data 
     page.on('request',request=>{if(request.method()==='POST')posts.push(request.url());});
     for(const [path,label] of [
       ['/login','Log in'], ['/publisher/login','Log in'], ['/admin/login','Log in'],
-      ['/register','Register'], ['/forgot-password','Request reset'],
+      ['/register','Register'], ['/publisher/register','Register'], ['/forgot-password','Request reset'],
       ['/reset-password','Reset password'], ['/verify-email','Verify email'], ['/contact','Send message'],
     ]){
       await page.goto(path);
@@ -123,8 +130,30 @@ test('native forms validate and submit authentication, account and contact data 
     await page.getByRole('button',{name:'Delete my account'}).click();
     await expect(page).toHaveURL('/');
     expect((await page.request.get('/api/me')).status()).toBe(401);
+
+    const publisherEmail=randomUUID()+'@example.invalid';
+    await page.goto('/publisher/login');
+    await page.getByRole('link',{name:'Create a publisher account',exact:true}).click();
+    await expect(page).toHaveURL('/publisher/register');
+    await page.getByLabel('Display name',{exact:true}).fill('Native publisher fixture');
+    await page.getByLabel('Email',{exact:true}).fill(publisherEmail);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Register',exact:true}).click();
+    await expect(page).toHaveURL('/publisher/register?result=accepted');
+    await page.getByLabel('Email',{exact:true}).fill(publisherEmail);
+    await page.getByRole('button',{name:'Resend verification email',exact:true}).click();
+    await expect(page).toHaveURL('/publisher/register?result=resent');
+    await page.goto('/verify-email');
+    await page.getByLabel('Code from your email').fill(new URL(mail(publisherEmail)[0].message.url).hash.slice(1));
+    await page.getByRole('button',{name:'Verify email',exact:true}).click();
+    await page.getByRole('main').getByRole('link',{name:'Publisher sign in',exact:true}).click();
+    await page.getByLabel('Email',{exact:true}).fill(publisherEmail);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Log in',exact:true}).click();
+    await expect(page).toHaveURL('/publisher/start');
+
     expect(posts.length).toBeGreaterThan(6);
-    expect(posts.every(url=>!url.includes(password)&&!url.includes(email)&&!new URL(url).search)).toBe(true);
+    expect(posts.every(url=>!url.includes(password)&&!url.includes(email)&&!url.includes(publisherEmail)&&!new URL(url).search)).toBe(true);
   }finally{await context.close();}
 });
 

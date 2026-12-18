@@ -11,6 +11,7 @@ import {addRowAfter,addColumnAfter,deleteRow,deleteColumn,deleteTable,toggleHead
 import {bounds,imageRefs,cleanRich,convert,countText,extract,richHref,type Rich} from "../../../backend/src/releases/format";
 import {clipboardHTML,schemaFor} from "@/lib/rich-schema";
 import type {EditorProps} from "./RichTextEditor";
+import FieldLabel from "./FieldLabel";
 import "prosemirror-view/style/prosemirror.css";
 import "prosemirror-tables/style/tables.css";
 
@@ -75,7 +76,7 @@ const leaveLastCell:Command=(state,dispatch)=>{
 const tables={"Paragraph after table":paragraphAfterTable,"+ Row":addRowAfter,"− Row":deleteRow,"+ Column":addColumnAfter,"− Column":deleteColumn,"Header row":toggleHeader("row"),"Delete table":deleteTable};
 
 export default function RichCanvas(props:EditorProps){
-  const {label,limit,profile,text,value,images,disabled,error}=props;
+  const {label,limit,profile,text,value,images,disabled,error,required=false}=props;
   const uid=useId(),id=props.id??uid;
   const root=useRef<HTMLDivElement>(null),toolbar=useRef<HTMLDivElement>(null);
   const latest=useRef(props),view=useRef<EditorView|null>(null),feedback=useRef("");
@@ -119,7 +120,7 @@ export default function RichCanvas(props:EditorProps){
     const editor:EditorView=new EditorView(root.current!,{
       state:initialState,editable:()=>!latest.current.disabled,
       attributes:{id,role:"textbox","aria-label":label,"aria-multiline":"true","aria-describedby":uid+"-info",
-        class:"rich-copy rich-input",spellcheck:"true"},
+        ...(required?{"aria-required":"true"}:{}),class:"rich-copy rich-input",spellcheck:"true"},
       handleDOMEvents:{
         drop:(_,e)=>{e.preventDefault();announce("Use the image library or paste text.");return true;},
         paste:(v,e)=>{
@@ -158,7 +159,7 @@ export default function RichCanvas(props:EditorProps){
     feedback.current=JSON.stringify(config.value?cleanRich(initial,profile,limit):initial);
     sync(initialState);
     return ()=>{editor.destroy();view.current=null;};
-  },[profile,limit,label,uid,id,full,imageKey]);
+  },[profile,limit,label,uid,id,full,imageKey,required]);
   useEffect(()=>{
     const v=view.current;
     if(!v)return;
@@ -246,7 +247,7 @@ export default function RichCanvas(props:EditorProps){
   const blockType=state?.selection.$from.parent;
   const outline=headings.map(h=>"H"+h.attrs?.level).join(" · ");
   return <div className={"rich-editor rich-"+profile}>
-    <div className="rich-label"><span id={uid+"-label"}>{label}</span>
+    <div className="rich-label"><span id={uid+"-label"}><FieldLabel required={required}>{label}</FieldLabel></span>
       {full&&<button type="button" onClick={()=>open("help")}>Shortcuts</button>}</div>
     {state&&n&&<div ref={toolbar} className="rich-toolbar" role="toolbar" aria-label="Formatting tools" aria-describedby={uid+"-label"} onKeyDown={e=>{
       if(e.key==="Escape"){view.current?.focus();e.preventDefault();}
@@ -291,14 +292,14 @@ export default function RichCanvas(props:EditorProps){
     {(note||error)&&<p role="alert">{error||note}</p>}
     {menu==="link"&&<Panel title="Link" close={close}>
       <label>Link text<input value={display} onChange={e=>setDisplay(e.target.value)}/></label>
-      <label>Link address<input placeholder="https://, mailto: or tel:" value={href} onChange={e=>setHref(e.target.value.trim())}/></label>
+      <label><FieldLabel>Link address</FieldLabel><input aria-required="true" placeholder="https://, mailto: or tel:" value={href} onChange={e=>setHref(e.target.value.trim())}/></label>
       {href&&!richHref(href)&&<p role="alert">Use a valid HTTPS, mailto or tel address.</p>}
       <button type="button" data-apply disabled={!richHref(href)} onClick={()=>link()}>Apply link</button>
       {state&&linkRange(state).href&&<button type="button" onClick={()=>link(true)}>Remove link</button>}
     </Panel>}
     {menu==="table"&&<Panel title="Insert table" close={close}>
-      <label>Rows<input type="number" min="1" max={bounds.rows} value={rows} onChange={e=>setRows(e.target.value)}/></label>
-      <label>Columns<input type="number" min="1" max={bounds.columns} value={columns} onChange={e=>setColumns(e.target.value)}/></label>
+      <label><FieldLabel>Rows</FieldLabel><input aria-required="true" type="number" min="1" max={bounds.rows} value={rows} onChange={e=>setRows(e.target.value)}/></label>
+      <label><FieldLabel>Columns</FieldLabel><input aria-required="true" type="number" min="1" max={bounds.columns} value={columns} onChange={e=>setColumns(e.target.value)}/></label>
       <p>First row contains column headings. Use Tab and Shift+Tab to move between cells. Press Tab in the last cell or choose Paragraph after table to continue writing.</p>
       <button type="button" data-apply disabled={!/^(?:[1-9]|1\d|20)$/.test(rows)||!/^(?:[1-9]|10)$/.test(columns)} onClick={table}>Add table</button>
     </Panel>}
@@ -308,7 +309,7 @@ export default function RichCanvas(props:EditorProps){
         disabled={value?.doc.content?.some(b=>b.attrs?.ref===i.publicId)} onClick={()=>insert(n.image.create({ref:i.publicId}))}>{i.altText}</button>)}
     </Panel>}
     {menu==="plain"&&<Panel title="Paste plain text" close={close}>
-      <label>Unformatted text<textarea rows={6} value={pasted} onChange={e=>setPasted(e.target.value)}/></label>
+      <label><FieldLabel>Unformatted text</FieldLabel><textarea aria-required="true" rows={6} value={pasted} onChange={e=>setPasted(e.target.value)}/></label>
       <button type="button" data-apply disabled={!pasted} onClick={()=>{view.current?.pasteText(pasted);close();}}>Insert text</button>
     </Panel>}
     {menu==="help"&&<Panel title="Keyboard shortcuts" close={close}>

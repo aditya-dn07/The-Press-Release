@@ -1,6 +1,7 @@
 "use client";
 import { useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
 import AdminIcon from "./AdminIcon";
+import FieldLabel from "./FieldLabel";
 
 type Content = {children: ReactNode};
 
@@ -43,7 +44,7 @@ export function ConfirmDialog({title,phrase,onClose,onConfirm,children}:{phrase:
   const [value,setValue]=useState("");
   return <Modal title={title} onClose={onClose}><form className="contact-fields" onSubmit={e=>{
     e.preventDefault();if(value===phrase){onClose();onConfirm();}
-  }}>{children}<label>Type <strong>{phrase}</strong> to confirm
+  }}>{children}<label><FieldLabel>Type <strong>{phrase}</strong> to confirm</FieldLabel>
     <input required autoComplete="off" value={value} onChange={e=>setValue(e.target.value)}/></label>
     <div className="reader-row"><button type="button" onClick={onClose}>Cancel</button>
     <button className="admin-danger" disabled={value!==phrase}>Confirm</button></div>

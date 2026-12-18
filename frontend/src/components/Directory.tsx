@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { NavigationLink as Link } from "./ReleaseNavigation";
 import { api,type Category } from "@/lib/public-api";
 import Breadcrumbs from './Breadcrumbs';
 import PublicPage from "./PublicPage";

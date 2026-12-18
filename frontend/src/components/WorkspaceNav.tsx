@@ -1,5 +1,5 @@
 "use client";
-import Link from 'next/link';
+import {NavigationLink as Link} from './ReleaseNavigation';
 import {usePathname} from 'next/navigation';
 export default function WorkspaceNav({links,label}:{links:string[][];label:string}){
   const path=usePathname();

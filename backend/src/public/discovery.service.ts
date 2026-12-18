@@ -114,7 +114,11 @@ export class DiscoveryService {
     return { ...r,...(bodyRich?{bodyRich}:{}),...(seoTitle?{seoTitle}:{}),...(seoDescription?{seoDescription}:{}), image: thumb(media), media };
   }
   async related(slug: string) {
-    slug = (await this.detail(slug)).slug;
+    const [source] = await this.db.$queryRaw<{ slug: string }[]>`WITH visible AS (${this.visible})
+      SELECT v.slug FROM visible v WHERE v.slug=${slug}
+      OR v.id IN (SELECT "releaseId" FROM "ReleaseSlugAlias" WHERE slug=${slug} AND "wasPublic")`;
+    if (!source) throw new NotFoundException();
+    slug = source.slug;
     return this.list(
       { limit: 4 },
       sql`v.slug <> ${slug} AND EXISTS (SELECT 1 FROM visible source WHERE source.slug=${slug}
@@ -180,14 +184,14 @@ export class DiscoveryService {
       }[]
     >`SELECT * FROM (${this.rooms}) rooms WHERE slug=${slug}`;
     if (!room) throw new NotFoundException();
-    return {
-      ...room,
-      logo: await this.media.logo(slug),
-      ...(await this.list(
+    const [logo,releases] = await Promise.all([
+      this.media.logo(slug),
+      this.list(
         query,
         sql`v."hasNewsroom" AND v."companySlug"=${slug}`,
-      )),
-    };
+      ),
+    ]);
+    return {...room,logo,...releases};
   }
 }
 

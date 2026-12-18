@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReleaseImage from "./ReleaseImage";
+import FieldLabel from "./FieldLabel";
 import { request, ApiError } from "@/lib/reader-client";
 import type { MediaState, ClientImage } from "@/lib/client-media";
 import { mib } from "@/lib/client-media";
@@ -32,7 +33,7 @@ function RestoreImage({ path, onRestored }: { path: string; onRestored: () => vo
   return <fieldset disabled={busy}>
     <legend>Image unavailable</legend>
     <p>Choose the original file. Only an exact match can be restored.</p>
-    <label>Original image<input type="file" accept="image/jpeg,image/png,image/webp"
+    <label><FieldLabel>Original image</FieldLabel><input type="file" aria-required="true" accept="image/jpeg,image/png,image/webp"
       onChange={e => setFile(e.target.files?.[0])}/></label>
     <button type="button" disabled={!file} onClick={() => void restore()}>
       {busy ? "Restoring…" : "Restore original image"}
@@ -243,11 +244,12 @@ export default function ReleaseMedia({
                 MiB; at least {data.limits.releaseWidth} × {data.limits.releaseHeight} pixels. Maximum {data.limits.dimension} × {data.limits.dimension}, {data.limits.pixels/1000000} megapixels. Up to{" "}
                 {data.limits.uploadsPerHour} uploads per hour.
               </p>
-              <label htmlFor="release-image">Release image</label>
+              <label htmlFor="release-image"><FieldLabel>Release image</FieldLabel></label>
               <input
                 ref={input}
                 id="release-image"
                 type="file"
+                aria-required="true"
                 accept="image/jpeg,image/png,image/webp"
                 aria-describedby={error ? "media-error-edit" : undefined}
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
@@ -256,10 +258,11 @@ export default function ReleaseMedia({
                 <input
                   type="checkbox"
                   checked={rights}
+                  aria-required="true"
                   onChange={(e) => setRights(e.target.checked)}
                   aria-describedby={error ? "media-error-edit" : undefined}
                 />
-                Image rights declaration (placeholder): {data.rightsWording}
+                <FieldLabel>Image rights declaration (placeholder): {data.rightsWording}</FieldLabel>
               </label>
               <button type="button" onClick={upload}>
                 Upload image
@@ -324,13 +327,14 @@ export default function ReleaseMedia({
                       {(["altText", "caption", "credit"] as const).map(
                         (key) => (
                           <label key={key}>
-                            {key === "altText"
+                            <FieldLabel required={key === "altText"}>{key === "altText"
                               ? "Alt text (required before submit)"
                               : key === "caption"
                                 ? "Caption"
-                                : "Credit"}
+                                : "Credit"}</FieldLabel>
                             <input
                               value={values[i.id]?.[key] ?? ""}
+                              aria-required={key === "altText" || undefined}
                               maxLength={
                                 data.limits[key === "altText" ? "alt" : key]
                               }

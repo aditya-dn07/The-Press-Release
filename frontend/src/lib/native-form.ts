@@ -58,9 +58,11 @@ export async function nativeForm(request: Request, path: string) {
   const field = (name: string) => form.get(name) ?? '';
   const login = Object.hasOwn(signIn, path);
   const publisher = path === 'auth/login' && field('entry') === 'publisher';
+  const publisherRegistration = (path === 'auth/register' || path === 'auth/verification/resend') && field('entry') === 'publisher';
   const staff = path === 'auth/staff-login';
   const accountPage = path === 'reader/preferences' ? '/reader/preferences' : '/reader/profile';
-  const page = auth ? publisher ? '/publisher/login' : authPages[path] : mfa ? '/staff/mfa' : account ? accountPage : '/contact';
+  const authPage = publisher ? '/publisher/login' : publisherRegistration ? '/publisher/register' : authPages[path];
+  const page = auth ? authPage : mfa ? '/staff/mfa' : account ? accountPage : '/contact';
   const prefix = staff ? 'admin-' : publisher ? 'publisher-' : '';
   const target = returnPath(field('returnTo'));
   const save = field('save');

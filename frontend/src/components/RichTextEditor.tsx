@@ -8,7 +8,7 @@ export type EditorProps={
   label:string; profile:Profile; limit:number; text:string; value?:Rich|null;
   onChange?:(text:string,value:Rich)=>void;
   pickImage?:(picker:Picker)=>void;
-  name?:string; disabled?:boolean; images?:Figure[]; id?:string; error?:string;
+  name?:string; disabled?:boolean; images?:Figure[]; id?:string; error?:string; required?:boolean;
 };
 const Canvas=dynamic(()=>import("./RichCanvas"),{
   ssr:false, loading:()=> <div className="rich-loading" aria-live="polite">Loading editor…</div>,

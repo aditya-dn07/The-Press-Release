@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError, request } from "@/lib/reader-client";
 import PasswordInput from "./PasswordInput";
 import styles from "./Directory.module.css";
+import FieldLabel from "@/components/FieldLabel";
 
 export default function AddPublisher() {
   const router=useRouter();
@@ -31,9 +32,9 @@ export default function AddPublisher() {
           err instanceof ApiError&&err.status===400?"Check the email, organisation name and password.":err instanceof ApiError?err.message:"Could not confirm creation. Check the directory before retrying.");
       }finally{setBusy(false);}
     }}>
-      <label>Organisation name<input name="organisation" required maxLength={200} autoComplete="off"/></label>
-      <label>Owner name<input name="name" required maxLength={120} autoComplete="off"/></label>
-      <label>Owner email<input type="email" name="email" required maxLength={254} autoComplete="off"/></label>
+      <label><FieldLabel>Organisation name</FieldLabel><input name="organisation" required maxLength={200} autoComplete="off"/></label>
+      <label><FieldLabel>Owner name</FieldLabel><input name="name" required maxLength={120} autoComplete="off"/></label>
+      <label><FieldLabel>Owner email</FieldLabel><input type="email" name="email" required maxLength={254} autoComplete="off"/></label>
       <div className="auth-form">
         <PasswordInput name="password" minLength={12} autoComplete="new-password" visible={visible} onToggle={()=>setVisible(!visible)} help="Use at least 12 characters. Share the password privately."/>
       </div>

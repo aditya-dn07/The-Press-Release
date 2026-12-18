@@ -3,6 +3,7 @@ import Link from "next/link";
 import {useCallback,useEffect,useState} from "react";
 import {request} from "@/lib/reader-client";
 import {useHydrated} from '@/lib/use-hydrated';
+import FieldLabel from "@/components/FieldLabel";
 export type Item={reference?:string;slug?:string;title?:string;name?:string;type?:string;company?:string;unavailable?:boolean;savedAt?:string};
 export type Profile={name:string;email:string;region:string|null};
 export type Pref={topics:string[];alertFrequency:string;newsletterOptIn:boolean};
@@ -48,7 +49,7 @@ export default function ReaderPanel({mode,initial,result}:{mode:string;initial?:
     {mode==="dashboard"&&<p>{counts.saved} saved · {counts.followed} followed</p>}
     {mode==="profile"?<>
       <form className="contact-fields" method="post" action="/api/reader/profile" onSubmit={e=>{if(!ready)return;e.preventDefault();void action(()=>request("reader/profile","PATCH",{name:profile.name,region:profile.region}));}}>
-        {csrf}<label>Display name<input name="name" required pattern=".*\S.*" autoComplete="name" maxLength={120} value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})}/></label>
+        {csrf}<label><FieldLabel>Display name</FieldLabel><input name="name" required pattern=".*\S.*" autoComplete="name" maxLength={120} value={profile.name} onChange={e=>setProfile({...profile,name:e.target.value})}/></label>
         <p>Verified email · {profile.email}</p><label>NZ region<select name="region" value={profile.region??""} onChange={e=>setProfile({...profile,region:e.target.value||null})}>
           <option value="">No region selected</option>{options.regions.map(r=><option key={r.slug} value={r.slug}>{r.name}</option>)}</select></label><button disabled={busy}>Save profile</button>
       </form><h3>Sessions</h3><ul>{sessions.map(s=><li key={s.id}>Signed in {new Date(s.createdAt).toISOString().slice(0,16).replace('T',' ')} UTC <form method="post" action={'/api/auth/sessions/'+s.id} onSubmit={e=>{if(!ready)return;e.preventDefault();void action(async()=>{await request("auth/sessions/"+s.id,"DELETE",{});await load();});}}>{csrf}<button disabled={busy}>Revoke session</button></form></li>)}</ul>
@@ -57,10 +58,10 @@ export default function ReaderPanel({mode,initial,result}:{mode:string;initial?:
       <h3>Export or delete your account</h3><form method="post" action="/api/reader/export" className="contact-fields" onSubmit={e=>{if(!ready)return;e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{
         const res=await request("reader/export","POST",{password:f.get("password")});const url=URL.createObjectURL(new Blob([JSON.stringify(res,null,2)],{type:"application/json"}));
         const a=document.createElement("a");a.href=url;a.download="reader-data.json";a.click();URL.revokeObjectURL(url);
-      });}}>{csrf}<label>Confirm password<input type="password" name="password" required autoComplete="current-password" maxLength={256}/></label><button disabled={busy}>Download my JSON</button></form>
+      });}}>{csrf}<label><FieldLabel>Confirm password</FieldLabel><input type="password" name="password" required autoComplete="current-password" maxLength={256}/></label><button disabled={busy}>Download my JSON</button></form>
       <form method="post" action="/api/reader/delete" className="contact-fields" onSubmit={e=>{if(!ready)return;e.preventDefault();const f=new FormData(e.currentTarget);void action(async()=>{await request("reader/delete","POST",{password:f.get("password"),confirmation:f.get("confirmation")});location.assign("/");});}}>
-        {csrf}<label>Password for deletion<input name="password" type="password" required maxLength={256} autoComplete="current-password"/></label>
-        <label>Type DELETE MY ACCOUNT<input name="confirmation" required pattern="DELETE MY ACCOUNT" maxLength={17} autoComplete="off"/></label><button disabled={busy}>Delete my account</button>
+        {csrf}<label><FieldLabel>Password for deletion</FieldLabel><input name="password" type="password" required maxLength={256} autoComplete="current-password"/></label>
+        <label><FieldLabel>Type DELETE MY ACCOUNT</FieldLabel><input name="confirmation" required pattern="DELETE MY ACCOUNT" maxLength={17} autoComplete="off"/></label><button disabled={busy}>Delete my account</button>
       </form></>:mode==="preferences"?<form className="contact-fields" method="post" action="/api/reader/preferences" onSubmit={e=>{if(!ready)return;e.preventDefault();void action(()=>request("reader/preferences","PATCH",pref));}}>
         {csrf}<fieldset><legend>Topics</legend>{options.topics.map(t=><label key={t.slug}><span><input name="topics" value={t.slug} type="checkbox" checked={pref.topics.includes(t.slug)} onChange={e=>setPref({...pref,topics:e.target.checked?[...pref.topics,t.slug]:pref.topics.filter(s=>s!==t.slug)})}/>{t.name}</span></label>)}</fieldset>
         <label>Alert frequency<select name="alertFrequency" value={pref.alertFrequency} onChange={e=>setPref({...pref,alertFrequency:e.target.value})}>{["off","daily","weekly"].map(v=><option key={v}>{v}</option>)}</select></label>

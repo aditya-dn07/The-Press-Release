@@ -20,7 +20,16 @@ test("public navigation, canonical URLs and landmarks work on every route",async
     expect(new URL(canonical!).pathname).toBe(path==="/article"?"/press-releases":path);
     await expect(page.locator("meta[property='og:title']")).toHaveCount(1);
     await expect(page.locator("meta[name='twitter:card']")).toHaveCount(1);
-    await expect(page.getByRole("link",{name:"Submit Release",exact:true})).toHaveAttribute("href","/publisher/start");
+    const header=page.getByRole("banner");
+    const account=header.getByRole("navigation",{name:"Account"});
+    const reader=account.getByRole("link",{name:"Reader Login",exact:true});
+    const publisher=account.getByRole("link",{name:"Publisher Login",exact:true});
+    await expect(account.getByRole("link")).toHaveCount(2);
+    await expect(reader).toBeVisible();
+    await expect(reader).toHaveAttribute("href","/login");
+    await expect(publisher).toBeVisible();
+    await expect(publisher).toHaveAttribute("href","/publisher/login");
+    await expect(header.getByRole("link",{name:"Submit Release",exact:true})).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   }
 });

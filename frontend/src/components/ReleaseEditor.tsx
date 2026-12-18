@@ -8,6 +8,7 @@ import {
 } from "react";
 import Link from "next/link";
 import RichTextEditor from "./RichTextEditor";
+import FieldLabel from "./FieldLabel";
 import ArticleContent from "./ArticleContent";
 import {applySuggestion, convert, extract, countText, type Rich} from "../../../backend/src/releases/format";
 import type {MediaState} from "@/lib/client-media";
@@ -336,12 +337,13 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
       ) => update(key, e.target.value),
       disabled: locked || mediaBusy || (key === "slug" && draft.slugLocked),
+      "aria-required": key === "title" || undefined,
       "aria-describedby": fields[key] ? key + "-error" : undefined,
       "aria-invalid": !!fields[key],
     };
     return (
       <div>
-        <label htmlFor={key}>{label}</label>
+        <label htmlFor={key}><FieldLabel required={key === "title"}>{label}</FieldLabel></label>
         {multiline ? (
           <textarea {...props} rows={key === "body" ? 14 : 4} />
         ) : (
@@ -359,13 +361,15 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
     label: string,
     items: { id: string; name: string }[],
   ) {
+    const required = key !== "city";
     return (
       <div>
-        <label htmlFor={key}>{label}</label>
+        <label htmlFor={key}><FieldLabel required={required}>{label}</FieldLabel></label>
         <select
           id={key}
           value={draft[key] ?? ""}
           disabled={locked}
+          aria-required={required || undefined}
           aria-describedby={fields[key] ? key + "-error" : undefined}
           aria-invalid={!!fields[key]}
           onChange={(e) => {
@@ -523,7 +527,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                 {proposed?<button type="button" disabled={mediaBusy||conflict} onClick={()=>changeRich("body",extract(proposed),proposed)}>Apply suggestion to draft</button>:
                   <p>The quoted passage has changed. Review your current wording before resubmitting.</p>}</aside>;
             })}
-            <RichTextEditor id="body" label="Story body" profile="story" limit={limits.bodyCharacters} images={media?.images}
+            <RichTextEditor id="body" label="Story body" required profile="story" limit={limits.bodyCharacters} images={media?.images}
               disabled={locked||mediaBusy} text={draft.body} value={draft.bodyRich} error={fields.body??fields.bodyRich}
               onChange={(text,rich)=>changeRich("body",text,rich)}/>
             {select("contactId", "Company contact", contacts)}
@@ -557,9 +561,9 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                   aria-describedby={fields[key] ? key + "-error" : undefined}
                 >
                   <legend>
-                    {key === "industries"
+                    <FieldLabel required={key === "industries"}>{key === "industries"
                       ? "Industries (one to three)"
-                      : "Topics (up to five)"}
+                      : "Topics (up to five)"}</FieldLabel>
                   </legend>
                   {options[key].map((o) => (
                     <label key={o.id}>
@@ -682,6 +686,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                 <label key={text}>
                   <input
                     type="checkbox"
+                    aria-required="true"
                     checked={consent[i]}
                     onChange={(e) =>
                       setConsent((c) =>
@@ -689,7 +694,7 @@ export default function ReleaseEditor({ initial, preview = false }: { initial: D
                       )
                     }
                   />
-                  {text}
+                  <FieldLabel>{text}</FieldLabel>
                 </label>
               ))}
             </fieldset>

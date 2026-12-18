@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import { NavigationLink as Link } from "@/components/ReleaseNavigation";
 import type { ReactNode } from "react";
 import { discoveryMeta } from "@/lib/seo";
 import { api, type Card, type Category, type Results } from "@/lib/public-api";

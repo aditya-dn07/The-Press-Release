@@ -31,7 +31,7 @@ async function account(page: Page, email: string) {
   await expect(page.getByRole("main").getByRole("status")).toContainText(
     "verified",
   );
-  await page.getByRole("main").getByRole("link",{name:"Publisher sign in"}).click();
+  await page.getByRole("banner").getByRole("link",{name:"Publisher Login",exact:true}).click();
   await expect(page).toHaveURL("/publisher/login");
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -151,6 +151,14 @@ test("Publisher setup, shared CLI verification, newsroom, team, notifications an
     404,
   );
   await page.goto("/publisher/newsroom");
+  const website = page.getByLabel("Newsroom website (https)", { exact: true });
+  const confirmation = page.getByRole("checkbox", { name: /I confirm any website change/ });
+  const savedWebsite = await website.inputValue();
+  await expect(confirmation).not.toHaveAttribute("required");
+  await website.fill("https://changed.example.invalid");
+  await expect(confirmation).toHaveAttribute("required", "");
+  await website.fill(savedWebsite);
+  await expect(confirmation).not.toHaveAttribute("required");
   await page
     .getByLabel("Description", { exact: true })
     .fill("<script>window.clientInjected=true</script>");

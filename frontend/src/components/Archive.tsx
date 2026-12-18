@@ -3,6 +3,7 @@ import type {Rich} from "../../../backend/src/releases/format";
 import Breadcrumbs from './Breadcrumbs';
 import Icon from "./Icon";
 import Link from "next/link";
+import Form from "next/form";
 import { api, parameters, PublicApiError, type Category, type Query, type Results } from "@/lib/public-api";
 import { Cards, Pages } from "./ReleaseList";
 import PublicPage from "./PublicPage";
@@ -20,21 +21,28 @@ function near(a:string,b:string){
 }
 
 export default withPublicRateLimit(async function Archive({title,intro,introRich,icon,path,query,fixed={},filterForm=false,feed}:{title:string;intro?:string;introRich?:Rich;icon?:string;path:string;query:Query;fixed?:Record<string,string>;filterForm?:boolean;feed?:string}) {
-  let data: Results;
   const selected=parameters({...query,...fixed});
-  try { data=await api<Results>(path==="/featured"?"featured":"releases",selected); }
-  catch(e) {
+  const expanded=filterForm||path==='/featured'||Object.keys(fixed).length>0;
+  const releaseRequest=api<Results>(path==="/featured"?"featured":"releases",selected).catch(e=>{
     if (!(e instanceof PublicApiError) || e.status!==400) throw e;
+    return null;
+  });
+  const filters=expanded?Promise.all([api<Category[]>("categories"),api<Category[]>("tags"),api<Category[]>("industries"),api<Category[]>("locations")]):null;
+  // Keep the invalid-query response independent of the filter lookup result.
+  const [releases, filterOptions]=await Promise.allSettled([releaseRequest,filters]);
+  if(releases.status==='rejected')throw releases.reason;
+  const data=releases.value;
+  if(!data){
     return <PublicPage trail={<Breadcrumbs title={title} path={path}/>} title={title}><p>Check the search terms, dates or page link.</p><Link prefetch={false} href={path}>Clear filters</Link></PublicPage>;
   }
-  const expanded=filterForm||path==='/featured'||Object.keys(fixed).length>0;
-  const [topics,tags,industries,places] = expanded ? await Promise.all([api<Category[]>("categories"),api<Category[]>("tags"),api<Category[]>("industries"),api<Category[]>("locations")]) : [[],[],[],[]];
+  if(filterOptions.status==='rejected')throw filterOptions.reason;
+  const [topics,tags,industries,places]=filterOptions.value??[[],[],[],[]];
   const keyword=selected.get('q')??'';
   const suggestion=!data.items.length&&keyword?[...industries,...places,...topics,...tags].find(term=>near(keyword.toLowerCase(),term.name.toLowerCase())):null;
   const showSamples=path==='/press-releases'&&!selected.size&&!data.items.length&&(await api<{demo:boolean}>('edition')).demo;
   return <PublicPage trail={<Breadcrumbs title={title} path={path}/>} title={title}>
     {icon&&<Icon name={icon}/>}{intro&&<RichCopy profile="light" rich={introRich} text={intro}/>}
-    {expanded && <form className="archive-filters" action={path}>
+    {expanded && <Form key={selected.toString()} className="archive-filters" action={path} prefetch={false}>
       <label>Keywords<input name="q" type="search" maxLength={160} defaultValue={selected.get("q")??""}/></label>
       {(["industry","region","city"] as const).filter(key=>!fixed[key]).map(key=><label key={key}>{key==="industry"?"Industry":key==="city"?"City":"Region"}
         <select name={key} defaultValue={selected.get(key)??""}><option value="">All</option>
@@ -48,7 +56,7 @@ export default withPublicRateLimit(async function Archive({title,intro,introRich
       {path!=="/featured"&&<label><input type="checkbox" name="featured" value="true" defaultChecked={selected.get("featured")==="true"}/> Featured only</label>}
       <button>Apply filters</button>
       {/* Use a document navigation so the browser also clears unsubmitted field edits. */}
-      <a href={path}>Clear filters</a></form>}
+      <a href={path}>Clear filters</a></Form>}
     {Object.entries(fixed).filter(([k])=>!["topic","tag"].includes(k)).map(([kind,slug])=><FollowButton key={slug} type={kind==="industry"?"industry":"location"} slug={slug}/>)}
     {feed && <p><a href={feed}>RSS feed</a></p>}
     {showSamples?<SampleReleases/>:<Cards items={data.items} keyword={keyword}/>}

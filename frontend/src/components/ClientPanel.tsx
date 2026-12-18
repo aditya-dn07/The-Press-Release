@@ -5,6 +5,7 @@ import Link from "next/link";
 import { request } from "@/lib/reader-client";
 import { statuses, statusLabel } from "@/lib/releases";
 import { ReleaseList } from "./ClientReleases";
+import FieldLabel from "@/components/FieldLabel";
 
 type Option = { slug: string; name: string };
 type Item = {
@@ -85,7 +86,7 @@ function Field({
 }) {
   return (
     <label>
-      {label}
+      <FieldLabel required={required}>{label}</FieldLabel>
       <input
         name={name}
         type={type}
@@ -108,9 +109,11 @@ export default function ClientPanel({ mode }: { mode: string }) {
   const [loading, setLoading] = useState(true),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
-    [editing, setEditing] = useState<Item | null>(null);
+    [editing, setEditing] = useState<Item | null>(null),
+    [identityChanged, setIdentityChanged] = useState(false);
   const load = useCallback(async () => {
     setLoading(true);
+    setIdentityChanged(false);
     try {
       if (mode === "start") {
         const [o, t] = await Promise.all([
@@ -155,6 +158,14 @@ export default function ClientPanel({ mode }: { mode: string }) {
   }
   if (loading) return <p role="status">Loading…</p>;
   const status = data.verificationStatus ?? data.status;
+  function checkIdentityChange(event: React.FormEvent<HTMLFormElement>) {
+    const form = new FormData(event.currentTarget);
+    const websiteChanged = String(form.get("website") ?? "").trim() !== (data.website ?? "");
+    setIdentityChanged(websiteChanged || (mode === "organisation" && (
+      String(form.get("name") ?? "").trim() !== (data.name ?? "") ||
+      String(form.get("legalName") ?? "").trim() !== (data.legalName ?? "")
+    )));
+  }
   const submit = (
     e: React.FormEvent<HTMLFormElement>,
     fn: (f: FormData) => Promise<unknown>,
@@ -182,6 +193,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
       {(mode === "start" || mode === "organisation") && (
         <form
           className="contact-fields"
+          onChange={data.verificationStatus === "verified" ? checkIdentityChange : undefined}
           onSubmit={(e) =>
             submit(e, async (f) => {
               const p = {
@@ -240,7 +252,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
             <label>
               <span>
                 <input name="acceptTerms" type="checkbox" required />
-                {terms}
+                <FieldLabel>{terms}</FieldLabel>
               </span>
             </label>
           ) : (
@@ -252,8 +264,8 @@ export default function ClientPanel({ mode }: { mode: string }) {
                 </p>
                 <label>
                   <span>
-                    <input type="checkbox" name="confirm" />I confirm any
-                    identity changes and the new verification review.
+                    <input type="checkbox" name="confirm" required={identityChanged} />
+                    <FieldLabel required={identityChanged}>I confirm any identity changes and the new verification review.</FieldLabel>
                   </span>
                 </label>
               </>
@@ -313,7 +325,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
             }
           >
             <label>
-              Authority statement
+              <FieldLabel>Authority statement</FieldLabel>
               <textarea name="statement" maxLength={2000} required rows={5} />
             </label>
             <p>
@@ -519,6 +531,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
       {mode === "newsroom" && (
         <form
           className="contact-fields"
+          onChange={data.status === "verified" ? checkIdentityChange : undefined}
           onSubmit={(e) =>
             submit(e, (f) =>
               request("client/newsroom", "PATCH", {
@@ -561,7 +574,7 @@ export default function ClientPanel({ mode }: { mode: string }) {
             />
           </label>
           <label>
-            Newsroom slug
+            <FieldLabel required={!data.slugLocked}>Newsroom slug</FieldLabel>
             <input
               name="slug"
               required
@@ -597,8 +610,8 @@ export default function ClientPanel({ mode }: { mode: string }) {
               </p>
               <label>
                 <span>
-                  <input type="checkbox" name="confirm" />I confirm any website
-                  change and the new verification review.
+                  <input type="checkbox" name="confirm" required={identityChanged} />
+                  <FieldLabel required={identityChanged}>I confirm any website change and the new verification review.</FieldLabel>
                 </span>
               </label>
             </>

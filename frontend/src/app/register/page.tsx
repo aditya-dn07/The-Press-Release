@@ -1,4 +1,17 @@
-import PublicPage from "@/components/PublicPage";
-import AuthForm, {type AuthQuery} from "@/components/AuthForm";
-export const metadata={title:"Register",robots:{index:false,follow:false}};
-export default async function Page({searchParams}:{searchParams:Promise<AuthQuery>}){return <PublicPage title="Register" intro="Create your account to save stories, follow your interests and start publishing."><div className="public-auth-layout"><aside className="public-auth-intro"><p className="auth-eyebrow">JOIN THE PRESS RELEASE</p><h2>Stay connected to<br/>New Zealand stories.</h2><p>Use an email address you can access. We will send a verification link before your first sign-in.</p></aside><section className="public-auth-card" aria-label="Create an account"><h2>Create your account</h2><AuthForm mode="register" query={await searchParams}/></section></div></PublicPage>;}
+import AccountAccessPage from "@/components/AccountAccessPage";
+import type {AuthQuery} from "@/components/AuthForm";
+import Image from "next/image";
+
+export const metadata={title:"Reader registration",robots:{index:false,follow:false}};
+
+export default async function Page({searchParams}:{searchParams:Promise<AuthQuery>}) {
+  return <AccountAccessPage mode="register" title="Create a reader account"
+    description="Use an email address you can access. We’ll send a verification link before your first sign-in."
+    feature={{
+      title:"Stay connected to New Zealand stories",
+      copy:<p>Save releases for later, follow the topics you care about, and choose which updates land in your inbox.</p>,
+      artwork:<Image src="/assets/reader-sign-in.webp" alt="" width={1120} height={747}
+        sizes="(max-width: 760px) 100vw, 480px"/>,
+    }}
+    query={await searchParams}/>;
+}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import type {Package} from '@/lib/content';
 import {useAssurance} from './Assurance';
 import {Toast,ConfirmDialog} from './AdminUI';
+import FieldLabel from "@/components/FieldLabel";
 
 type Organisation={id:string;name:string;entitlementRows:{package:{code:string};overrides:Record<string,number>|null}[]};
 const caps=[['members','Team members',1000],['storageMb','Storage (MB)',102400],['submissions','Submissions per rolling 24 hours',1000]] as const;
@@ -11,7 +12,7 @@ function amounts(data:FormData){
   return Object.fromEntries(caps.filter(([key])=>data.get(key)).map(([key])=>[key,Number(data.get(key))]));
 }
 function Limits({plan,overrides}:{plan?:Package;overrides?:Record<string,number>}){
-  return <div className="desk-grid">{caps.map(([key,label,max])=><label key={key}>{label}
+  return <div className="desk-grid">{caps.map(([key,label,max])=><label key={key}><FieldLabel required={!overrides}>{label}</FieldLabel>
     <input type="number" min={1} max={max} required={!overrides} name={key} defaultValue={overrides?.[key]??plan?.[key]}/></label>)}</div>;
 }
 export default function Packages({initial}:{initial:Package[]}){
@@ -29,8 +30,8 @@ export default function Packages({initial}:{initial:Package[]}){
       if(await apply({action:'save',id:p?.id,code:d.get('code'),active:d.has('active'),plan:{name:d.get('name'),priceCents:d.get('price')?Math.round(Number(d.get('price'))*100):null,...amounts(d)}})&&!p)form.reset();
     }}>
       <div className="desk-grid">
-      <label>Package name<input required name="name" minLength={2} maxLength={100} defaultValue={p?.name}/></label>
-      <label>Permanent code<input required name="code" pattern="[a-z][a-z0-9\-]{1,50}" readOnly={!!p} defaultValue={p?.code}/></label>
+      <label><FieldLabel>Package name</FieldLabel><input required name="name" minLength={2} maxLength={100} defaultValue={p?.name}/></label>
+      <label><FieldLabel required={!p}>Permanent code</FieldLabel><input required name="code" pattern="[a-z][a-z0-9\-]{1,50}" readOnly={!!p} defaultValue={p?.code}/></label>
       <label>Price (NZD, optional)<input type="number" name="price" min={0} step=".01" max={1000000} defaultValue={p?.priceCents==null?'':p.priceCents/100}/></label></div>
       <Limits plan={p}/>
       <label className="check-field"><input type="checkbox" name="active" defaultChecked={p?.active}/>Active</label>
@@ -65,7 +66,7 @@ export function Assignment({org}:{org:Organisation}){
         await assured('admin/packages','PATCH',{action:'assign',id,organisationId:org.id,overrides});
         setCurrent({package:{code:plans.find(p=>p.id===id)!.code},overrides});setMessage('Assignment updated.');
       }catch(err){setError((err as Error).message);}finally{setBusy(false);}
-    }}><label>Package<select required name="id" defaultValue={plans.find(p=>p.code===current?.package.code)?.id??''}><option value="">Select a package</option>{plans.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    }}><label><FieldLabel>Package</FieldLabel><select required name="id" defaultValue={plans.find(p=>p.code===current?.package.code)?.id??''}><option value="">Select a package</option>{plans.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <p>Override individual limits for {org.name}. Leave fields blank to inherit the package defaults.</p>
       <Limits overrides={current?.overrides??{}}/><button disabled={busy}>Assign package</button>
     </form>:plans?<p>No active packages.</p>:null}

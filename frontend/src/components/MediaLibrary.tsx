@@ -8,6 +8,7 @@ import {request,ApiError} from "@/lib/reader-client";
 import {ConfirmDialog,Modal,Toast} from "./AdminUI";
 import Icon from "./Icon";
 import "./media-library.css";
+import FieldLabel from "@/components/FieldLabel";
 
 const missingPreview = <div className="release-image-alt">Image unavailable</div>;
 
@@ -119,12 +120,12 @@ function Collection({library,update,picker}:{library:Library;update:(data:Librar
       <form className="contact-fields cms-form" onSubmit={save}>
         {item?<><ReleaseImage unoptimized src={item.variants.thumb.url} width={item.variants.thumb.width} height={item.variants.thumb.height} alt={item.altText} fallback={missingPreview}/>
           <p>Changes apply on the next page save. Published pages keep their current details until republished.</p></>:
-          <><label>Image file<input name="file" type="file" accept="image/png,image/jpeg,image/webp" required/></label>
+          <><label><FieldLabel>Image file</FieldLabel><input name="file" type="file" accept="image/png,image/jpeg,image/webp" required/></label>
           <p>Static JPEG, PNG or WebP · up to {size(limits.fileBytes)} · minimum {limits.releaseWidth} × {limits.releaseHeight} pixels.</p></>}
-        <label>Alternative text<input name="altText" defaultValue={item?.altText} required maxLength={limits.alt} placeholder="Describe the image for readers"/></label>
+        <label><FieldLabel>Alternative text</FieldLabel><input name="altText" defaultValue={item?.altText} required maxLength={limits.alt} placeholder="Describe the image for readers"/></label>
         <label>Caption (optional)<input name="caption" defaultValue={item?.caption} maxLength={limits.caption}/></label>
         <label>Credit (optional)<input name="credit" defaultValue={item?.credit} maxLength={limits.credit}/></label>
-        {!item&&<label className="check-field"><input type="checkbox" name="rights" value="true" required/>{library.rights.wording}</label>}
+        {!item&&<label className="check-field"><input type="checkbox" name="rights" value="true" required/><FieldLabel>{library.rights.wording}</FieldLabel></label>}
         {error&&<Toast error>{error}</Toast>}
         <button disabled={busy}>{busy?"Saving…":item?"Save details":"Add to library"}</button>
       </form>

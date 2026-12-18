@@ -7,6 +7,7 @@ import {request} from '@/lib/reader-client';
 import {ConfirmDialog,Modal,Toast} from './AdminUI';
 import RichTextEditor from "./RichTextEditor";
 import PublishedCopy from './PublishedCopy';
+import FieldLabel from "@/components/FieldLabel";
 
 type Selection=keyof typeof pages|'settings';
 type Draft=Site|Copy;
@@ -26,11 +27,11 @@ function Questions({copy,change,busy}:{busy:boolean;copy:Copy;change:(next:Copy)
   function edit(run:(value:Copy)=>void){const next=structuredClone(copy);run(next);change(next);}
   return <><h3>Frequently asked questions</h3>
     {copy.groups.map((group,i)=><fieldset key={i} className="desk-nested"><legend>Category {i+1}</legend>
-      <label>Category name<input value={group.name} maxLength={100} required onChange={e=>edit(d=>d.groups[i].name=e.target.value)}/></label>
+      <label><FieldLabel>Category name</FieldLabel><input value={group.name} maxLength={100} required onChange={e=>edit(d=>d.groups[i].name=e.target.value)}/></label>
       <Order index={i} list={copy.groups} onChange={groups=>change({...copy,groups})}/>
       {group.questions.map((q,j)=><fieldset key={j} className="desk-nested"><legend>Question {j+1}</legend>
-        <label>Question<input required maxLength={250} value={q.question} onChange={e=>edit(d=>d.groups[i].questions[j].question=e.target.value)}/></label>
-        <RichTextEditor disabled={busy} label="Answer" profile="page" limit={2500} text={q.answer} value={q.answerRich}
+        <label><FieldLabel>Question</FieldLabel><input required maxLength={250} value={q.question} onChange={e=>edit(d=>d.groups[i].questions[j].question=e.target.value)}/></label>
+        <RichTextEditor disabled={busy} label="Answer" required profile="page" limit={2500} text={q.answer} value={q.answerRich}
           onChange={(answer,answerRich)=>edit(d=>{d.groups[i].questions[j]={...q,answer,answerRich};})}/>
         <Order index={j} list={group.questions} onChange={qs=>edit(d=>d.groups[i].questions=qs)}/>
       </fieldset>)}
@@ -43,14 +44,17 @@ function Questions({copy,change,busy}:{busy:boolean;copy:Copy;change:(next:Copy)
 function SiteFields({value,change}:{value:Site;change:(next:Site)=>void}){
   const fields=[['name','Site name',80],['description','Default meta description',250],['logo','Logo path',200],['favicon','Favicon path',200],['og','Default social image path',200],['contact','Public contact email',254],['banner','Maintenance banner',300]] as const;
   return <><h3>Brand and contact</h3><p>Use files already available in /assets/ for the logo, icon and social image. The public address appears in the footer. Mail routing is configured separately.</p>
-    <div className="desk-grid">{fields.map(([key,label,max])=><label key={key}>{label}
-      <input type={key==='contact'?'email':'text'} value={value[key]} maxLength={max} required={!['contact','banner','og'].includes(key)} onChange={e=>change({...value,[key]:e.target.value})}/>
-    </label>)}</div>
+    <div className="desk-grid">{fields.map(([key,label,max])=>{
+      const required=!['contact','banner','og'].includes(key);
+      return <label key={key}><FieldLabel required={required}>{label}</FieldLabel>
+        <input type={key==='contact'?'email':'text'} value={value[key]} maxLength={max} required={required} onChange={e=>change({...value,[key]:e.target.value})}/>
+      </label>;
+    })}</div>
     <h3>Search engines</h3>
     <label className="check-field"><input type="checkbox" checked={value.index} onChange={e=>change({...value,index:e.target.checked})}/>Allow indexing</label>
     <label className="check-field"><input type="checkbox" checked={value.sitemap} onChange={e=>change({...value,sitemap:e.target.checked})}/>Publish sitemap</label>
     {(['social','footer'] as const).map(key=><fieldset key={key} className="desk-nested"><legend>{key==='social'?'Social profiles':'Additional footer links'}</legend>
-      {value[key].map((l,i)=><div key={i} className="desk-grid">{(['label','href'] as const).map(k=><label key={k}>{k==='label'?'Link text':'HTTPS URL or site path'}
+      {value[key].map((l,i)=><div key={i} className="desk-grid">{(['label','href'] as const).map(k=><label key={k}><FieldLabel>{k==='label'?'Link text':'HTTPS URL or site path'}</FieldLabel>
         <input required value={l[k]} maxLength={k==='label'?60:400} onChange={e=>change({...value,[key]:value[key].map((old,j)=>i===j?{...l,[k]:e.target.value}:old)})}/>
       </label>)}<Order index={i} list={value[key]} onChange={list=>change({...value,[key]:list})}/></div>)}
       <button type="button" onClick={()=>change({...value,[key]:[...value[key],{label:'',href:''}]})}>Add {key} link</button>
@@ -82,7 +86,7 @@ export default function ContentDesk({name,initial}:{name:Selection;initial:Revis
     <form className="contact-fields admin-form-card" onSubmit={e=>{e.preventDefault();void save((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='publish');}}>
       <fieldset className="desk-fields" disabled={busy}>
       {'name' in value?<SiteFields value={value} change={setValue}/>:<>
-        {name!=='guidelines'&&<><label>Page title<input required minLength={2} maxLength={150} value={value.title} onChange={e=>setValue({...value,title:e.target.value})}/></label>
+        {name!=='guidelines'&&<><label><FieldLabel>Page title</FieldLabel><input required minLength={2} maxLength={150} value={value.title} onChange={e=>setValue({...value,title:e.target.value})}/></label>
         <label>Introduction<textarea rows={2} maxLength={400} value={value.intro} onChange={e=>setValue({...value,intro:e.target.value})}/></label></>}
         <RichTextEditor label="Page content" disabled={busy} profile="page" limit={name==='guidelines'?20000:30000}
           text={value.body} value={value.bodyRich} onChange={(body,bodyRich)=>setValue({...value,body,bodyRich})}/>

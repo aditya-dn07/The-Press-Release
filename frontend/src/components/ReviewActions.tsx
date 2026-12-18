@@ -4,6 +4,7 @@ import {useRouter} from 'next/navigation';
 import Link from 'next/link';
 import {request} from '@/lib/reader-client';
 import type {Status} from '@/lib/releases';
+import FieldLabel from "@/components/FieldLabel";
 
 type Reviewer = {id:string;name:string;status:string;staffAssignments:{role:string}[]};
 type Props = {
@@ -74,7 +75,7 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
           {checks.map(([key,label])=><label className="check-field" key={key}>
             <input type="checkbox" name={key} required checked={checked.includes(key)}
               onChange={e=>setChecked(e.target.checked?[...checked,key]:checked.filter(item=>item!==key))}/>
-            {label}
+            <FieldLabel>{label}</FieldLabel>
           </label>)}
         </fieldset>
         <label>Approval note for publisher (optional)<textarea name="comment" maxLength={2000} rows={2}/></label>
@@ -99,7 +100,7 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
             if(selection)setQuote(selection);
           }}>Use selected passage</button>
           <label>Quoted passage<input maxLength={500} value={quote} onChange={e=>setQuote(e.target.value)}/></label>
-          <label>Suggested replacement<input maxLength={500} name="replacement" required={!!quote}/></label>
+          <label><FieldLabel required={!!quote}>Suggested replacement</FieldLabel><input maxLength={500} name="replacement" required={!!quote}/></label>
         </details>}
         <label>Reason template<select defaultValue="" onChange={e=>{
           const field=e.currentTarget.form?.elements.namedItem("comment") as HTMLTextAreaElement;
@@ -111,7 +112,7 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
           <option>Please revise promotional wording to focus on the news.</option>
           <option>The submission falls outside our editorial guidelines.</option>
         </select></label><Link href="/editorial-guidelines" target="_blank">Read editorial guidelines</Link>
-        <label>Review comment or reason<textarea name="comment" required minLength={10} maxLength={2000} rows={4}/></label>
+        <label><FieldLabel>Review comment or reason</FieldLabel><textarea name="comment" required minLength={10} maxLength={2000} rows={4}/></label>
         <p>Publishers see reasons for changes or rejection. Notes and escalations stay private.</p>
         <button disabled={busy}>Record review decision</button>
       </form>
@@ -120,7 +121,7 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
       e.preventDefault();
       void act('assign',{revision,assigneeId:administrator?new FormData(e.currentTarget).get('assigneeId'):userId});
     }}>
-      {administrator&&<label>Assigned reviewer
+      {administrator&&<label><FieldLabel>Assigned reviewer</FieldLabel>
         <select name="assigneeId" required defaultValue={assigneeId??userId}>
           <option value={userId}>Myself</option>
           {assigneeId&&assigneeId!==userId&&!staff.some(s=>s.id===assigneeId)&&<option value={assigneeId}>Current reviewer</option>}
@@ -132,11 +133,11 @@ export default function ReviewActions({id,status,revision,versionId,assigneeId,a
     </form>}
     {administrator&&['Approved','Scheduled'].includes(status)&&<>
       <h3>Publication</h3><p>Only the approved version can publish.</p><button disabled={busy} onClick={()=>{if(window.confirm('Publish the approved version on the public website now?'))void act('publish',{revision});}}>Publish now</button>
-      <form className="contact-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act('schedule',{revision,at:f.get('at'),timezone:f.get('timezone')});}}><label>Publication time with UTC offset<input name="at" required placeholder="2027-01-15T09:00:00+13:00" maxLength={40}/></label><label>IANA timezone<input name="timezone" required defaultValue="Pacific/Auckland" maxLength={100}/></label><p>Include seconds and an explicit offset. During a repeated clock hour, the offset selects which occurrence.</p><button disabled={busy}>{status==='Scheduled'?'Reschedule publication':'Schedule publication'}</button></form>
+      <form className="contact-fields" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);void act('schedule',{revision,at:f.get('at'),timezone:f.get('timezone')});}}><label><FieldLabel>Publication time with UTC offset</FieldLabel><input name="at" required placeholder="2027-01-15T09:00:00+13:00" maxLength={40}/></label><label><FieldLabel>IANA timezone</FieldLabel><input name="timezone" required defaultValue="Pacific/Auckland" maxLength={100}/></label><p>Include seconds and an explicit offset. During a repeated clock hour, the offset selects which occurrence.</p><button disabled={busy}>{status==='Scheduled'?'Reschedule publication':'Schedule publication'}</button></form>
       {status==='Scheduled'&&<button disabled={busy} onClick={()=>void act('cancel',{revision})}>Cancel schedule</button>}
-      <form className="contact-fields" onSubmit={e=>{e.preventDefault();void act('decide',{revision,versionId,action:'reopen',comment:new FormData(e.currentTarget).get('reason')});}}><label>Reason to revoke approval<textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Revoke approval and reopen review</button></form>
+      <form className="contact-fields" onSubmit={e=>{e.preventDefault();void act('decide',{revision,versionId,action:'reopen',comment:new FormData(e.currentTarget).get('reason')});}}><label><FieldLabel>Reason to revoke approval</FieldLabel><textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Revoke approval and reopen review</button></form>
     </>}
-    {administrator&&status==='Published'&&<><h3>Published release controls</h3><form className="contact-fields" onSubmit={e=>{e.preventDefault();if(window.confirm('Withdraw this release from all public pages and feeds?'))void act('withdraw',{revision,reason:new FormData(e.currentTarget).get('reason')});}}><label>Withdrawal reason<textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Withdraw release</button></form><form key={String(featured)} className="contact-fields" onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);setBusy(true);try{await request('admin/releases/'+id+'/feature','PATCH',{featured:f.get('featured')==='on',reason:f.get('reason')});setMessage('Featured selection saved.');router.refresh();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}><label className="check-field"><input type="checkbox" name="featured" defaultChecked={featured}/>Include in featured releases</label><label>Curation reason<textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Save featured selection</button></form></>}
+    {administrator&&status==='Published'&&<><h3>Published release controls</h3><form className="contact-fields" onSubmit={e=>{e.preventDefault();if(window.confirm('Withdraw this release from all public pages and feeds?'))void act('withdraw',{revision,reason:new FormData(e.currentTarget).get('reason')});}}><label><FieldLabel>Withdrawal reason</FieldLabel><textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Withdraw release</button></form><form key={String(featured)} className="contact-fields" onSubmit={async e=>{e.preventDefault();const f=new FormData(e.currentTarget);setBusy(true);try{await request('admin/releases/'+id+'/feature','PATCH',{featured:f.get('featured')==='on',reason:f.get('reason')});setMessage('Featured selection saved.');router.refresh();}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}}><label className="check-field"><input type="checkbox" name="featured" defaultChecked={featured}/>Include in featured releases</label><label><FieldLabel>Curation reason</FieldLabel><textarea name="reason" required minLength={10} maxLength={2000}/></label><button disabled={busy}>Save featured selection</button></form></>}
     <button type="button" disabled={busy} onClick={()=>router.refresh()}>Reload current status</button>
     {!passwordOnlyAdmin&&<p><Link href="/admin/security">Verify MFA again</Link></p>}
   </aside>;

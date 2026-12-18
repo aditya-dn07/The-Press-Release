@@ -10,10 +10,6 @@
   font-family: var(--font-body);
 }
 
-.home :global(.mast-utility) { display: none; }
-.home :global(.mast) { background: #ffffffed; }
-.home :global(.mast-inner) { width: min(100% - 48px, 1152px); min-height: 86px; }
-.home :global(.mast .submit-link) { border-radius: 16px; min-height: 48px; }
 .home :global(.press-footer) { background: var(--home-navy); }
 .home :global(.footer-wordmark) { font-family: var(--font-body); }
 .home :is(h1, h2, h3) { font-family: var(--home-heading); font-weight: var(--font-editorial-heading-weight); color: inherit; letter-spacing: -.025em; }
@@ -192,10 +188,7 @@
 }
 
 @media (max-width: 600px) {
-  .container, .home :global(.mast-inner) { width: calc(100% - 32px); }
-  .home :global(.mast-brand img) { width: 150px; }
-  .home :global(.mast .submit-link) { border-radius: 10px; padding: 10px; }
-  .home :global(.mast-inner) { gap: 10px; }
+  .container { width: calc(100% - 32px); }
   .hero, .section { padding-block: 48px; }
   .heroCopy h1 { font-size: clamp(2.2rem, 9.3vw, 3.1rem); letter-spacing: -.04em; }
   .heroCopy .eyebrow { font-size: .64rem; gap: 8px; }

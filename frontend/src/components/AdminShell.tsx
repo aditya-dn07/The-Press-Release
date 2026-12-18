@@ -1,10 +1,11 @@
 "use client";
-import Link from 'next/link';
+import Form from 'next/form';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { useReader } from './ReaderSession';
 import { request } from '@/lib/reader-client';
 import AdminIcon from './AdminIcon';
+import {NavigationLink as Link} from './ReleaseNavigation';
 
 const pages = [
   ['/admin', 'Overview', 'grid', 'Your publishing workspace, at a glance.'],
@@ -98,7 +99,7 @@ export default function AdminShell({ inbox, administrator, passwordOnlyAdmin=fal
     <div className="admin-workspace" inert={open}>
       <header className="admin-topbar">
         <div className="admin-topbar-left"><button className="admin-mobile-toggle admin-icon-button" ref={toggle} aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="admin-sidebar" onClick={() => setOpen(!open)}><AdminIcon name={open ? 'close' : 'menu'}/></button><button className="admin-desktop-toggle admin-icon-button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} aria-controls="admin-sidebar" onClick={() => setCollapsed(!collapsed)}><AdminIcon name="menu"/></button><nav aria-label="Breadcrumb" className="admin-breadcrumb"><span><Link href="/admin">Workspace</Link></span><AdminIcon name="chevron" size={13}/><strong aria-current="page">{current[1]}</strong></nav></div>
-        <form className="admin-topbar-search" action="/admin/review" role="search"><label className="sr-only" htmlFor="admin-search">Search workspace</label><AdminIcon name="search" size={16}/><input id="admin-search" name="q" type="search" maxLength={160} placeholder="Search submissions…"/><button type="submit" aria-label="Search workspace"><AdminIcon name="arrow" size={15}/></button></form>
+        <Form className="admin-topbar-search" action="/admin/review" prefetch={false} role="search"><label className="sr-only" htmlFor="admin-search">Search workspace</label><AdminIcon name="search" size={16}/><input id="admin-search" name="q" type="search" maxLength={160} placeholder="Search submissions…"/><button type="submit" aria-label="Search workspace"><AdminIcon name="arrow" size={15}/></button></Form>
         <div className="admin-topbar-right"><span className="admin-secure"><AdminIcon name="shield" size={15}/> {passwordOnlyAdmin?'Password protected':'MFA protected'}</span><Link href="/" prefetch={false} className="admin-website-link">View website <AdminIcon name="external" size={15}/></Link><span className="admin-topbar-divider"/><details className="desk-account" ref={account} onKeyDown={event=>{
           if(event.key==='Escape'){event.currentTarget.open=false;event.currentTarget.querySelector('summary')?.focus();}
         }}>

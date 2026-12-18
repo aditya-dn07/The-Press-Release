@@ -21,12 +21,12 @@ export function meta(path:string,title:string,description:string,noindex=false,a
 }
 export async function discoveryMeta(path:string,title:string,description:string,query:Query={}) {
   const p=parameters(query);
-  const edition=await api<{demo:boolean}>("edition").catch(error=>{
+  const [edition,site]=await Promise.all([api<{demo:boolean}>("edition").catch(error=>{
     if(error instanceof PublicApiError&&error.status===429)return null;
     throw error;
-  });
+  }),identity()]);
   const selection=["q","topic","tag","industry","region","city","from","to","featured"].filter(k=>p.has(k))
     .map(k=>k==="q" ? "“"+p.get(k)+"”" : k+" "+p.get(k)).join(", ");
   const pageTitle=[title,selection,p.has("page")?"Continued results":""].filter(Boolean).join(" · ");
-  return meta(path+(p.size?"?"+p:""),pageTitle,selection?description+" Filters: "+selection+".":description,edition?.demo??true,false,await identity());
+  return meta(path+(p.size?"?"+p:""),pageTitle,selection?description+" Filters: "+selection+".":description,edition?.demo??true,false,site);
 }

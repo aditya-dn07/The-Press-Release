@@ -1,9 +1,9 @@
 "use client";
-import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {createContext,useContext,useEffect,useState,useCallback,useRef,type ReactNode} from "react";
 import {ApiError,request} from "@/lib/reader-client";
-import ClientAccess from "./ClientAccess";
+import Icon from "./Icon";
+import { AccountEntryLink, NavigationLink as Link } from "./ReleaseNavigation";
 type Me={name:string;email:string;session?:{restricted:boolean;assuranceLevel:string;passwordOnlyAdmin?:boolean}};
 const Session=createContext<{me:Me|null;ready:boolean;refresh:()=>Promise<Me|null>}>({me:null,ready:false,refresh:async()=>null});
 export function ReaderSession({children}:{children:ReactNode}){
@@ -40,16 +40,19 @@ export function AccountMenu(){
       window.location.assign(path==="/publisher"||path.startsWith("/publisher/")?"/publisher/login":"/");
     } catch {setFailed(true);}
   }
-  return <nav aria-label="Account">
-    {me?<><Link prefetch={false} href={me.session?.restricted?'/staff/mfa':'/reader'}>{me.name}</Link>
+  return <nav className={me?"mast-account":"mast-account mast-logins"} aria-label="Account">
+    {me?<><Link className="mast-account-name" prefetch={false} href={me.session?.restricted?'/staff/mfa':'/reader'}>{me.name}</Link>
       {(me.session?.assuranceLevel==='mfa'||me.session?.passwordOnlyAdmin)&&<Link prefetch={false} href="/admin">Staff workspace</Link>}
-      {!me.session?.restricted&&<ClientAccess/>}
+      {!me.session?.restricted&&<Link href="/publisher">Publisher workspace</Link>}
       <button onClick={logout}>Log out</button>
       {failed&&<span role="alert">Logout failed. Try again.</span>}
     </>:<>
-      <Link href="/login">Reader login</Link>
-      <Link href="/publisher/login">Publisher login</Link>
-      <Link href="/register">Register</Link>
+      <AccountEntryLink className="mast-reader-login" href="/login" aria-current={path==="/login"?"page":undefined}>
+        <Icon name="book" size={17}/> Reader Login
+      </AccountEntryLink>
+      <AccountEntryLink className="mast-publisher-login" href="/publisher/login" aria-current={path==="/publisher/login"?"page":undefined}>
+        <Icon name="building" size={17}/> Publisher Login
+      </AccountEntryLink>
     </>}
   </nav>;
 }

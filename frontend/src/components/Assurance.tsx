@@ -2,6 +2,7 @@
 import {useCallback,useState} from "react";
 import {request,ApiError} from "@/lib/reader-client";
 import {Modal} from "./AdminUI";
+import FieldLabel from "@/components/FieldLabel";
 
 export function useAssurance(){
   const [prompt,setPrompt]=useState<{finish:(ok:boolean)=>void}|null>(null);
@@ -25,7 +26,7 @@ export function useAssurance(){
       catch(err){setError((err as Error).message);}finally{setChecking(false);}
     }}>
       <p>Enter a current authenticator code to continue your previous action.</p>
-      <label>Verification code<input name="code" autoComplete="one-time-code" required maxLength={64}/></label>
+      <label><FieldLabel>Verification code</FieldLabel><input name="code" autoComplete="one-time-code" required maxLength={64}/></label>
       <label className="check-field"><input type="checkbox" name="backup"/>Use a backup code</label>
       {error&&<p role="alert">{error}</p>}
       <button disabled={checking}>{checking?"Verifying…":"Verify and continue"}</button>

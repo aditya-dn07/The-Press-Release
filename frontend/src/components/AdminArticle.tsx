@@ -13,6 +13,7 @@ import { contentError } from "../../../backend/src/releases/format";
 import { ReleaseDate } from "./ReleaseNavigation";
 import { ArticleReviewLink, SubmissionHint } from "./ArticleReviewLink";
 import styles from "./Directory.module.css";
+import FieldLabel from "@/components/FieldLabel";
 
 const fields = {
   title:["Headline",limits.headline,0],
@@ -96,10 +97,10 @@ export default function AdminArticle({article:a}:{article:Article}) {
           }
           const input={name:key,value:text[key],maxLength,required:key==="title",onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>setText({...text,[key]:event.target.value})};
           return <div key={key} className={rows||key==="title"?styles.wide:undefined}>
-            <label>{label}{rows?<textarea rows={rows} {...input}/>:<input {...input}/>}</label>
+            <label><FieldLabel required={input.required}>{label}</FieldLabel>{rows?<textarea rows={rows} {...input}/>:<input {...input}/>}</label>
           </div>;
         })}
-        <label className={styles.wide}>Change note<input value={note} onChange={e=>setNote(e.target.value)} required minLength={10} maxLength={2000} placeholder="What changed and why?"/></label>
+        <label className={styles.wide}><FieldLabel>Change note</FieldLabel><input value={note} onChange={e=>setNote(e.target.value)} required minLength={10} maxLength={2000} placeholder="What changed and why?"/></label>
         <div className={styles.pager}>
           <button type="submit" disabled={!dirty}>Preview changes</button>
           <button type="button" onClick={()=>{setStage("read");setNote("");setText(initial);setRich({bodyRich:a.bodyRich,boilerplateRich:a.boilerplateRich});setMessage("");}}>Cancel</button>

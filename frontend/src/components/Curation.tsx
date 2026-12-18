@@ -4,6 +4,7 @@ import {useRouter} from 'next/navigation';
 import {useState} from 'react';
 import {request} from '@/lib/reader-client';
 import {Tabs,Toast} from './AdminUI';
+import FieldLabel from "@/components/FieldLabel";
 
 const names:Record<string,string>={featured:'Featured releases',sectors:'Directories','why-us':'Why us',recent:'Recent announcements','process-redesign':'How it works'};
 type Item={id:string;title:string;slug:string;featureRank:number;featureStart:string|null;featureEnd:string|null};
@@ -28,7 +29,7 @@ export default function Curation({initial}:{initial:{items:Item[];sections:strin
         }}>
           <h3><Link href={'/admin/releases/'+item.slug}>{item.title}</Link></h3>
           <div className="desk-fields">
-            <label>Position<input required type="number" name="position" min={0} max={99999} defaultValue={item.featureRank}/></label>
+            <label><FieldLabel>Position</FieldLabel><input required type="number" name="position" min={0} max={99999} defaultValue={item.featureRank}/></label>
             <label>Start (UTC)<input type="datetime-local" name="start" defaultValue={item.featureStart?.slice(0,16)}/></label>
             <label>End (UTC)<input type="datetime-local" name="end" defaultValue={item.featureEnd?.slice(0,16)}/></label>
           </div><label><input type="checkbox" name="featured" defaultChecked/> Featured</label>

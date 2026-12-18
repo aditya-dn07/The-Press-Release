@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {request,returnPath} from '@/lib/reader-client';
 import {useHydrated} from '@/lib/use-hydrated';
 import type {MfaFormState} from '@/lib/mfa-form-state';
+import FieldLabel from "@/components/FieldLabel";
 export default function StaffMfa({target='/admin',csrf,initial,setup,result}:{target?:string;csrf:string;initial?:MfaFormState;setup?:string;result?:string}){
   const ready=useHydrated();
   const [message,setMessage]=useState(result?'Verification could not be completed. Use a fresh unused code or try setup again.':''),[busy,setBusy]=useState(false),[uri,setUri]=useState(initial?.uri??''),[codes,setCodes]=useState<string[]>(initial?.codes??[]);
@@ -14,7 +15,7 @@ export default function StaffMfa({target='/admin',csrf,initial,setup,result}:{ta
   }catch{setMessage('Verification failed. Use a fresh unused code and retry.');}finally{setBusy(false);}}}>
     {uri&&<><label>Authenticator setup key<input readOnly autoComplete="off" value={new URL(uri,'https://forms.invalid').searchParams.get('secret')??''}/></label><p>Add this key as a time-based entry in your authenticator. You can also import the setup URI below.</p><label>Authenticator setup URI<textarea readOnly value={uri} rows={4}/></label></>}
     {hidden}{setup&&uri&&<input type="hidden" name="_setup" value={setup}/>}
-    <label>Verification code<input name="code" required minLength={6} maxLength={22} autoComplete="one-time-code" inputMode="text"/></label>{!uri&&<label className="check-field"><input name="backup" type="checkbox"/>Use a backup code</label>}
+    <label><FieldLabel>Verification code</FieldLabel><input name="code" required minLength={6} maxLength={22} autoComplete="one-time-code" inputMode="text"/></label>{!uri&&<label className="check-field"><input name="backup" type="checkbox"/>Use a backup code</label>}
     <button disabled={busy}>{busy?'Verifying…':uri?'Confirm enrolment':'Verify MFA'}</button>
   </form><form method="post" action="/api/auth/mfa/enrol/begin" onSubmit={e=>{if(ready){e.preventDefault();void begin();}}}>{hidden}<button disabled={busy||!!uri}>Set up authenticator</button></form>
   {codes.length>0&&<div className="notice"><h2>Save your backup codes</h2><p>Shown once. Each code can be used once.</p><ul>{codes.map(c=><li key={c}><code>{c}</code></li>)}</ul>{ready&&<button onClick={()=>setCodes([])}>I have saved these codes</button>}</div>}<p role="status">{message}</p></section>;
