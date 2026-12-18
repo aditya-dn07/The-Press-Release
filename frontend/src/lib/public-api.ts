@@ -37,11 +37,15 @@ export function parameters(query: Query) {
   }
   return p;
 }
+// Metadata, layout and content share one deadline for the public entry response.
+const entryDeadline = cache(() => AbortSignal.timeout(1800));
+
 // React deduplicates identical reads within a server render; visibility is checked again on the next request.
 const read = cache(async (url: string, entryPage: boolean): Promise<unknown> => {
+  const signal = entryPage ? entryDeadline() : serverApiSignal();
   const res = await fetchServerRead(url, {
     headers: await serverApiHeaders('GET', new URL(url).pathname + new URL(url).search),
-    cache:"no-store", signal:entryPage ? AbortSignal.timeout(1800) : serverApiSignal(), redirect:"error",
+    cache:"no-store", signal, redirect:"error",
   });
   if (!res.ok) {
     await res.body?.cancel().catch(() => {});
