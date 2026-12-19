@@ -1,0 +1,33 @@
+name: Production API readiness
+
+on:
+  schedule:
+    # Allow a cold start to finish before the 07:00–23:00 New Zealand window.
+    - cron: '53 6 * * *'
+      timezone: Pacific/Auckland
+    - cron: '3-53/10 7-22 * * *'
+      timezone: Pacific/Auckland
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: production-api-readiness
+  cancel-in-progress: false
+
+jobs:
+  readiness:
+    # Standard runners are free for this public repository.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check the production Render API
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --connect-timeout 10 --max-time 90 \
+            --header 'Cache-Control: no-cache' \
+            --write-out '%{stderr}Render readiness HTTP %{http_code} in %{time_total}s\n' \
+            https://the-press-release.onrender.com/health/ready \
+            | jq --exit-status '.status == "ok"' > /dev/null
